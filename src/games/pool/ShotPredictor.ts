@@ -31,7 +31,7 @@ export function predictShot(balls: readonly BallBody[], shot: ShotInput, aid: Ai
   out.cuePath.push({ x: cue.x, y: cue.y });
   let hit = -1;
   let contactTime = 0;
-  const maxSteps = 240 * 3;
+  const maxSteps = 240 * 8;
   for (let i = 0; i < maxSteps && sim.isMoving(); i++) {
     sim.advance(PHYS.dt);
     if (i % 2 === 0) out.cuePath.push({ x: cue.x, y: cue.y });

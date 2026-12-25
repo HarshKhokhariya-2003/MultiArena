@@ -59,9 +59,15 @@ half4 main(float2 xy) {
   float3 nrm = n;
   if (mode < 0.5) {
     float patch = smoothstep(0.905, 0.925, abs(b.z));
-    float band = 1.0 - smoothstep(0.43, 0.47, abs(b.y));
+    float band = 1.0 - smoothstep(0.55, 0.59, abs(b.y));
     float3 cream = float3(0.96, 0.94, 0.88);
-    if (stripe > 0.5) col = mix(cream, baseCol, band); else col = baseCol;
+    if (stripe > 0.5) {
+      // Stripe balls keep a coloured tint on their white caps and a coloured rim from every viewing angle, so a ball
+      // that has rolled its stripe out of sight can never be mistaken for the cue ball.
+      float3 cap = mix(cream, baseCol, 0.28);
+      col = mix(cap, baseCol, band);
+      col = mix(col, baseCol, smoothstep(0.62, 0.9, sqrt(r2)) * 0.85);
+    } else col = baseCol;
     col = mix(col, cream, patch);
   } else if (mode < 1.5) {
     // golf ball: dimples from a jittered 3-D cell pattern perturb the shading normal

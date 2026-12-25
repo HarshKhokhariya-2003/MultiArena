@@ -112,7 +112,7 @@ export default function PoolScreen(props: GameScreenProps) {
       predictTimer.current = null; lastPredict.current = Date.now();
       if (phaseRef.current !== 'aiming' || aid === 'off') { setPrediction(null); return; }
       const a = aimRef.current;
-      setPrediction(predictShot(tableRef.current, { angle: a.angle, power: Math.max(power ?? 0, 0.45), spinX: a.spinX, spinY: a.spinY }, aid));
+      setPrediction(predictShot(tableRef.current, { angle: a.angle, power: power !== undefined && power > 0.04 ? power : 0.6, spinX: a.spinX, spinY: a.spinY }, aid));
     };
     if (Date.now() - lastPredict.current > 45) run();
     else if (!predictTimer.current) predictTimer.current = setTimeout(run, 50);
