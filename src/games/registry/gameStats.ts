@@ -42,6 +42,17 @@ const BOARD_COMMON: readonly StatDefinition[] = [
  */
 export const GAME_STATS: Partial<Record<GameId, readonly StatDefinition[]>> = {
   ticTacToe: BOARD_COMMON,
+  chess: [
+    { key: 'totalMoves', label: 'Total moves (plies)', format: 'int' },
+    { key: 'captures', label: 'Pieces captured', format: 'int' },
+    { key: 'promotions', label: 'Promotions', format: 'int' },
+    { key: 'castles', label: 'Castlings', format: 'int' },
+    { key: 'checkmates', label: 'Games ended by checkmate', format: 'int' },
+    { key: 'avgMoveTime', label: 'Average time per move', format: 'seconds' },
+    { key: 'hintsUsed', label: 'Hints used', format: 'int' },
+    { key: 'undoCount', label: 'Undos used', format: 'int' },
+    { key: 'timeouts', label: 'Games ended on time', format: 'int' },
+  ],
   connectFour: [...BOARD_COMMON, { key: 'fastestWin', label: 'Fastest victory (moves)', format: 'count' }],
   fiveInARow: [...BOARD_COMMON, { key: 'longestRound', label: 'Longest game (moves)', format: 'count' }],
   pingPong: [

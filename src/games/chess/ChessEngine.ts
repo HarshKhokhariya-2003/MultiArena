@@ -1,5 +1,5 @@
 import { toFen, toPgn, toSan, startPosition } from './ChessNotation';
-import { applyMove, hasLegalMove, inCheck, legalMoves, sameMove } from './ChessRules';
+import { applyMove, hasLegalMove, inCheck, legalMoves } from './ChessRules';
 import {
   BISHOP, KING, PAWN, QUEEN, ROOK, opposite, sqFromName,
   type Color, type EndReason, type GameResult, type GameStatus, type Move, type Position,

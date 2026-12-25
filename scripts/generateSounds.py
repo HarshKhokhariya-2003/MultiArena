@@ -207,4 +207,19 @@ save('fiveInARow/draw.wav', seq(tone(294, 0.12, 0.45, 9), tone(294, 0.22, 0.4, 7
 save('fiveInARow/victory.wav', seq(tone(440, 0.1, 0.5, 9), tone(554, 0.1, 0.5, 9), tone(659, 0.1, 0.5, 9), mix(tone(880, 0.4, 0.55, 5), tone(440, 0.4, 0.3, 5))))
 save('boardGames/timeout.wav', seq(tone(330, 0.1, 0.5, 12), tone(262, 0.1, 0.5, 12), tone(196, 0.25, 0.55, 7)))
 save('boardGames/tick.wav', tone(1100, 0.03, 0.3, 60))
+
+# Strategy games (Chess / Checkers): wooden placement clacks with variations, captures, castling, check, promotion
+def clack(body, click, seed, dur=0.11, vol=0.9):
+    return mix(tone(body, dur, vol, 38, ((1, 1), (2.3, 0.45), (3.7, 0.2))), tone(click, 0.02, 0.35, 160), noise(0.03, 0.4, 100, seed, 0.38))
+save('strategy/select.wav', mix(tone(980, 0.035, 0.28, 70), noise(0.012, 0.15, 200, 71, 0.5)))
+save('strategy/move1.wav', clack(210, 1900, 72))
+save('strategy/move2.wav', clack(185, 1700, 73))
+save('strategy/move3.wav', clack(235, 2100, 74))
+save('strategy/capture.wav', seq(clack(150, 1500, 75, 0.12, 1.0), silence(0.03), clack(240, 2000, 76, 0.1, 0.75)))
+save('strategy/castle.wav', seq(clack(200, 1800, 77), silence(0.09), clack(225, 2000, 78)))
+save('strategy/check.wav', seq(clack(210, 1900, 79, 0.08), tone(1040, 0.22, 0.45, 9, ((1, 1), (2, 0.25)))))
+save('strategy/promote.wav', seq(clack(210, 1900, 80, 0.07), tone(784, 0.06, 0.4, 12), tone(988, 0.06, 0.4, 12), tone(1319, 0.2, 0.5, 7, ((1, 1), (2, 0.3)))))
+save('strategy/multi.wav', seq(clack(160, 1600, 81, 0.09, 0.9), silence(0.05), clack(185, 1800, 82, 0.09, 0.9), silence(0.05), clack(215, 2000, 83, 0.1, 0.95)))
+save('strategy/king.wav', seq(clack(200, 1800, 84, 0.07), tone(523, 0.07, 0.4, 12), tone(784, 0.2, 0.5, 8, ((1, 1), (2, 0.3)))))
+save('strategy/mate.wav', seq(clack(150, 1500, 85, 0.12, 1.0), tone(196, 0.35, 0.55, 4, ((1, 1), (2, 0.4), (3, 0.2)))))
 print('sounds written to', os.path.abspath(ROOT))

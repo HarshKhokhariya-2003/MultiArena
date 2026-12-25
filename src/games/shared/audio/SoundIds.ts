@@ -12,6 +12,7 @@ export const SOUND_IDS = [
   'kick', 'kickPower', 'goalPost', 'crossbar', 'keeperSave', 'netHit', 'goalCheer', 'missGroan', 'whistle', 'crowd',
   'bbRelease', 'bbBounce', 'bbRim', 'bbBackboard', 'bbSwish', 'bbBasket', 'bbMiss', 'bbCombo',
   'ttPlace', 'ttInvalid', 'ttTurn', 'ttWin', 'ttDraw', 'ttVictory', 'cfSelect', 'cfDrop', 'cfLand', 'cfInvalid', 'cfWin', 'cfVictory', 'grStone', 'grInvalid', 'grThreat', 'grWin', 'grDraw', 'grVictory', 'boardTimeout', 'boardTick',
+  'stSelect', 'stMove1', 'stMove2', 'stMove3', 'stCapture', 'stCastle', 'stCheck', 'stPromote', 'stMulti', 'stKing', 'stMate',
 ] as const;
 
 export type SoundId = (typeof SOUND_IDS)[number];
@@ -30,6 +31,7 @@ export const SOUND_COOLDOWN_MS: Record<SoundId, number> = {
   kick: 120, kickPower: 160, goalPost: 90, crossbar: 90, keeperSave: 150, netHit: 200, goalCheer: 600, missGroan: 500, whistle: 500, crowd: 800,
   bbRelease: 120, bbBounce: 50, bbRim: 70, bbBackboard: 80, bbSwish: 250, bbBasket: 250, bbMiss: 400, bbCombo: 400,
   ttPlace: 60, ttInvalid: 150, ttTurn: 80, ttWin: 400, ttDraw: 400, ttVictory: 800, cfSelect: 60, cfDrop: 200, cfLand: 80, cfInvalid: 150, cfWin: 400, cfVictory: 800, grStone: 60, grInvalid: 150, grThreat: 600, grWin: 400, grDraw: 400, grVictory: 800, boardTimeout: 600, boardTick: 400,
+  stSelect: 40, stMove1: 50, stMove2: 50, stMove3: 50, stCapture: 80, stCastle: 120, stCheck: 150, stPromote: 150, stMulti: 150, stKing: 150, stMate: 400,
 };
 
 /** Base gain per sound (0..1), keeping effects at a comfortable and similar loudness. */
@@ -46,4 +48,5 @@ export const SOUND_BASE_GAIN: Record<SoundId, number> = {
   kick: 0.7, kickPower: 0.85, goalPost: 0.7, crossbar: 0.7, keeperSave: 0.7, netHit: 0.55, goalCheer: 0.65, missGroan: 0.5, whistle: 0.45, crowd: 0.4,
   bbRelease: 0.4, bbBounce: 0.7, bbRim: 0.65, bbBackboard: 0.75, bbSwish: 0.6, bbBasket: 0.6, bbMiss: 0.45, bbCombo: 0.55,
   ttPlace: 0.7, ttInvalid: 0.45, ttTurn: 0.3, ttWin: 0.6, ttDraw: 0.5, ttVictory: 0.65, cfSelect: 0.3, cfDrop: 0.4, cfLand: 0.75, cfInvalid: 0.45, cfWin: 0.6, cfVictory: 0.65, grStone: 0.6, grInvalid: 0.45, grThreat: 0.4, grWin: 0.6, grDraw: 0.5, grVictory: 0.65, boardTimeout: 0.55, boardTick: 0.3,
+  stSelect: 0.35, stMove1: 0.75, stMove2: 0.75, stMove3: 0.75, stCapture: 0.85, stCastle: 0.75, stCheck: 0.6, stPromote: 0.6, stMulti: 0.85, stKing: 0.6, stMate: 0.7,
 };

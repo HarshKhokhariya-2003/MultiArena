@@ -100,6 +100,17 @@ export const SOUND_SOURCES: Record<SoundId, number> = {
   grVictory: require('../../../../assets/audio/fiveInARow/victory.wav'),
   boardTimeout: require('../../../../assets/audio/boardGames/timeout.wav'),
   boardTick: require('../../../../assets/audio/boardGames/tick.wav'),
+  stSelect: require('../../../../assets/audio/strategy/select.wav'),
+  stMove1: require('../../../../assets/audio/strategy/move1.wav'),
+  stMove2: require('../../../../assets/audio/strategy/move2.wav'),
+  stMove3: require('../../../../assets/audio/strategy/move3.wav'),
+  stCapture: require('../../../../assets/audio/strategy/capture.wav'),
+  stCastle: require('../../../../assets/audio/strategy/castle.wav'),
+  stCheck: require('../../../../assets/audio/strategy/check.wav'),
+  stPromote: require('../../../../assets/audio/strategy/promote.wav'),
+  stMulti: require('../../../../assets/audio/strategy/multi.wav'),
+  stKing: require('../../../../assets/audio/strategy/king.wav'),
+  stMate: require('../../../../assets/audio/strategy/mate.wav'),
 };
 
 /** Web Audio via react-native-audio-api. Loaded lazily; every call is failure-tolerant so audio can never crash a match. */
