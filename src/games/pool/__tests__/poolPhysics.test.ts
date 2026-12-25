@@ -190,3 +190,12 @@ describe('pool racks', () => {
     expect(overlaps(balls, balls[9].x, balls[9].y, 9, -0.1)).toBe(false);
   });
 });
+
+describe('pocketed balls from earlier shots', () => {
+  it('never look freshly dropped in a new simulation', () => {
+    const balls = rack('eight', new SeededRandom(1)).map(b => ({ ...b }));
+    balls[3].status = 'pocketed'; balls[3].pocket = 2; balls[3].droppedAt = 1.7;
+    const sim = new PoolSim(balls);
+    for (let t = 0; t < 4; t += 0.5) { expect(t - sim.balls[3].droppedAt).toBeGreaterThan(0.34); }
+  });
+});

@@ -44,7 +44,11 @@ export class PoolSim {
   /** Keep events for the sound/animation layer. The AI turns this off. */
   emit = true;
 
-  constructor(balls: readonly BallBody[]) { this.balls = cloneBalls(balls); }
+  constructor(balls: readonly BallBody[]) {
+    this.balls = cloneBalls(balls);
+    // Balls pocketed in an earlier shot must not replay the drop animation: this simulation's clock starts at zero.
+    for (const b of this.balls) if (b.status !== 'live') b.droppedAt = -1e9;
+  }
 
   get cue(): BallBody { return this.balls[0]; }
   isMoving(): boolean { return this.balls.some(ballMoving); }
