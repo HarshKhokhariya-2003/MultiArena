@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { ArcadeButton } from '../../components/common/ArcadeButton';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { StickerSurface } from '../../components/common/StickerSurface';
@@ -29,6 +30,15 @@ export function GameResultScreen({ navigation, route }: RootScreenProps<'GameRes
   /** Against the computer, a player-two win is the player's defeat. */
   const defeat = last?.mode === 'ai' && outcome === 'p2';
   const multiRound = (summary?.roundCount ?? 1) > 1;
+  // Entrance: the badge and heading pop in, then the winner rises into place and the score card fades up.
+  const pop = useSharedValue(0);
+  const rise = useSharedValue(0);
+  useEffect(() => {
+    pop.value = withSpring(1, { damping: 11, stiffness: 160 });
+    rise.value = withDelay(220, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }));
+  }, [pop, rise]);
+  const popStyle = useAnimatedStyle(() => ({ opacity: pop.value, transform: [{ scale: 0.6 + 0.4 * pop.value }] }));
+  const riseStyle = useAnimatedStyle(() => ({ opacity: rise.value, transform: [{ translateY: (1 - rise.value) * 24 }] }));
   const isBoard = gameId === 'ticTacToe' || gameId === 'connectFour' || gameId === 'fiveInARow';
 
   /** Back to match setup with the last match's settings kept; `section` shows only the character or arena step. */
@@ -42,13 +52,15 @@ export function GameResultScreen({ navigation, route }: RootScreenProps<'GameRes
   return (
     <ScreenContainer scroll testID="game-result-screen">
       <View style={styles.hero}>
-        <GameThumbnail game={game} size={84} rounded={radius.md} />
-        <Text style={[styles.heading, stickerText]} testID="result-heading">{outcome === 'draw' ? 'Draw' : defeat ? 'Defeat' : 'Victory'}</Text>
+        <Animated.View style={[{ alignItems: 'center' }, popStyle]}>
+          <GameThumbnail game={game} size={84} rounded={radius.md} />
+          <Text style={[styles.heading, stickerText]} testID="result-heading">{outcome === 'draw' ? 'Draw' : defeat ? 'Defeat' : 'Victory'}</Text>
+        </Animated.View>
         {winner || winnerName ? (
-          <View style={styles.winner}>
+          <Animated.View style={[styles.winner, riseStyle]}>
             {winner ? <PlayerAvatar avatar={winner.avatar} color={winner.color} size={76} /> : null}
             <Text style={[styles.name, winner ? { color: colorValue(winner.color) } : null]} testID="result-winner">{winner?.name ?? winnerName}</Text>
-          </View>
+          </Animated.View>
         ) : (
           <Text style={styles.sub}>{outcome === 'draw' ? 'Nobody takes this one.' : 'Well played.'}</Text>
         )}

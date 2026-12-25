@@ -17,3 +17,12 @@ Screenshots: `before/<game>/` and `after/<game>/` (Android emulator Pixel_9_Pro,
 
 Not yet done: home, collection and result screens, audio overhaul, performance measurements, recordings.
 All art is original and drawn in code; no external assets were added.
+
+## Assets, sources, licenses
+No external art or audio was added. Every visual is drawn in code (Skia/SVG) and is original. No new dependencies were added.
+
+## Known limitations
+- Racing Cars is slow on the emulator (see performance-report.md).
+- Sword Duel fighters of both players share a blue cape; the coloured ring tells them apart.
+- Result screen got an entrance animation only; it was not captured on screen.
+- Audio overhaul, haptics, recordings and quality-tier screenshots were not done in this phase.

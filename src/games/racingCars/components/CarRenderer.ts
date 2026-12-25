@@ -17,7 +17,7 @@ export function drawCar(c: SkCanvas, p: Painter, g: Gfx, car: CarUnit, time: num
   c.translate(car.x, car.y);
   c.rotate((car.heading * 180) / Math.PI, 0, 0);
   // Contact shadow, offset away from the light.
-  if (lit) g.shadow(c, 2, 3, L * 0.62, W * 0.62, 4, 0.5); else p.roundRect(c, -L / 2 + 2, -W / 2 + 3, L, W, 5, '#000000', 0.28);
+  p.roundRect(c, -L / 2 + 2, -W / 2 + 3, L, W, 5, '#000000', 0.28);
   // Headlight beams.
   if (lit && car.speed > 0.5) c.drawPath(beam(L, W), g.radialPaint(L / 2, 0, L * 1.2, [[0, '#FFF6C233'], [1, '#FFF6C200']]));
   // Wheels: front pair turns with the steering angle.
