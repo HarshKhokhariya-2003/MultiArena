@@ -8,12 +8,9 @@ import { Logo } from '../../components/common/Logo';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { SectionHeader } from '../../components/common/SectionHeader';
 import { TAB_BAR_HEIGHT } from '../../components/common/CustomTabBar';
-import { CategoryChip } from '../../components/arcade/CategoryChip';
-import { FeaturedGameCard } from '../../components/arcade/FeaturedGameCard';
 import { GameCard } from '../../components/arcade/GameCard';
 import { PlayCardArt, type PlayCardKind } from '../../components/arcade/PlayCardArt';
 import { PlayerAvatar } from '../../components/players/PlayerAvatar';
-import { CATEGORY_FILTERS } from '../../games/registry/gameCategories';
 import { FEATURED_GAME_IDS, gamesFromIds } from '../../games/registry/gameSelectors';
 import type { CategoryFilter, GameId } from '../../games/registry/gameTypes';
 import { useLayout } from '../../hooks/useLayout';
@@ -36,7 +33,7 @@ const PLAY_CARDS: readonly PlayCard[] = [
 const keyOf = (g: { id: string }) => g.id;
 
 export function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
-  const { isTablet, contentWidth, gutter } = useLayout();
+  const { isTablet, contentWidth, gutter, cardWidth } = useLayout();
   const coins = usePlayerStore(s => s.coins);
   const profile = usePlayerStore(s => s.player1);
   const recent = useFavoritesStore(s => s.recent);
@@ -52,7 +49,6 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
 
   const pad = isTablet ? spacing.xl : spacing.lg;
   const playW = isTablet ? Math.floor((contentWidth - pad * 2 - gutter * 3) / 4) : Math.floor((contentWidth - pad * 2 - gutter) / 2);
-  const featuredW = isTablet ? 300 : Math.min(260, Math.round(contentWidth * 0.72));
   const recentW = isTablet ? 190 : 150;
   const recentGames = gamesFromIds(recent);
 
@@ -92,15 +88,10 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
         ))}
       </View>
 
-      <SectionHeader title="Featured games" actionLabel="See all" onAction={() => openCategory('all')} />
-      <FlatList
-        horizontal
-        data={FEATURED}
-        keyExtractor={keyOf}
-        showsHorizontalScrollIndicator={false}
-        ItemSeparatorComponent={Gap}
-        renderItem={({ item, index }) => <FeaturedGameCard game={item} width={featuredW} index={index} onPress={openGame} />}
-      />
+      <SectionHeader title="Games" actionLabel="See all" onAction={() => openCategory('all')} />
+      <View style={[styles.grid, { gap: gutter }]}>
+        {FEATURED.map(g => <GameCard key={g.id} game={g} width={cardWidth} onPress={openGame} />)}
+      </View>
 
       <SectionHeader title="Recently played" />
       {recentGames.length === 0 ? (
@@ -116,26 +107,16 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
         />
       )}
 
-      <SectionHeader title="Categories" />
-      <FlatList
-        horizontal
-        data={CATEGORY_FILTERS}
-        keyExtractor={c => c.key}
-        showsHorizontalScrollIndicator={false}
-        ItemSeparatorComponent={SmallGap}
-        renderItem={({ item }) => <CategoryChip label={item.label} selected={false} testID={`home-cat-${item.key}`} onPress={() => openCategory(item.key)} />}
-      />
     </ScreenContainer>
   );
 }
 
 const Gap = () => <View style={styles.gap} />;
-const SmallGap = () => <View style={styles.smallGap} />;
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   brandWrap: { flex: 1, marginLeft: spacing.xs },
-  brand: { ...typography.title, fontSize: 24, color: colors.text, letterSpacing: 1.2, textShadowColor: colors.ink, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
+  brand: { ...typography.title, fontSize: 24, color: colors.text, letterSpacing: 1.2, },
   tag: { ...typography.body, fontSize: 12, color: colors.textMuted },
   avatarBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: 3, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
@@ -146,5 +127,5 @@ const styles = StyleSheet.create({
   playSub: { ...typography.body, fontSize: 13, fontWeight: '700', marginTop: 2, maxWidth: '62%' },
   art: { position: 'absolute', right: 2, bottom: 0 },
   gap: { width: spacing.md },
-  smallGap: { width: spacing.sm },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
 });

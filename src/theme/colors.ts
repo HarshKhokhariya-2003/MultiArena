@@ -1,23 +1,23 @@
-/** Shell palette (menus, collection, setup, results): warm canvas, dark ink, red vs blue players, gold for victory. */
+/** Shell palette (menus, collection, setup, results): deep plum canvas so saturated game tiles pop, near-black outlines, red vs blue players. */
 export const colors = {
-  background: '#F5F1E8',
-  backgroundDeep: '#EBE4D4',
-  card: '#FFFFFF',
-  cardRaised: '#FBF8F1',
-  border: '#D9D0BD',
-  accent: '#F4BD45',
-  accentDark: '#A8720F',
-  text: '#242A35',
-  textMuted: '#667085',
+  background: '#171221',
+  backgroundDeep: '#110D1A',
+  card: '#2A2140',
+  cardRaised: '#352A50',
+  border: '#46395F',
+  accent: '#FFC53D',
+  accentDark: '#FFC53D',
+  text: '#FFFFFF',
+  textMuted: '#BDB1D6',
   playerOne: '#EF5148',
-  playerTwo: '#397EEB',
-  success: '#1FA855',
-  danger: '#EF5148',
-  /** Outline color for the sticker-flat art style. */
-  ink: '#242A35',
+  playerTwo: '#2F9BF0',
+  success: '#2FD07A',
+  danger: '#FF5A4F',
+  /** Outline color for the sticker-flat art style (near black, as in the reference). */
+  ink: '#0A0710',
   /** Hard offset shadow plate drawn behind sticker surfaces. */
-  plate: 'rgba(36,42,53,0.22)',
-  overlay: 'rgba(36,42,53,0.62)',
+  plate: 'rgba(0,0,0,0.45)',
+  overlay: 'rgba(10,7,16,0.72)',
 } as const;
 
 /** In-game palette: dark surroundings keep the arenas and HUD readable. Used by everything under src/games. */

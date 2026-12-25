@@ -29,6 +29,17 @@ function boardPicture(themeId: string, n: number): SkPicture {
   const th = findById(TTT_THEMES, themeId, TTT_THEMES[0]);
   const { x, y, size } = BOARD_BOX;
   const pic = createPicture(c => {
+    if (th.id === 'arcadeFlat') {
+      const inset = size * 0.04;
+      for (let i = 1; i < n; i++) {
+        const o = (size / n) * i;
+        painter.line(c, x + o + 5, y + inset + 7, x + o + 5, y + size - inset + 7, 13, '#000000', 0.2);
+        painter.line(c, x + inset + 5, y + o + 7, x + size - inset + 5, y + o + 7, 13, '#000000', 0.2);
+        painter.line(c, x + o, y + inset, x + o, y + size - inset, 13, th.grid, 1);
+        painter.line(c, x + inset, y + o, x + size - inset, y + o, 13, th.grid, 1);
+      }
+      return;
+    }
     painter.roundRect(c, x - 14, y - 10, size + 28, size + 30, 30, '#000000', 0.28);
     painter.roundRect(c, x - 14, y - 14, size + 28, size + 28, 30, th.edge);
     painter.roundRect(c, x - 6, y - 6, size + 12, size + 12, 24, th.surface);

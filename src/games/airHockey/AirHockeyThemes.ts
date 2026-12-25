@@ -23,8 +23,8 @@ export type AirHockeyTheme = {
 /** Themes change presentation only. Table size, friction, restitution and rules are identical everywhere. */
 export const AIR_HOCKEY_THEMES: Record<AirHockeyThemeId, AirHockeyTheme> = {
   classic: {
-    id: 'classic', label: 'Professional Classic', backdrop: '#1B2733', backdropBottom: '#0F1821', table: '#F4F7FA', rail: '#9AA8B5', railHighlight: '#E3EAF0',
-    line: '#C7D2DC', p1: '#E5383B', p2: '#2D7DD2', puck: '#1B1F26', puckRim: '#FFFFFF', goalGlow: '#FFC93C', glow: false, stars: false, gold: false,
+    id: 'classic', label: 'Arcade White', backdrop: '#17325A', backdropBottom: '#17325A', table: '#FFFFFF', rail: '#0B0B0F', railHighlight: '#0B0B0F',
+    line: '#E8D26B', p1: '#E5583B', p2: '#2F7CC1', puck: '#1B1F26', puckRim: '#FFFFFF', goalGlow: '#FFC93C', glow: false, stars: false, gold: false,
   },
   neon: {
     id: 'neon', label: 'Neon Cyber', backdrop: '#05050F', backdropBottom: '#0B0B22', table: '#0E1230', rail: '#27F0FF', railHighlight: '#27F0FF', line: '#3D4BFF',

@@ -119,7 +119,7 @@ describe('move notation', () => {
 
 describe('match replay', () => {
   const record: ReplayRecord = {
-    gameId: 'ticTacToe', width: 3, height: 3, winLength: 3, exact: false, gravity: false, theme: 'classicWood', style: 'classic', names: ['Ann', 'Ben'],
+    gameId: 'ticTacToe', width: 3, height: 3, winLength: 3, exact: false, gravity: false, theme: 'arcadeFlat', style: 'classic', names: ['Ann', 'Ben'],
     rounds: [{ starter: 1, winner: 1, reason: 'line', combos: [], moves: [[1, 0, 0, 0, 100], [2, 3, 1, 0, 900], [1, 1, 0, 1, 1500], [2, 4, 1, 1, 2000], [1, 2, 0, 2, 2600]] }], finishedAt: 1,
   };
   it('rebuilds every position from the record without touching it', () => {

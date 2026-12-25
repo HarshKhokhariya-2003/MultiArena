@@ -35,12 +35,12 @@ export function createPingPongRenderer(): GameRenderer<PingPongState> {
 
       for (const id of ['p1', 'p2'] as readonly PlayerId[]) {
         const pad = s.paddles[id].body;
-        drawPaddle(canvas, p, g, lerp(pad.prevPosition.x, pad.position.x, rc.alpha), pad.position.y, params, id === 'p1' ? theme.p1 : theme.p2, theme.glow, s.paddles[id].touching ? 1 : 0, q);
+        drawPaddle(canvas, p, g, lerp(pad.prevPosition.x, pad.position.x, rc.alpha), pad.position.y, params, id === 'p1' ? theme.p1 : theme.p2, theme.glow, s.paddles[id].touching ? 1 : 0, q, id === 'p2');
       }
 
       for (const r of s.rings) {
         const t = r.age / 0.35;
-        p.ring(canvas, r.x, r.y, 10 + t * 26 * r.strength, 3 * (1 - t) + 0.5, theme.line, 0.8 * (1 - t));
+        p.ring(canvas, r.x, r.y, 10 + t * 26 * r.strength, 4 * (1 - t) + 0.5, '#FFFFFF', 0.9 * (1 - t));
       }
       drawParticles(canvas, p, s.particles);
 

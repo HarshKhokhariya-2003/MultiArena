@@ -39,7 +39,7 @@ describe('Phase 1 + 2 flows', () => {
     expect(screen.getByTestId('recent-empty')).toBeTruthy();
     expect(screen.getByTestId('coin-badge')).toBeTruthy();
     for (const id of ['pingPong', 'airHockey', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe']) {
-      expect(screen.getByTestId(`featured-${id}`)).toBeTruthy();
+      expect(screen.getByTestId(`game-card-${id}`)).toBeTruthy();
     }
   });
 
@@ -65,9 +65,9 @@ describe('Phase 1 + 2 flows', () => {
     expect(useFavoritesStore.getState().favorites).toEqual(['pingPong']);
   });
 
-  it('home category chips open the collection filtered', async () => {
+  it('the collection opens pre-filtered by category', async () => {
     await boot();
-    await press('home-cat-strategy');
+    await act(async () => { ref.navigate('Main', { screen: 'GameCollection', params: { category: 'strategy' } }); });
     await waitFor(() => expect(screen.getByTestId('game-count')).toHaveTextContent('5 games'));
   });
 
@@ -102,7 +102,7 @@ describe('Phase 1 + 2 flows', () => {
 
   it('a finished strategy game opens details and setup with a Start button and a shared style picker', async () => {
     await boot();
-    await press('featured-ticTacToe');
+    await press('game-card-ticTacToe');
     expect(screen.queryByTestId('dev-banner')).toBeNull();
     await press('customize-match'); // quick start (play-ai / play-local) skips setup for playable games
     expect(screen.getByTestId('btn-start')).toBeTruthy();

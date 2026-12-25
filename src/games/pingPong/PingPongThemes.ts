@@ -24,20 +24,20 @@ export type PingPongTheme = {
 /** Themes only change presentation. Physics, speeds and rules are identical in every theme. */
 export const PING_PONG_THEMES: Record<PingPongThemeId, PingPongTheme> = {
   classic: {
-    id: 'classic', label: 'Classic Green', backdrop: '#0F3D22', backdropBottom: '#0A2916', table: '#1E8A4C', tableAlt: '#1A7C44',
-    line: '#FFFFFF', border: '#FFFFFF', p1: '#E5383B', p2: '#2D7DD2', ball: '#FFFFFF', ballOutline: '#16301F', ink: '#FFFFFF', glow: false, frost: false, wood: false,
+    id: 'classic', label: 'Arcade Orange', backdrop: '#DCCB60', backdropBottom: '#C9B84C', table: '#E58E67', tableAlt: '#D97F57',
+    line: '#FFFFFF', border: '#FFFFFF', p1: '#E5583B', p2: '#2F7CC1', ball: '#FFFFFF', ballOutline: '#0B0B0F', ink: '#0B0B0F', glow: false, frost: false, wood: false,
   },
   neon: {
-    id: 'neon', label: 'Neon Arcade', backdrop: '#07061A', backdropBottom: '#0E0A2B', table: '#120F33', tableAlt: '#17123F',
-    line: '#7C5CFF', border: '#39F0FF', p1: '#FF3D81', p2: '#39F0FF', ball: '#F5F2FF', ballOutline: '#7C5CFF', ink: '#B8A8FF', glow: true, frost: false, wood: false,
+    id: 'neon', label: 'Night Court', backdrop: '#55335C', backdropBottom: '#47294E', table: '#7A4A86', tableAlt: '#6C3F78',
+    line: '#FFFFFF', border: '#39F0FF', p1: '#FF3D81', p2: '#39F0FF', ball: '#F5F2FF', ballOutline: '#7C5CFF', ink: '#B8A8FF', glow: false, frost: false, wood: false,
   },
   wooden: {
-    id: 'wooden', label: 'Wooden Classic', backdrop: '#2B1A10', backdropBottom: '#1D110A', table: '#B8793E', tableAlt: '#AD6F36',
-    line: '#F5E2C0', border: '#5A3418', p1: '#8E1B1B', p2: '#143D6B', ball: '#FFF6E5', ballOutline: '#4A2A12', ink: '#F5E2C0', glow: false, frost: false, wood: true,
+    id: 'wooden', label: 'Clubhouse Green', backdrop: '#3F9467', backdropBottom: '#37855D', table: '#58B97F', tableAlt: '#4EAB73',
+    line: '#FFFFFF', border: '#5A3418', p1: '#8E1B1B', p2: '#143D6B', ball: '#FFF6E5', ballOutline: '#4A2A12', ink: '#0B0B0F', glow: false, frost: false, wood: false,
   },
   ice: {
-    id: 'ice', label: 'Ice Arena', backdrop: '#0F2A44', backdropBottom: '#0A1D33', table: '#CFEAFB', tableAlt: '#BFE1F7',
-    line: '#6FB3E0', border: '#EAF6FF', p1: '#E4572E', p2: '#1F5FBF', ball: '#17365C', ballOutline: '#FFFFFF', ink: '#3F7CAC', glow: false, frost: true, wood: false,
+    id: 'ice', label: 'Ice Blue', backdrop: '#6FB5E8', backdropBottom: '#5FA6DB', table: '#EAF5FD', tableAlt: '#D9EBF8',
+    line: '#2F7CC1', border: '#EAF6FF', p1: '#E4572E', p2: '#1F5FBF', ball: '#FFFFFF', ballOutline: '#0B0B0F', ink: '#0B0B0F', glow: false, frost: false, wood: false,
   },
 };
 

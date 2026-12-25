@@ -15,7 +15,7 @@ export const tttConfiguration = (id: unknown): BoardConfiguration => {
 };
 
 export const TTT_THEMES: readonly BoardTheme[] = [
-  { id: 'classicWood', name: 'Classic Wood', description: 'Warm oak board, ink marks.', bgTop: '#6B4A2B', bgBottom: '#4A3019', surface: '#D9B27C', surfaceAlt: '#CFA46A', edge: '#8A5A2B', grid: '#6B4423', p1: '#2B2118', p1Dark: '#120C07', p2: '#B8402A', p2Dark: '#7A2616', accent: '#FFE08A', text: '#FFF3D6', glow: false },
+  { id: 'arcadeFlat', name: 'Arcade Flat', description: 'Flat colour, thick black lines.', bgTop: '#DC8A6A', bgBottom: '#DC8A6A', surface: '#DC8A6A', surfaceAlt: '#DC8A6A', edge: '#0B0B0F', grid: '#0B0B0F', p1: '#EF5148', p1Dark: '#0B0B0F', p2: '#1FA3EA', p2Dark: '#0B0B0F', accent: '#FFFFFF', text: '#0B0B0F', glow: false },
   { id: 'modernMinimal', name: 'Modern Minimal', description: 'Clean white, soft grey, bold marks.', bgTop: '#F4F6FA', bgBottom: '#DDE3EC', surface: '#FFFFFF', surfaceAlt: '#F0F3F8', edge: '#C9D1DE', grid: '#9AA5B8', p1: '#1D2A44', p1Dark: '#0E1626', p2: '#F0566B', p2Dark: '#B02B40', accent: '#3B82F6', text: '#1D2A44', glow: false },
   { id: 'neonArcade', name: 'Neon Arcade', description: 'Dark grid, glowing marks.', bgTop: '#120A2B', bgBottom: '#07041A', surface: '#160D36', surfaceAlt: '#1D1245', edge: '#5B34D6', grid: '#6A4BFF', p1: '#27E8FF', p1Dark: '#0A8FA3', p2: '#FF3FA8', p2Dark: '#A3166B', accent: '#F9F871', text: '#EDE9FF', glow: true },
   { id: 'marbleElite', name: 'Marble Elite', description: 'Polished stone, gold lines.', bgTop: '#2A2D34', bgBottom: '#16181D', surface: '#E8E6E1', surfaceAlt: '#DAD7D0', edge: '#B8963E', grid: '#B8963E', p1: '#232A36', p1Dark: '#0F131A', p2: '#A63A3A', p2Dark: '#6B1F1F', accent: '#E6C35C', text: '#F5EFD9', glow: false },

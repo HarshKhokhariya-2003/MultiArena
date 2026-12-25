@@ -123,6 +123,7 @@ export function drawTttMark(c: SkCanvas, p: Painter, x: number, y: number, r: nu
   const { main, dark } = pieceColors(th, player);
   const k = Math.max(0, Math.min(1, t));
   if (k <= 0) return;
+  if (th.id === 'arcadeFlat') { drawFlatTttMark(c, p, x, y, r, player, th, k); return; }
   const w = Math.max(4, r * 0.3);
   const strokeColor = style === 'metallic' ? (player === 1 ? '#C9D1DB' : '#D9894A') : style === 'wooden' ? (player === 1 ? '#5A3A1E' : '#9C5B2E') : main;
   if (style === 'starMoon') {
@@ -151,5 +152,29 @@ export function drawTttMark(c: SkCanvas, p: Painter, x: number, y: number, r: nu
     c.drawArc(oval, -90, arc, false, p.strokePaint(strokeColor, wide * 0.82, 1));
     if (style === 'crystal') c.drawArc(oval, -150, Math.min(60, arc), false, p.strokePaint('#FFFFFF', wide * 0.22, 0.7));
     if (style === 'metallic' || style === 'wooden') c.drawArc(oval, -150, Math.min(50, arc), false, p.strokePaint('#FFFFFF', wide * 0.18, 0.35));
+  }
+}
+
+/** Reference-style mark: thick ink outline under a solid colour stroke, with a hard offset shadow. */
+function drawFlatTttMark(c: SkCanvas, p: Painter, x: number, y: number, r: number, player: 1 | 2, th: BoardTheme, k: number): void {
+  const ink = '#0B0B0F';
+  const col = player === 1 ? th.p1 : th.p2;
+  const w = Math.max(6, r * 0.36);
+  if (player === 1) {
+    const a = r * 0.8;
+    const s1 = Math.min(1, k * 2); const s2 = Math.max(0, k * 2 - 1);
+    const segs: Array<[number, number, number, number]> = [[x - a, y - a, x - a + 2 * a * s1, y - a + 2 * a * s1]];
+    if (s2 > 0) segs.push([x + a, y - a, x + a - 2 * a * s2, y - a + 2 * a * s2]);
+    for (const [x1, y1, x2, y2] of segs) p.line(c, x1 + 4, y1 + 5, x2 + 4, y2 + 5, w + 8, '#000000', 0.22);
+    for (const [x1, y1, x2, y2] of segs) p.line(c, x1, y1, x2, y2, w + 8, ink);
+    for (const [x1, y1, x2, y2] of segs) p.line(c, x1, y1, x2, y2, w, col);
+  } else {
+    const rr = r * 0.72;
+    const oval = { x: x - rr, y: y - rr, width: rr * 2, height: rr * 2 };
+    const arc = 360 * k;
+    c.drawArc({ x: oval.x + 4, y: oval.y + 5, width: oval.width, height: oval.height }, -90, arc, false, p.strokePaint('#000000', w + 8, 0.22));
+    c.drawArc(oval, -90, arc, false, p.strokePaint(ink, w + 8));
+    c.drawArc(oval, -90, arc, false, p.strokePaint(col, w));
+    if (k >= 1) c.drawArc(oval, -90, 360, false, p.strokePaint(ink, w * 0.22));
   }
 }

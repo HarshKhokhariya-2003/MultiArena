@@ -1,31 +1,31 @@
 import type { SkCanvas } from '@shopify/react-native-skia';
 import type { QualityProfile } from '../../shared/performance/GraphicsQuality';
 import type { Painter } from '../../shared/rendering/Painter';
-import { Gfx, darken, lighten } from '../../shared/rendering/premium/Gfx';
+import type { Gfx } from '../../shared/rendering/premium/Gfx';
 import type { PingPongPhysicsParams } from '../PingPongConfig';
 
+const INK = '#0B0B0F';
+const OL = 3.5;
+
 /**
- * A table-tennis bat seen from above: wooden rim, rubber face with a satin highlight and pimple texture, and a soft
- * contact shadow. The drawn size is exactly the collision body (`paddleWidth` × `paddleHeight`).
- * `hit` (0..1) squashes the rubber briefly after contact.
+ * A flat sticker-style bat: black outline, solid player colour, short handle pointing away from the net and a hard
+ * offset shadow. The blade is exactly the collision body (`paddleWidth` × `paddleHeight`). `hit` (0..1) pulses it.
+ * `towardTop` is true for the top player, whose handle points up.
  */
-export function drawPaddle(canvas: SkCanvas, p: Painter, g: Gfx, x: number, y: number, params: PingPongPhysicsParams, color: string, glow: boolean, hit: number, q: QualityProfile): void {
-  const w = params.paddleWidth;
-  const h = params.paddleHeight;
+export function drawPaddle(canvas: SkCanvas, p: Painter, _g: Gfx, x: number, y: number, params: PingPongPhysicsParams, color: string, _glow: boolean, hit: number, q: QualityProfile, towardTop = false): void {
+  const w = params.paddleWidth + hit * 3;
+  const h = params.paddleHeight + hit * 3;
   const left = x - w / 2;
   const top = y - h / 2;
-  if (q.shadows) g.shadow(canvas, x + 3, y + 8, w * 0.52, h * 0.7, 5, 0.5);
-  if (glow && q.gradients) g.glow(canvas, x, y, w * 0.78, color, 0.35);
-  // rim
-  if (q.gradients) g.vGradRRect(canvas, left, top, w, h, h / 2, [[0, '#E2B27A'], [0.5, '#B07A44'], [1, '#6E4322']]);
-  else p.roundRect(canvas, left, top, w, h, h / 2, '#B07A44');
-  // rubber face (slightly inset, squashes on hit)
-  const inset = 2.2 + hit * 1.2;
-  if (q.gradients) g.vGradRRect(canvas, left + inset, top + inset, w - inset * 2, h - inset * 2, (h - inset * 2) / 2, [[0, lighten(color, 0.38)], [0.45, color], [1, darken(color, 0.4)]]);
-  else p.roundRect(canvas, left + inset, top + inset, w - inset * 2, h - inset * 2, (h - inset * 2) / 2, color);
-  if (q.decorations) {
-    for (let dx = left + 9; dx < left + w - 7; dx += 6) p.circle(canvas, dx, y + 0.5, 0.9, '#000000', 0.2); // pimple rubber
-    p.roundRect(canvas, left + 8, top + inset + 0.6, w - 16, 2.2, 1.1, '#FFFFFF', 0.5); // satin highlight
-  }
-  if (hit > 0) p.ring(canvas, x, y, w / 2 + 4 + (1 - hit) * 10, 2, '#FFFFFF', 0.5 * hit);
+  const dir = towardTop ? -1 : 1;
+  const hw = Math.max(9, h * 0.62);
+  const hl = h * 0.95;
+  const hy = dir > 0 ? y + h / 2 - 2 : y - h / 2 - hl + 2;
+  if (q.shadows) p.roundRect(canvas, left + 6, top + 8, w, h, h / 2, '#000000', 0.25);
+  p.roundRect(canvas, x - hw / 2 - OL, hy - OL, hw + OL * 2, hl + OL * 2, 4, INK); // handle outline
+  p.roundRect(canvas, x - hw / 2, hy, hw, hl, 2, '#D9A25F'); // wooden grip
+  p.roundRect(canvas, left - OL, top - OL, w + OL * 2, h + OL * 2, h / 2 + OL, INK); // blade outline
+  p.roundRect(canvas, left, top, w, h, h / 2, color);
+  p.roundRect(canvas, left + w * 0.18, top + h * 0.2, w * 0.3, h * 0.16, h * 0.08, '#FFFFFF', 0.4); // flat highlight
+  if (hit > 0) p.ring(canvas, x, y, w / 2 + 8 + (1 - hit) * 12, 3, '#FFFFFF', 0.7 * hit);
 }
