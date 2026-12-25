@@ -1,0 +1,11 @@
+import { R, hole, poly, reg, rr } from './builders';
+const C = 'neon';
+/** Hard: futuristic edges, moving platforms, timed barriers, complex rebound angles and precision challenges. */
+export const NEON_CITY = [
+  hole(C, 1, 'Grid Entry', 3, 3, { start: { x: 150, y: 530 }, hole: { x: 150, y: 90 }, footprints: [R(70, 40, 160, 520)], regions: [reg(rr(70, 40, 160, 520), 'fast')], movers: [{ t: 'bumper', x: 120, y: 360, r: 13 }, { t: 'bumper', x: 180, y: 250, r: 13 }] }),
+  hole(C, 2, 'Pulse Gate', 4, 4, { start: { x: 150, y: 530 }, hole: { x: 150, y: 90 }, footprints: [R(80, 40, 140, 520)], regions: [reg(rr(80, 40, 140, 520), 'fast')], movers: [{ t: 'gate', x: 80, y: 400, w: 140, h: 6, period: 2, openFrac: 0.5, phase: 0 }, { t: 'gate', x: 80, y: 280, w: 140, h: 6, period: 2, openFrac: 0.5, phase: 0.5 }, { t: 'gate', x: 80, y: 160, w: 140, h: 6, period: 2, openFrac: 0.5, phase: 0 }] }),
+  hole(C, 3, 'Laser Bounce', 4, 4, { start: { x: 60, y: 530 }, hole: { x: 240, y: 90 }, footprints: [poly([[40, 570], [120, 570], [260, 330], [260, 30], [180, 30], [180, 250], [40, 480]])], regions: [reg(rr(0, 0, 300, 600), 'fast')] }),
+  hole(C, 4, 'Data Stream', 3, 4, { start: { x: 150, y: 535 }, hole: { x: 150, y: 90 }, footprints: [R(90, 40, 120, 520)], slopes: [{ shape: rr(90, 280, 120, 200), ax: 0, ay: 85 }, { shape: rr(90, 40, 120, 200), ax: 0, ay: 40 }], regions: [reg(rr(90, 40, 120, 520), 'fast')] }),
+  hole(C, 5, 'Phase Bridge', 4, 4, { start: { x: 150, y: 535 }, hole: { x: 150, y: 90 }, footprints: [R(80, 400, 140, 170), R(80, 300, 140, 110), R(80, 200, 140, 110), R(80, 40, 140, 170)], hazards: [{ kind: 'water', shape: rr(80, 302, 140, 96), timed: { period: 4.5, openFrac: 0.5, phase: 0 } }, { kind: 'water', shape: rr(80, 202, 140, 96), timed: { period: 4.5, openFrac: 0.5, phase: 0.5 } }], regions: [reg(rr(80, 40, 140, 530), 'fast')] }),
+  hole(C, 6, 'Core', 4, 5, { start: { x: 150, y: 535 }, hole: { x: 150, y: 85 }, footprints: [R(50, 40, 200, 520)], regions: [reg(rr(50, 40, 200, 520), 'fast')], movers: [{ t: 'windmill', x: 100, y: 380, len: 50, blades: 2, speed: 1.9, phase: 0 }, { t: 'windmill', x: 200, y: 250, len: 50, blades: 2, speed: -1.9, phase: 1 }, { t: 'gate', x: 50, y: 150, w: 200, h: 6, period: 2.6, openFrac: 0.5, phase: 0 }] }),
+];

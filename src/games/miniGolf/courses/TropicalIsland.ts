@@ -1,0 +1,11 @@
+import { R, cc, hole, reg, rr, poly } from './builders';
+const C = 'tropical';
+/** Easy to medium: sand, water hazards, island platforms and wooden walkways. */
+export const TROPICAL_ISLAND = [
+  hole(C, 1, 'Palm Cove', 3, 2, { start: { x: 150, y: 530 }, hole: { x: 150, y: 90 }, footprints: [R(50, 40, 200, 520)], regions: [reg(rr(60, 260, 100, 80), 'sand')], hazards: [{ kind: 'water', shape: cc(215, 310, 34) }], maxStrokes: 8 }),
+  hole(C, 2, 'Plank Walk', 3, 2, { start: { x: 130, y: 530 }, hole: { x: 100, y: 90 }, footprints: [R(70, 450, 140, 120), R(130, 330, 40, 130, { bridge: true }), R(130, 295, 110, 45, { bridge: true }), R(200, 195, 40, 110, { bridge: true }), R(60, 40, 190, 165)], hazards: [{ kind: 'water', shape: rr(40, 205, 230, 245) }], regions: [reg(rr(130, 295, 110, 45), 'wood'), reg(rr(130, 330, 40, 130), 'wood'), reg(rr(200, 195, 40, 110), 'wood')] }),
+  hole(C, 3, 'Lagoon Island', 3, 3, { start: { x: 150, y: 540 }, hole: { x: 150, y: 250 }, footprints: [R(60, 470, 180, 100), poly([[100, 190], [200, 190], [235, 230], [235, 320], [200, 360], [100, 360], [65, 320], [65, 230]], { walled: true })], ramps: [{ x: 115, y: 440, w: 70, h: 30, dir: { x: 0, y: -1 }, launch: 0.55 }], hazards: [{ kind: 'water', shape: rr(20, 360, 260, 80) }, { kind: 'water', shape: rr(20, 150, 45, 210) }, { kind: 'water', shape: rr(235, 150, 45, 210) }, { kind: 'water', shape: rr(65, 150, 170, 40) }], maxStrokes: 9 }),
+  hole(C, 4, 'Sandbar', 3, 3, { start: { x: 150, y: 530 }, hole: { x: 150, y: 90 }, footprints: [R(90, 40, 120, 520)], regions: [reg(rr(90, 200, 40, 200), 'sand'), reg(rr(170, 300, 40, 200), 'sand')], movers: [{ t: 'bumper', x: 150, y: 330, r: 13 }, { t: 'bumper', x: 150, y: 180, r: 13 }] }),
+  hole(C, 5, 'Coconut Run', 3, 3, { start: { x: 150, y: 530 }, hole: { x: 150, y: 90 }, footprints: [R(80, 360, 140, 210), R(80, 250, 140, 120, { bridge: false }), R(80, 40, 140, 220)], hazards: [{ kind: 'water', shape: rr(80, 262, 140, 96), timed: { period: 5, openFrac: 0.5, phase: 0 } }], regions: [reg(rr(80, 262, 140, 96), 'wood')] }),
+  hole(C, 6, 'Tiki Tower', 3, 3, { start: { x: 150, y: 535 }, hole: { x: 150, y: 100 }, holeLevel: 1, footprints: [R(60, 330, 180, 240), R(60, 40, 180, 220, { level: 1 })], ramps: [{ x: 115, y: 250, w: 70, h: 90, dir: { x: 0, y: -1 }, rise: 16 }], regions: [reg(rr(60, 40, 180, 220), 'wood', 1)] }),
+];
