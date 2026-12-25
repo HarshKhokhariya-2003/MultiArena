@@ -42,6 +42,15 @@ const BOARD_COMMON: readonly StatDefinition[] = [
  */
 export const GAME_STATS: Partial<Record<GameId, readonly StatDefinition[]>> = {
   ticTacToe: BOARD_COMMON,
+  pool: [
+    { key: 'ballsPocketed', label: 'Balls pocketed', format: 'int' },
+    { key: 'shots', label: 'Shots taken', format: 'int' },
+    { key: 'accuracy', label: 'Shot accuracy', format: 'percent' },
+    { key: 'fouls', label: 'Fouls', format: 'int' },
+    { key: 'scratches', label: 'Scratches', format: 'int' },
+    { key: 'breakShots', label: 'Successful breaks', format: 'int' },
+    { key: 'longestStreak', label: 'Longest pocketing streak', format: 'count' },
+  ],
   checkers: [
     { key: 'totalMoves', label: 'Total moves (plies)', format: 'int' },
     { key: 'captures', label: 'Pieces captured', format: 'int' },
