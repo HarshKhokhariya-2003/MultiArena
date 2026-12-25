@@ -51,6 +51,15 @@ export const GAME_STATS: Partial<Record<GameId, readonly StatDefinition[]>> = {
     { key: 'breakShots', label: 'Successful breaks', format: 'int' },
     { key: 'longestStreak', label: 'Longest pocketing streak', format: 'count' },
   ],
+  miniGolf: [
+    { key: 'strokes', label: 'Strokes', format: 'int' },
+    { key: 'holesCompleted', label: 'Holes completed', format: 'int' },
+    { key: 'holesInOne', label: 'Holes in one', format: 'int' },
+    { key: 'eagles', label: 'Eagles or better', format: 'int' },
+    { key: 'birdies', label: 'Birdies', format: 'int' },
+    { key: 'pars', label: 'Pars', format: 'int' },
+    { key: 'penalties', label: 'Penalty strokes', format: 'int' },
+  ],
   checkers: [
     { key: 'totalMoves', label: 'Total moves (plies)', format: 'int' },
     { key: 'captures', label: 'Pieces captured', format: 'int' },

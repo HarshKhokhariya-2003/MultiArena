@@ -1,5 +1,5 @@
 import { SeededRandom } from '../shared/ai/SeededRandom';
-import { GolfSim, newBall, type GolfShot } from './GolfPhysics';
+import { GolfSim, type GolfShot } from './GolfPhysics';
 import { type GolfAiLevel, type GolfBall, type HoleDef } from './GolfTypes';
 import { buildField, fieldDist, waypoint, type NavField } from './physics/NavField';
 

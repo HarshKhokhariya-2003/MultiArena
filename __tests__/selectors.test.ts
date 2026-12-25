@@ -40,9 +40,9 @@ describe('selectors', () => {
     expect(gamesFromIds(FEATURED_GAME_IDS)).toHaveLength(6);
   });
 
-  it('only games with a finished engine are playable (Phase 9: fourteen games)', () => {
+  it('only games with a finished engine are playable (Phase 9: sixteen games)', () => {
     const ids = GAMES.filter(isGamePlayable).map(g => g.id).sort();
-    const five = ['airHockey', 'basketball', 'checkers', 'chess', 'connectFour', 'fiveInARow', 'penaltyShootout', 'pingPong', 'racingCars', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe'];
+    const five = ['airHockey', 'basketball', 'checkers', 'chess', 'connectFour', 'fiveInARow', 'miniGolf', 'penaltyShootout', 'pingPong', 'pool', 'racingCars', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe'];
     expect(ids).toEqual(five);
     expect(getQuickPlayGames('ai').map(g => g.id).sort()).toEqual(five);
     expect(getQuickPlayGames('local').map(g => g.id).sort()).toEqual(five);
@@ -50,7 +50,7 @@ describe('selectors', () => {
   });
 
   it('Quick Play only returns playable games that support the mode', () => {
-    const source = [playable('pingPong', ['ai', 'local']), playable('chess', ['local']), getGame('pool'), { ...getGame('quickTap'), availability: 'available' as const }];
+    const source = [playable('pingPong', ['ai', 'local']), playable('chess', ['local']), getGame('memoryMatch'), { ...getGame('quickTap'), availability: 'available' as const }];
     expect(getQuickPlayGames('ai', source).map(g => g.id)).toEqual(['pingPong']);
     expect(getQuickPlayGames('local', source).map(g => g.id)).toEqual(['pingPong', 'chess']);
   });

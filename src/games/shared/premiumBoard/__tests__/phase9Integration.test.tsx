@@ -52,7 +52,7 @@ describe('registry integration (Phase 9)', () => {
       expect(GAME_STATS[id]!.length).toBeGreaterThan(4);
       expect(typeof g.loadGameComponent).toBe('function'); // lazy: loaded by the host only when the game starts
     }
-    expect(GAMES.filter(isGamePlayable)).toHaveLength(14);
+    expect(GAMES.filter(isGamePlayable)).toHaveLength(16);
     expect(getGame('chess').matchOptions.find(o => o.key === 'theme')!.choices).toHaveLength(6);
     expect(getGame('chess').matchOptions.find(o => o.key === 'pieces')!.choices).toHaveLength(6);
     expect(getGame('checkers').matchOptions.find(o => o.key === 'theme')!.choices).toHaveLength(6);

@@ -9,7 +9,7 @@ import { SNOW_VALLEY } from './SnowValley';
 import { TROPICAL_ISLAND } from './TropicalIsland';
 
 export interface CourseTheme {
-  sky: [string, string]; ground: [string, string]; wall: [string, string]; accent: string; decor: string[]; ambient: string;
+  sky: [string, string]; ground: [string, string]; wall: [string, string]; accent: string; decor: string[]; ambient: string; grid?: boolean;
 }
 export interface CourseDef { id: string; name: string; difficulty: string; level: number; blurb: string; theme: CourseTheme; holes: readonly HoleDef[]; surfaces: SurfaceId[] }
 
@@ -20,7 +20,7 @@ export const COURSES: readonly CourseDef[] = [
   { id: 'desert', name: 'Desert Canyon', difficulty: 'Medium', level: 4, blurb: 'Sandstone canyons, sand traps and mesas.', theme: { sky: ['#F7C26B', '#FBE7B8'], ground: ['#D9A85B', '#C48C3E'], wall: ['#B5653A', '#7E3F22'], accent: '#6DBB6A', decor: ['cactus', 'rock', 'bones'], ambient: 'wind' }, holes: DESERT_CANYON, surfaces: ['green', 'sand', 'stone'] },
   { id: 'snow', name: 'Snow Valley', difficulty: 'Medium–Hard', level: 5, blurb: 'Ice lanes, frozen bridges and snow banks.', theme: { sky: ['#A9CBEA', '#EAF4FF'], ground: ['#E9F3FA', '#CFE3F1'], wall: ['#F5FAFF', '#9DB7CC'], accent: '#5BA4E6', decor: ['snowpine', 'snowpile', 'rock'], ambient: 'wind' }, holes: SNOW_VALLEY, surfaces: ['ice', 'rough', 'green'] },
   { id: 'temple', name: 'Ancient Temple', difficulty: 'Hard', level: 6, blurb: 'Stone halls with sliding gates and spinning wheels.', theme: { sky: ['#6C5B7B', '#C8B6A6'], ground: ['#A39A86', '#8C8370'], wall: ['#6E6556', '#463F34'], accent: '#E7B84A', decor: ['pillar', 'brazier', 'statue'], ambient: 'echo' }, holes: ANCIENT_TEMPLE, surfaces: ['stone', 'green'] },
-  { id: 'neon', name: 'Neon City', difficulty: 'Hard', level: 7, blurb: 'Glowing rails, pulsing gates and fast lanes.', theme: { sky: ['#1A1040', '#3B1B6B'], ground: ['#1F2A5C', '#17204A'], wall: ['#2C3B8F', '#121A44'], accent: '#33F0FF', decor: ['tower', 'sign', 'wire'], ambient: 'hum' }, holes: NEON_CITY, surfaces: ['fast', 'green'] },
+  { id: 'neon', name: 'Neon City', difficulty: 'Hard', level: 7, blurb: 'Glowing rails, pulsing gates and fast lanes.', theme: { sky: ['#1A1040', '#3B1B6B'], ground: ['#1F2A5C', '#17204A'], wall: ['#2C3B8F', '#121A44'], accent: '#33F0FF', decor: ['tower', 'sign', 'wire'], ambient: 'hum', grid: true }, holes: NEON_CITY, surfaces: ['fast', 'green'] },
   { id: 'sky', name: 'Sky Islands', difficulty: 'Expert', level: 8, blurb: 'Floating islands, jump ramps and narrow skywalks.', theme: { sky: ['#78C8FF', '#E8F6FF'], ground: ['#7ED36B', '#5BBE5B'], wall: ['#CFE3F2', '#8FB0CB'], accent: '#FFD166', decor: ['cloud', 'crystal', 'bird'], ambient: 'wind' }, holes: SKY_ISLANDS, surfaces: ['green', 'wood'] },
 ];
 
