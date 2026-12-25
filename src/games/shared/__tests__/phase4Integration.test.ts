@@ -236,7 +236,7 @@ describe('sound engine and feedback', () => {
 describe('configuration and registry', () => {
   it('Ping Pong and Air Hockey (plus the three Phase 5 games) are available, with complete definitions', () => {
     const available = GAMES.filter(g => isGamePlayable(g)).map(g => g.id).sort();
-    expect(available).toEqual(['airHockey', 'basketball', 'connectFour', 'fiveInARow', 'penaltyShootout', 'pingPong', 'racingCars', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe']);
+    expect(available).toEqual(['airHockey', 'basketball', 'checkers', 'chess', 'connectFour', 'fiveInARow', 'penaltyShootout', 'pingPong', 'racingCars', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe']);
     for (const id of ['airHockey', 'pingPong'] as const) {
       const g = getGame(id);
       expect(g.loadGameComponent).toBeTruthy();

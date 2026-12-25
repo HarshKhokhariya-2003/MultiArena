@@ -34,8 +34,8 @@ const fakeCtx = (config: GameConfiguration) => ({
 }) as unknown as EngineContext<never>;
 
 describe('registry (Phase 6)', () => {
-  it('twelve games are playable; Snake Battle and Racing Cars have complete definitions', () => {
-    expect(GAMES.filter(isGamePlayable).map(g => g.id).sort()).toEqual(['airHockey', 'basketball', 'connectFour', 'fiveInARow', 'penaltyShootout', 'pingPong', 'racingCars', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe']);
+  it('fourteen games are playable; Snake Battle and Racing Cars have complete definitions', () => {
+    expect(GAMES.filter(isGamePlayable).map(g => g.id).sort()).toEqual(['airHockey', 'basketball', 'checkers', 'chess', 'connectFour', 'fiveInARow', 'penaltyShootout', 'pingPong', 'racingCars', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe']);
     for (const id of NEW) {
       const g = getGame(id);
       expect(g.orientation).toBe('portrait');

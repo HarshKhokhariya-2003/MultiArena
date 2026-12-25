@@ -46,10 +46,10 @@ const fakeCtx = (config: GameConfiguration) => ({
 }) as unknown as EngineContext<never>;
 
 describe('registry', () => {
-  it('exactly twelve games are available (Phase 8 added three); the other 15 are not playable', () => {
+  it('exactly fourteen games are available (Phase 9 added Chess and Checkers); the other 13 are not playable', () => {
     const available = GAMES.filter(isGamePlayable).map(g => g.id).sort();
-    expect(available).toEqual(['airHockey', 'basketball', 'connectFour', 'fiveInARow', 'penaltyShootout', 'pingPong', 'racingCars', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe']);
-    expect(GAMES.filter(g => !isGamePlayable(g))).toHaveLength(15);
+    expect(available).toEqual(['airHockey', 'basketball', 'checkers', 'chess', 'connectFour', 'fiveInARow', 'penaltyShootout', 'pingPong', 'racingCars', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe']);
+    expect(GAMES.filter(g => !isGamePlayable(g))).toHaveLength(13);
     for (const g of GAMES.filter(x => !isGamePlayable(x))) { expect(g.availability).toBe('in-development'); expect(g.loadGameComponent).toBeNull(); expect(g.roster).toBeNull(); }
   });
   it.each(NEW_GAMES)('%s has a complete definition, a roster and stats definitions', id => {

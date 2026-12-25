@@ -73,7 +73,7 @@ describe('Phase 1 + 2 flows', () => {
 
   it('details → setup: AI difficulty and two-player validation work; unplayable games cannot start', async () => {
     await boot();
-    await act(async () => { ref.navigate('GameDetails', { gameId: 'chess' }); }); // not built yet
+    await act(async () => { ref.navigate('GameDetails', { gameId: 'pool' }); }); // not built yet
     expect(screen.getByTestId('game-details-screen')).toBeTruthy();
     expect(screen.getByTestId('dev-banner')).toBeTruthy();
 
@@ -121,14 +121,14 @@ describe('Phase 1 + 2 flows', () => {
       expect(screen.getByTestId('qp-game-pingPong')).toBeTruthy();
       expect(screen.getByTestId('qp-game-airHockey')).toBeTruthy();
       expect(screen.getByTestId('qp-random')).toBeTruthy();
-      expect(screen.queryByTestId('qp-game-chess')).toBeNull();
+      expect(screen.queryByTestId('qp-game-pool')).toBeNull();
       expect(screen.queryByTestId('qp-game-pool')).toBeNull();
     }
   });
 
   it('Gameplay refuses to render games without an engine and invalid params', async () => {
     await boot();
-    await act(async () => { ref.navigate('Gameplay', { gameId: 'chess', mode: 'ai', difficulty: 'easy', options: {} }); });
+    await act(async () => { ref.navigate('Gameplay', { gameId: 'pool', mode: 'ai', difficulty: 'easy', options: {} }); });
     expect(screen.getByTestId('gameplay-unavailable')).toBeTruthy();
     expect(screen.queryByTestId('gameplay-screen')).toBeNull();
     expect(useFavoritesStore.getState().recent).toEqual([]);

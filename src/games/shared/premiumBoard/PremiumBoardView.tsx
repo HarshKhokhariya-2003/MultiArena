@@ -42,6 +42,8 @@ export interface PremiumBoardViewProps {
   onGrab?: (sq: number) => void;
   onDrop: (from: number, to: number | null) => void;
   onMotionsDone?: () => void;
+  /** Where a piece's base sits below its square's centre, in cells (tall pieces ~0.3, flat discs ~0.12). */
+  anchor?: number;
   testID?: string;
 }
 
@@ -78,7 +80,7 @@ export const PremiumBoardView = React.memo(function PremiumBoardView(props: Prem
     const dragging = drag.current?.active ? drag.current : null;
     let animating = dragging !== null;
     const motionOf = new Map<string, PieceMotion>();
-    for (const m of pr.motions ?? []) { if (now < m.start + m.duration) { motionOf.set(m.key, m); animating = true; } }
+    for (const m of pr.motions ?? []) { if (now < m.start + m.duration) { if (!motionOf.has(m.key)) motionOf.set(m.key, m); animating = true; } }
     const ghosts = (pr.ghosts ?? []).filter(gh => now < gh.start + gh.duration);
     if (ghosts.length) animating = true;
     const low = pr.lowQuality === true;
@@ -114,7 +116,7 @@ export const PremiumBoardView = React.memo(function PremiumBoardView(props: Prem
       const items: Item[] = [];
       const place = (sq: number, lift: number): { x: number; baseY: number; size: number; row: number } => {
         const d = toDisplay(sq, pr.n, pr.flipped);
-        return placeAt(pj, d.col + 0.5, d.row + 0.5, lift);
+        return placeAt(pj, d.col + 0.5, d.row + 0.5, lift, pr.anchor ?? 0.3);
       };
       for (const pc of pr.pieces) {
         if (dragging && pc.sq === dragging.from) continue;
@@ -125,7 +127,7 @@ export const PremiumBoardView = React.memo(function PremiumBoardView(props: Prem
           const a = toDisplay(mo.from, pr.n, pr.flipped); const b = toDisplay(mo.to, pr.n, pr.flipped);
           const u = a.col + (b.col - a.col) * t + 0.5; const v = a.row + (b.row - a.row) * t + 0.5;
           lift = (mo.arc ?? 0) * Math.sin(Math.PI * t);
-          const q = placeAt(pj, u, v, lift); x = q.x; baseY = q.baseY; size = q.size; row = v;
+          const q = placeAt(pj, u, v, lift, pr.anchor ?? 0.3); x = q.x; baseY = q.baseY; size = q.size; row = v;
         } else { const q = place(pc.sq, 0); x = q.x; baseY = q.baseY; size = q.size; row = q.row + 0.5; }
         items.push({ y: row + (mo ? 0.6 : 0), x, baseY, size, alpha: 1, lift, draw: pc.draw, shadow: true, key: pc.key });
       }
@@ -209,8 +211,8 @@ export const PremiumBoardView = React.memo(function PremiumBoardView(props: Prem
   );
 });
 
-function placeAt(pj: Projection, u: number, v: number, _lift: number): { x: number; baseY: number; size: number; row: number } {
-  const pt = pj.point(u, v + 0.3);
+function placeAt(pj: Projection, u: number, v: number, _lift: number, anchor: number): { x: number; baseY: number; size: number; row: number } {
+  const pt = pj.point(u, v + anchor);
   return { x: pt.x, baseY: pt.y, size: pj.cell * pj.scaleAt(v) * (pj.mode === 'top' ? 0.88 : 0.84), row: Math.floor(v) };
 }
 

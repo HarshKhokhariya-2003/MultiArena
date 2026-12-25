@@ -40,9 +40,9 @@ describe('selectors', () => {
     expect(gamesFromIds(FEATURED_GAME_IDS)).toHaveLength(6);
   });
 
-  it('only games with a finished engine are playable (Phase 8: twelve games)', () => {
+  it('only games with a finished engine are playable (Phase 9: fourteen games)', () => {
     const ids = GAMES.filter(isGamePlayable).map(g => g.id).sort();
-    const five = ['airHockey', 'basketball', 'connectFour', 'fiveInARow', 'penaltyShootout', 'pingPong', 'racingCars', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe'];
+    const five = ['airHockey', 'basketball', 'checkers', 'chess', 'connectFour', 'fiveInARow', 'penaltyShootout', 'pingPong', 'racingCars', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe'];
     expect(ids).toEqual(five);
     expect(getQuickPlayGames('ai').map(g => g.id).sort()).toEqual(five);
     expect(getQuickPlayGames('local').map(g => g.id).sort()).toEqual(five);

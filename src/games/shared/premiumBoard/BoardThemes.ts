@@ -29,7 +29,7 @@ export const CHESS_BOARD_THEMES: readonly BoardTheme[] = [
   { id: 'championship', name: 'Championship', description: 'Clean tournament green and cream.', material: 'plain', frame: ['#3E5C48', '#2C4435', '#1B2D22'], lightSquare: '#EEEED2', darkSquare: '#769656', table: ['#1F2A24', '#121915'], ink: '#EEEED2', ...common },
   { id: 'glass', name: 'Modern Glass', description: 'Frosted glass in cool blue.', material: 'glass', frame: ['#BFD6EA', '#8FB0CC', '#5B7C99'], lightSquare: '#DCEBF7', darkSquare: '#6E97BB', table: ['#16283A', '#0B1520'], ink: '#EAF4FC', ...common },
   { id: 'kingdom', name: 'Ancient Kingdom', description: 'Weathered sandstone and slate.', material: 'stone', frame: ['#7C7468', '#5A5349', '#38332C'], lightSquare: '#CFC6B2', darkSquare: '#6C6556', table: ['#262019', '#14110D'], ink: '#E9DFC6', ...common },
-  { id: 'neon', name: 'Neon Strategy', description: 'Dark futuristic grid with glowing lines.', material: 'neon', frame: ['#2A2358', '#1B1640', '#0E0B26'], lightSquare: '#2A2A4A', darkSquare: '#14142B', table: ['#0C0A1E', '#05040F'], ink: '#7DF9FF', select: '#FF4FD8', lastMove: '#7DF9FF', hint: '#7DFF9B', check: '#FF4D6D' },
+  { id: 'neon', name: 'Neon Strategy', description: 'Dark futuristic grid with glowing lines.', material: 'neon', frame: ['#2A2358', '#1B1640', '#0E0B26'], lightSquare: '#3A3A66', darkSquare: '#14142B', table: ['#0C0A1E', '#05040F'], ink: '#7DF9FF', select: '#FF4FD8', lastMove: '#7DF9FF', hint: '#7DFF9B', check: '#FF4D6D' },
 ];
 
 /** Six original checkers board looks. Pieces sit on the dark squares, so those stay the clear contrast surface. */

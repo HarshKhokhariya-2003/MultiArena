@@ -278,6 +278,14 @@ export default function ChessScreen(props: GameScreenProps) {
     tryMove(from, to);
   }, [tryMove]);
 
+  // Motions are cosmetic. Whatever the frame loop does, they are dropped as soon as their time is up so they can never block the game.
+  useEffect(() => {
+    if (motions.length === 0) return undefined;
+    const end = Math.max(...motions.map(m => m.start + m.duration), ...ghosts.map(g => g.start + g.duration));
+    const t = setTimeout(() => { setMotions([]); setGhosts([]); }, Math.max(20, end - Date.now() + 30));
+    return () => clearTimeout(t);
+  }, [motions, ghosts]);
+
   // ---------- AI ----------
   useEffect(() => {
     if (!isAiTurn || over || paused || replay !== null || sheet !== null || tutorialOn || motions.length > 0 || promo) { setThinking(false); return undefined; }
