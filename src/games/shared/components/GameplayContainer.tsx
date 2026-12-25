@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArcadeButton } from '../../../components/common/ArcadeButton';
-import { colors, typography } from '../../../theme';
+import { gameColors as colors, typography } from '../../../theme';
 import type { GameSession } from '../core/GameSession';
 import type { GameDefinition, RoundOutcome, SessionSnapshot } from '../core/GameTypes';
 import { CountdownOverlay, GoFlash } from './CountdownOverlay';
@@ -41,6 +41,7 @@ export function GameplayContainer({ session, snapshot, title, definition, onExit
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]} testID="gameplay-container">
+      <StatusBar barStyle="light-content" />
       {session && players ? (
         <GameHUD title={title} players={players} snapshot={snapshot} showRounds={showRounds} canPause={canPause} onPause={() => session.pause()} />
       ) : null}

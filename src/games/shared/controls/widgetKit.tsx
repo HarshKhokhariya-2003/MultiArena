@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native';
 import { runOnJS } from 'react-native-reanimated';
-import { colors } from '../../../theme';
+import { gameColors as colors } from '../../../theme';
 import { PLAYER_COLOR_FALLBACK } from './widgetColors';
 
 export { PLAYER_COLOR_FALLBACK, colors, runOnJS };

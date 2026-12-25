@@ -9,19 +9,32 @@ import { FavoriteButton } from '../../components/arcade/FavoriteButton';
 import { GameRulesCard } from '../../components/arcade/GameRulesCard';
 import { GameThumbnail } from '../../components/arcade/GameThumbnail';
 import { CATEGORY_LABELS } from '../../games/registry/gameCategories';
-import { getGame, isGamePlayable } from '../../games/registry/gameSelectors';
+import { getGame, isGamePlayable, sanitizeMatchOptions } from '../../games/registry/gameSelectors';
 import type { GameMode } from '../../games/registry/gameTypes';
 import { useLayout } from '../../hooks/useLayout';
 import type { RootScreenProps } from '../../navigation/types';
+import { useGameStore } from '../../stores/useGameStore';
+import { usePlayerStore } from '../../stores/usePlayerStore';
 import { colors, radius, spacing, typography } from '../../theme';
 
-const MODE_LABEL: Record<GameMode, string> = { ai: 'Single Player vs AI', local: 'Two Players — Same Device' };
 
 export function GameDetailsScreen({ navigation, route }: RootScreenProps<'GameDetails'>) {
   const { gameId, mode: preferred } = route.params;
   const game = getGame(gameId);
   const { contentWidth, isTablet } = useLayout();
   const playable = isGamePlayable(game);
+  const p1 = usePlayerStore(st => st.player1);
+  const p2 = usePlayerStore(st => st.player2);
+  const savedDifficulty = usePlayerStore(st => st.difficulty);
+  const setPending = useGameStore(st => st.setPending);
+  /** Quick start: the saved players, difficulty and default options, straight into the match (customise via Match setup). */
+  const quickStart = (m: GameMode) => {
+    const difficulty = game.difficulties.includes(savedDifficulty) ? savedDifficulty : game.difficulties[0];
+    const options = sanitizeMatchOptions(game, undefined);
+    const ai = { name: 'CPU', avatar: 'robot' as const, color: p1.color === 'blue' ? ('coral' as const) : ('blue' as const) };
+    setPending({ gameId: game.id, mode: m, difficulty, options, player1: p1, player2: m === 'ai' ? ai : p2 });
+    navigation.navigate('Gameplay', { gameId: game.id, mode: m, difficulty, options });
+  };
   const heroW = contentWidth - (isTablet ? spacing.xl : spacing.lg) * 2;
   const modes = [...game.modes].sort((a, b) => (a === preferred ? -1 : b === preferred ? 1 : 0));
   const duration = `${game.durationMinutes.min}–${game.durationMinutes.max} min`;
@@ -35,13 +48,26 @@ export function GameDetailsScreen({ navigation, route }: RootScreenProps<'GameDe
       </View>
 
       <View style={styles.chips}>
-        <Pill text={CATEGORY_LABELS[game.category]} color={game.accent} />
+        <Pill text={CATEGORY_LABELS[game.category]} fill={game.accent} />
         <Pill text={game.timing === 'real-time' ? 'Real-time' : 'Turn-based'} />
         <Pill text={duration} icon="clock" />
         <AvailabilityBadge availability={game.availability} />
       </View>
 
       <Text style={styles.desc}>{game.shortDescription}</Text>
+
+      <View style={styles.modes}>
+        {modes.map((m, i) => (
+          <ArcadeButton
+            key={m}
+            testID={`play-${m}`}
+            label={m === 'ai' ? '1 Player vs AI' : '2 Players'}
+            icon={m === 'ai' ? 'robot' : 'users'}
+            variant={i === 0 ? 'primary' : 'secondary'}
+            onPress={() => (playable ? quickStart(m) : navigation.navigate('PlayerSetup', { gameId: game.id, mode: m }))}
+          />
+        ))}
+      </View>
 
       {!playable ? (
         <View style={styles.banner} testID="dev-banner" accessibilityRole="alert">
@@ -54,28 +80,16 @@ export function GameDetailsScreen({ navigation, route }: RootScreenProps<'GameDe
       <GameRulesCard title="Rules" items={game.rules} accent={game.accent} />
       <GameRulesCard title="Winning condition" items={[game.winCondition]} accent={colors.success} />
 
-      <Text style={styles.section}>Play</Text>
-      <View style={styles.modes}>
-        {modes.map((m, i) => (
-          <ArcadeButton
-            key={m}
-            testID={`play-${m}`}
-            label={MODE_LABEL[m]}
-            icon={m === 'ai' ? 'robot' : 'users'}
-            variant={i === 0 ? 'primary' : 'secondary'}
-            onPress={() => navigation.navigate('PlayerSetup', { gameId: game.id, mode: m })}
-          />
-        ))}
-      </View>
+      <ArcadeButton testID="customize-match" label="Customize match" variant="ghost" onPress={() => navigation.navigate('PlayerSetup', { gameId: game.id, mode: modes[0] })} />
     </ScreenContainer>
   );
 }
 
-function Pill({ text, color, icon }: { text: string; color?: string; icon?: 'clock' }) {
+function Pill({ text, fill, icon }: { text: string; fill?: string; icon?: 'clock' }) {
   return (
-    <View style={styles.pill}>
+    <View style={[styles.pill, fill ? { backgroundColor: fill } : null]}>
       {icon ? <Icon name={icon} size={13} color={colors.textMuted} /> : null}
-      <Text style={[styles.pillText, color ? { color } : null]}>{text}</Text>
+      <Text style={[styles.pillText, fill ? { color: colors.ink } : null]}>{text}</Text>
     </View>
   );
 }
@@ -89,5 +103,5 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', gap: spacing.md, padding: spacing.lg, marginTop: spacing.lg, borderRadius: radius.md, backgroundColor: 'rgba(232,184,92,0.1)', borderWidth: 1, borderColor: colors.accentDark },
   bannerText: { ...typography.body, flex: 1, fontSize: 13, color: colors.text, lineHeight: 19 },
   section: { ...typography.title, fontSize: 24, color: colors.text, marginTop: spacing.xl, marginBottom: spacing.md },
-  modes: { gap: spacing.md },
+  modes: { gap: spacing.md, marginTop: spacing.lg, marginBottom: spacing.md },
 });

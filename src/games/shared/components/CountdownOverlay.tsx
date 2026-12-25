@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import { colors, hudType } from '../../../theme';
+import { gameColors as colors, hudType } from '../../../theme';
 
 const GO_MS = 650;
 

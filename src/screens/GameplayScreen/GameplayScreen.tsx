@@ -9,7 +9,7 @@ import { useFavoritesStore } from '../../stores/useFavoritesStore';
 import { DEFAULT_P1, DEFAULT_P2, usePlayerStore } from '../../stores/usePlayerStore';
 import { useGameStore } from '../../stores/useGameStore';
 import { useMatchHistoryStore } from '../../stores/useMatchHistoryStore';
-import { colors } from '../../theme';
+import { gameColors as colors } from '../../theme';
 import { parseGameplayParams } from '../../utils/navigationParams';
 
 /**

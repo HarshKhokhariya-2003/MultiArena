@@ -9,7 +9,7 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <StatusBar barStyle="light-content" />
+        <StatusBar barStyle="dark-content" />
         <RootNavigator />
       </SafeAreaProvider>
     </GestureHandlerRootView>

@@ -94,6 +94,6 @@ const styles = StyleSheet.create({
   round: { borderRadius: 13 },
   diamond: { transform: [{ rotate: '45deg' }] },
   titleWrap: { alignItems: 'center', marginTop: 28 },
-  title: { ...typography.display, color: colors.text, textShadowColor: colors.ink, textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 0 },
+  title: { ...typography.display, color: colors.text },
   tagline: { ...typography.caption, color: colors.accent, marginTop: 8 },
 });

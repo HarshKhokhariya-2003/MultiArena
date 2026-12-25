@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PlayerAvatar } from '../../../components/players/PlayerAvatar';
-import { colors, stickerText, typography } from '../../../theme';
+import { gameColors as colors, stickerText, typography } from '../../../theme';
 import type { GamePlayer } from '../core/GameTypes';
 
 /** Name, avatar and score for one player. Aligns toward the screen edge on its side. */

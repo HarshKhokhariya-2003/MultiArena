@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { PerformanceSnapshot } from '../performance/PerformanceMonitor';
-import { colors, typography } from '../../../theme';
+import { gameColors as colors, typography } from '../../../theme';
 
 /** Compact developer HUD. Fed by a low-rate poll, never by the render loop. */
 export const GameDebugOverlay = React.memo(function GameDebugOverlay({ snapshot, quality, extra }: { snapshot: PerformanceSnapshot | null; quality: string; extra?: string }) {

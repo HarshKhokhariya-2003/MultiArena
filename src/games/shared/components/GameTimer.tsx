@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, typography } from '../../../theme';
+import { gameColors as colors, typography } from '../../../theme';
 import { formatClock } from '../utils/timeUtils';
 
 /** Match clock. Shows remaining time when a limit exists; urgent colour under ten seconds. */

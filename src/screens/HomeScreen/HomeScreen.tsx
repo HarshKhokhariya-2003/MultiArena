@@ -21,7 +21,7 @@ import type { TabScreenProps } from '../../navigation/types';
 import { useFavoritesStore } from '../../stores/useFavoritesStore';
 import { usePlayerStore } from '../../stores/usePlayerStore';
 import { StickerSurface } from '../../components/common/StickerSurface';
-import { colors, radius, spacing, stickerText, tiles, typography } from '../../theme';
+import { colors, radius, spacing, stickerOnColor, tiles, typography } from '../../theme';
 
 const FEATURED = gamesFromIds(FEATURED_GAME_IDS);
 
@@ -83,7 +83,7 @@ export function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
               accessibilityLabel={`${c.title}. ${c.sub}`}>
               <StickerSurface color={c.bg} radius={radius.lg} style={{ width: playW }} faceStyle={styles.playFace}>
                 {c.bg2 ? <View style={[styles.split, { backgroundColor: c.bg2 }]} /> : null}
-                <Text style={[styles.playTitle, stickerText]}>{c.title}</Text>
+                <Text style={[styles.playTitle, stickerOnColor]}>{c.title}</Text>
                 <Text style={[styles.playSub, { color: c.subColor }]}>{c.sub}</Text>
                 <View style={styles.art}><PlayCardArt kind={c.kind} size={isTablet ? 96 : 78} /></View>
               </StickerSurface>

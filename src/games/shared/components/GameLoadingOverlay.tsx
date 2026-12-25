@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { colors, typography } from '../../../theme';
+import { gameColors as colors, typography } from '../../../theme';
 
 export const GameLoadingOverlay = React.memo(function GameLoadingOverlay({ message = 'Loading game' }: { message?: string }) {
   return (

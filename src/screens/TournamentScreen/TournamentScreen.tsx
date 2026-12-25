@@ -39,8 +39,8 @@ export function TournamentScreen() {
 const styles = StyleSheet.create({
   title: { ...typography.title, color: colors.text, textTransform: 'uppercase', letterSpacing: 2 },
   hero: { alignItems: 'center', backgroundColor: '#2E2A52', borderRadius: radius.lg, padding: spacing.xl, marginTop: spacing.lg },
-  heroTitle: { ...typography.title, color: colors.text, marginTop: spacing.md },
-  heroText: { ...typography.body, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xs, lineHeight: 21 },
+  heroTitle: { ...typography.title, color: '#FFFFFF', marginTop: spacing.md },
+  heroText: { ...typography.body, color: '#D9CFF2', textAlign: 'center', marginTop: spacing.xs, lineHeight: 21 },
   soon: { marginTop: spacing.lg, paddingHorizontal: spacing.lg, height: 30, borderRadius: radius.pill, backgroundColor: colors.accent, justifyContent: 'center' },
   soonText: { ...typography.caption, color: colors.background, textTransform: 'uppercase' },
   section: { ...typography.caption, fontSize: 13, color: colors.accent, textTransform: 'uppercase', letterSpacing: 2, marginTop: spacing.xl, marginBottom: spacing.md },

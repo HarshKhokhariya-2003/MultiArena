@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ArcadeButton } from '../../../components/common/ArcadeButton';
-import { colors, typography } from '../../../theme';
+import { gameColors as colors, typography } from '../../../theme';
 
 type Props = { children: React.ReactNode; onExit: () => void; onError?: (error: Error) => void };
 type State = { error: Error | null };

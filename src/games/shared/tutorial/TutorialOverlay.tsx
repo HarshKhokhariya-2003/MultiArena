@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GameSession } from '../core/GameSession';
 import { useTutorialStore } from '../../../stores/useTutorialStore';
-import { colors, radius, spacing } from '../../../theme';
+import { gameColors as colors, radius, spacing } from '../../../theme';
 
 export type TutorialStep<E> = { text: string; hint?: string; /** Returns true when this game event completes the step. */ done: (e: E) => boolean };
 

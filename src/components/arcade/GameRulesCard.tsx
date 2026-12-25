@@ -25,6 +25,6 @@ const styles = StyleSheet.create({
   title: { ...typography.title, fontSize: 22, color: colors.text, marginBottom: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'flex-start', marginTop: spacing.sm },
   bullet: { width: 22, height: 22, borderRadius: 11, borderWidth: 2.5, borderColor: colors.ink, marginTop: 1, alignItems: 'center', justifyContent: 'center' },
-  num: { ...typography.caption, fontSize: 11, color: colors.background, letterSpacing: 0 },
+  num: { ...typography.caption, fontSize: 11, color: colors.ink, letterSpacing: 0 },
   text: { ...typography.body, flex: 1, marginLeft: spacing.md, color: colors.text, lineHeight: 21 },
 });

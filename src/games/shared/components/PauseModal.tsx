@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { ArcadeButton } from '../../../components/common/ArcadeButton';
 import { useSettingsStore } from '../../../stores/useSettingsStore';
-import { colors, radius, spacing, typography } from '../../../theme';
+import { gameColors as colors, radius, spacing, typography } from '../../../theme';
 
 type Props = {
   visible: boolean;

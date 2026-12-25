@@ -36,7 +36,7 @@ export const FavoriteButton = React.memo(function FavoriteButton({ gameId, title
       hitSlop={8}
       style={[styles.btn, { width: size, height: size, borderRadius: size / 2 }]}>
       <Animated.View style={style}>
-        <Icon name={isFav ? 'heartFilled' : 'heart'} size={size * 0.55} color={isFav ? colors.playerOne : colors.text} />
+        <Icon name={isFav ? 'heartFilled' : 'heart'} size={size * 0.55} color={isFav ? colors.playerOne : '#FFFFFF'} />
       </Animated.View>
     </AnimatedPressable>
   );

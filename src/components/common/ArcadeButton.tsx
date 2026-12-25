@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, stickerText, typography } from '../../theme';
+import { colors, radius, spacing, stickerOnColor, typography } from '../../theme';
 import { playButtonSound } from '../../games/shared/audio/buttonSound';
 import { AnimatedPressable } from './AnimatedPressable';
 import { Icon, type IconName } from './Icon';
@@ -20,9 +20,9 @@ type Props = {
 
 const PALETTE: Record<Variant, { bg: string; fg: string; shadowText: boolean }> = {
   primary: { bg: colors.accent, fg: colors.ink, shadowText: false },
-  secondary: { bg: '#3A2E6E', fg: colors.text, shadowText: true },
-  ghost: { bg: colors.cardRaised, fg: colors.text, shadowText: true },
-  danger: { bg: colors.danger, fg: colors.text, shadowText: true },
+  secondary: { bg: '#5B3FB0', fg: '#FFFFFF', shadowText: true },
+  ghost: { bg: colors.card, fg: colors.text, shadowText: false },
+  danger: { bg: colors.danger, fg: '#FFFFFF', shadowText: true },
 };
 
 /** Chunky sticker button: flat color, ink outline and a hard offset plate. */
@@ -36,7 +36,7 @@ export const ArcadeButton = React.memo(function ArcadeButton({
       <StickerSurface color={p.bg} radius={radius.md} small>
         <View style={[styles.row, compact && styles.compact]}>
           {icon ? <Icon name={icon} size={20} color={p.fg} /> : null}
-          <Text style={[styles.label, { color: p.fg }, p.shadowText && stickerText, p.shadowText && { color: p.fg }, icon ? styles.labelWithIcon : null]} numberOfLines={1}>
+          <Text style={[styles.label, { color: p.fg }, p.shadowText && stickerOnColor, p.shadowText && { color: p.fg }, icon ? styles.labelWithIcon : null]} numberOfLines={1}>
             {label}
           </Text>
         </View>

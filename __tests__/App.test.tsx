@@ -104,7 +104,7 @@ describe('Phase 1 + 2 flows', () => {
     await boot();
     await press('featured-ticTacToe');
     expect(screen.queryByTestId('dev-banner')).toBeNull();
-    await press('play-local');
+    await press('customize-match'); // quick start (play-ai / play-local) skips setup for playable games
     expect(screen.getByTestId('btn-start')).toBeTruthy();
     expect(screen.getByTestId('p1-picker')).toBeTruthy();
     expect(screen.queryByTestId('p2-picker')).toBeNull();

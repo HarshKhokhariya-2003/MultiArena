@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, w
 import { AnimatedPressable } from '../../../components/common/AnimatedPressable';
 import { Icon } from '../../../components/common/Icon';
 import { PlayerAvatar } from '../../../components/players/PlayerAvatar';
-import { colors, hudType } from '../../../theme';
+import { gameColors as colors, hudType } from '../../../theme';
 import type { GamePlayer, SessionSnapshot } from '../core/GameTypes';
 import { playButtonSound } from '../audio/buttonSound';
 import { formatClock } from '../utils/timeUtils';
@@ -56,9 +56,9 @@ export const GameHUD = React.memo(function GameHUD({ title, players, snapshot, s
   const t = snapshot.timeLeft;
   const urgent = t !== null && t <= 10;
   return (
-    <View style={styles.wrap} testID="game-hud">
+    <View style={styles.wrap} testID="game-hud" accessibilityLabel={`${title} scoreboard`}>
       <View style={styles.top}>
-        <Text style={styles.title} numberOfLines={1}>{title.toUpperCase()}</Text>
+        <View style={styles.flex} />
         {t !== null ? (
           <View style={[styles.clock, urgent && styles.clockUrgent]} accessible accessibilityRole="timer" accessibilityLabel={`${snapshot.overtime ? 'Overtime, ' : ''}${t} seconds left`}>
             <Icon name="clock" size={12} color={urgent ? '#FFFFFF' : colors.textMuted} />

@@ -5,7 +5,7 @@ import { ArcadeButton } from '../../components/common/ArcadeButton';
 import { CategoryChip } from '../../components/arcade/CategoryChip';
 import type { RootScreenProps } from '../../navigation/types';
 import { DEFAULT_P1, DEFAULT_P2 } from '../../stores/usePlayerStore';
-import { colors, radius, spacing, typography } from '../../theme';
+import { gameColors as colors, radius, spacing, typography } from '../../theme';
 import { GameplayContainer } from '../shared/components/GameplayContainer';
 import { buildConfiguration } from '../shared/core/configuration';
 import { TouchSurface } from '../shared/controls/TouchSurface';
