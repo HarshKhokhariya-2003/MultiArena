@@ -50,6 +50,11 @@ func _ready() -> void:
 			for kk in btns: (btns[kk] as Button).button_pressed = kk == key)
 		qr.add_child(b)
 		btns[k] = b
+	if OS.is_debug_build():
+		var dev := make_button("DEV: ENGINE HARNESS", "ButtonGhost", 110)
+		dev.add_theme_font_size_override("font_size", 36)
+		dev.pressed.connect(func() -> void: Router.go("res://games/_harness/harness_game.tscn", {"game": "harness", "mode": "local"}))
+		col.add_child(dev)
 	var note := Label.new()
 	note.text = "Quality only changes effects. Rules, physics, AI and timing never change."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -51,6 +51,9 @@ func _draw() -> void:
 			else:
 				draw_line(p + Vector2(r * 0.3, -r * 0.3), p + Vector2(r * 0.7, r * 0.3), Tok.RED, 10.0, true)
 				draw_line(p + Vector2(r * 0.7, -r * 0.3), p + Vector2(r * 0.3, r * 0.3), Tok.RED, 10.0, true)
+		"pause":
+			draw_rect(Rect2(p + Vector2(-r * 0.32, -r * 0.4), Vector2(r * 0.22, r * 0.8)), col)
+			draw_rect(Rect2(p + Vector2(r * 0.1, -r * 0.4), Vector2(r * 0.22, r * 0.8)), col)
 		"heart":
 			draw_circle(p + Vector2(-r * 0.22, -r * 0.1), r * 0.26, Tok.RED)
 			draw_circle(p + Vector2(r * 0.22, -r * 0.1), r * 0.26, Tok.RED)

@@ -19,6 +19,8 @@ static func defaults() -> Dictionary:
 		"favorites": [],
 		"recent": [],
 		"last_match": {"mode": "ai", "difficulty": "medium"},
+		"stats": {},
+		"history": [],
 	}
 
 func load_data() -> void:
@@ -60,6 +62,9 @@ func setting(key: String) -> Variant:
 func set_setting(key: String, value: Variant) -> void:
 	(data["settings"] as Dictionary)[key] = value
 	save_data()
+	var audio := get_node_or_null("/root/Audio")
+	if audio != null and key in ["sound", "music"]:
+		audio.apply_settings()
 
 func is_favorite(id: String) -> bool:
 	return (data["favorites"] as Array).has(id)
@@ -84,3 +89,24 @@ func set_last_match(mode: String, difficulty: String) -> void:
 func haptic(ms: int = 20) -> void:
 	if setting("haptics"):
 		Input.vibrate_handheld(ms)
+
+const HISTORY_CAP := 100
+
+## Records a finished match. winner: 0 = player 1, 1 = player 2, -1 = draw/abandoned.
+func record_match(game_id: String, mode: String, difficulty: String, winner: int, score: Array, seconds: float) -> void:
+	var stats: Dictionary = data["stats"]
+	var g: Dictionary = stats.get(game_id, {"played": 0, "p1_wins": 0, "p2_wins": 0, "draws": 0, "seconds": 0.0})
+	g["played"] = int(g["played"]) + 1
+	if winner == 0: g["p1_wins"] = int(g["p1_wins"]) + 1
+	elif winner == 1: g["p2_wins"] = int(g["p2_wins"]) + 1
+	else: g["draws"] = int(g["draws"]) + 1
+	g["seconds"] = float(g["seconds"]) + seconds
+	stats[game_id] = g
+	var h: Array = data["history"]
+	h.push_front({"game": game_id, "mode": mode, "difficulty": difficulty, "winner": winner, "score": score, "seconds": roundf(seconds), "at": Time.get_unix_time_from_system()})
+	while h.size() > HISTORY_CAP:
+		h.pop_back()
+	save_data()
+
+func game_stats(game_id: String) -> Dictionary:
+	return (data["stats"] as Dictionary).get(game_id, {"played": 0, "p1_wins": 0, "p2_wins": 0, "draws": 0, "seconds": 0.0})
