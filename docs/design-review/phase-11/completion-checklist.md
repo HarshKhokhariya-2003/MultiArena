@@ -6,7 +6,7 @@
 - ✅ Rules, 5 boards (2×3 … 6×6), exactly-two-per-identity, turn rules, draw handling (tests)
 - ✅ Modes: Competitive, Solo, Time Attack, Limited Moves, Preview, 30-level ladder (tests; 🟡 not run on device)
 - ✅ Memory-based AI, 5 levels, no hidden-board access (tests)
-- ✅ 8 collections (150 faces), 6 tables; 🟡 only Animals, Ocean and Wood, Neon seen on device
+- ✅ 8 collections (145 faces), 6 tables; 🟡 only Animals, Ocean and Wood, Neon seen on device
 - 🟡 Flip animation: implemented with perspective squash and midpoint face swap; two flips seen on device, motion not watched
 - ✅ Save/restore with validation, records, stats; ✅ registered and playable
 

@@ -4,7 +4,7 @@ Everything shipped for Phase 11 is original and bundled locally. No third-party 
 
 | Asset | Source |
 | --- | --- |
-| 8 card collections (150 faces), card backs and fronts, 6 table environments | Drawn in code with Skia paths (`src/games/memoryMatch/collections/*.ts`, `CardArt.ts`, `MemoryEnvironments.ts`). Original designs; no copyrighted characters or logos. |
+| 8 card collections (145 faces), card backs and fronts, 6 table environments | Drawn in code with Skia paths (`src/games/memoryMatch/collections/*.ts`, `CardArt.ts`, `MemoryEnvironments.ts`). Original designs; no copyrighted characters or logos. |
 | 6 hand collections, 5 poses (plus fist), 6 arenas, rules chart | Parametric vector hand model and arena drawings (`rockPaperScissors/components/HandArt.ts`, `EnvArt.ts`, `RulesChart.tsx`). |
 | Quick Tap pads, signals, targets, 6 environments | Skia vector drawing (`quickTap/components/*`). |
 | 26 sound effects (`assets/audio/memory`, `rps`, `quickTap`) | Synthesised by `scripts/generateSounds.py` (sine/noise synthesis, deterministic). No samples. |
