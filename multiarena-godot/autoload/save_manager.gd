@@ -19,6 +19,7 @@ static func defaults() -> Dictionary:
 		"favorites": [],
 		"recent": [],
 		"last_match": {"mode": "ai", "difficulty": "medium"},
+		"options": {},
 		"stats": {},
 		"history": [],
 	}

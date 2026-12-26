@@ -7,7 +7,7 @@ func test_buses_exist() -> void:
 func test_pack_load_play_limits_unload() -> void:
 	var a := node("Audio")
 	var n: int = a.load_pack("pingPong")
-	eq(n, 4, "pingPong pack has 4 sounds")
+	eq(n, 6, "pingPong pack has 6 sounds (3 paddle variants, wall, serve, score)")
 	ok(a.loaded_ids().has("pingPong/paddleHit"), "id naming")
 	ok(a.play("pingPong/paddleHit"), "first play works")
 	ok(not a.play("pingPong/paddleHit"), "second play inside the rate limit is skipped")

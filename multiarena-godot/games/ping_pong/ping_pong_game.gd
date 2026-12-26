@@ -101,7 +101,7 @@ func _on_event(ev: Dictionary) -> void:
 			_spark(ev["pos"], 3, 70.0, Color(1, 1, 1, 0.9))
 		"hit":
 			var st := float(ev["strength"])
-			Audio.play("pingPong/paddleHit", "Gameplay", lerpf(-9.0, 0.0, st), 0.08)
+			Audio.play(["pingPong/paddleHit", "pingPong/paddleHit2", "pingPong/paddleHit3"][randi() % 3], "Gameplay", lerpf(-9.0, 0.0, st), 0.08)
 			Save.haptic(int(lerpf(10.0, 24.0, st)))
 			_rings.append({"pos": ev["pos"], "age": 0.0, "strength": st})
 			if _rings.size() > 6:
@@ -188,7 +188,7 @@ func _draw_table(v: Control) -> void:
 		var bands := 8
 		for i in bands:
 			if i % 2 == 0:
-				v.draw_rect(Rect2(a.position.x, a.position.y + a.size.y * i / bands, a.size.x, a.size.y / bands), Color(0, 0, 0, 0.035))
+				v.draw_rect(Rect2(a.position.x + 7.0, a.position.y + a.size.y * i / bands + (7.0 if i == 0 else 0.0), a.size.x - 14.0, a.size.y / bands - (7.0 if i == 0 or i == bands - 1 else 0.0)), Color(0, 0, 0, 0.035))
 	# boundary lines
 	var line := Color("F4F1E8")
 	var inset := a.grow(-5.0)

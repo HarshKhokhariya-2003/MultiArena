@@ -9,6 +9,11 @@ var _diff_row: HBoxContainer
 var _start: Button
 var _mode_btns: Dictionary = {}
 var _diff_btns: Dictionary = {}
+var _points := 7
+var _rounds := 1
+var _pt_btns: Dictionary = {}
+var _rd_btns: Dictionary = {}
+const OPTION_GAMES := ["pingPong"]
 
 func _ready() -> void:
 	_id = str(Router.args.get("game", "pingPong"))
@@ -70,6 +75,17 @@ func _ready() -> void:
 		_diff_row.add_child(b)
 		_diff_btns[d] = b
 
+	if OPTION_GAMES.has(_id):
+		var saved: Dictionary = (Save.data.get("options", {}) as Dictionary).get(_id, {})
+		_points = int(saved.get("points", 7))
+		_rounds = int(saved.get("rounds", 1))
+		_add_option_row("First to", [5, 7, 11], _pt_btns, func(v: int) -> void:
+			_points = v
+			_refresh())
+		_add_option_row("Rounds", [1, 3, 5], _rd_btns, func(v: int) -> void:
+			_rounds = v
+			_refresh())
+
 	var how := PanelContainer.new()
 	how.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(how)
@@ -104,6 +120,30 @@ func _ready() -> void:
 	col.add_child(_start)
 	_refresh()
 
+func _add_option_row(title: String, values: Array, store: Dictionary, on_pick: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var lab := Label.new()
+	lab.text = title
+	lab.custom_minimum_size = Vector2(230, 0)
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.add_theme_font_size_override("font_size", 38)
+	lab.add_theme_color_override("font_color", Tok.MUTED)
+	row.add_child(lab)
+	for v in values:
+		var b := Button.new()
+		b.theme_type_variation = "Chip"
+		b.toggle_mode = true
+		b.text = str(v)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 90)
+		b.add_theme_font_size_override("font_size", 40)
+		var val: int = v
+		b.pressed.connect(func() -> void: on_pick.call(val))
+		row.add_child(b)
+		store[v] = b
+	_diff_row.get_parent().add_child(row)
+
 func _set_mode(m: String) -> void:
 	_mode = m
 	_refresh()
@@ -119,15 +159,24 @@ func _refresh() -> void:
 	_diff_row.visible = _mode == "ai"
 	for k in _diff_btns:
 		(_diff_btns[k] as Button).button_pressed = k == _diff
+	for k in _pt_btns:
+		(_pt_btns[k] as Button).button_pressed = k == _points
+	for k in _rd_btns:
+		(_rd_btns[k] as Button).button_pressed = k == _rounds
 
 func _on_start() -> void:
 	Save.set_last_match(_mode, _diff)
 	Save.add_recent(_id)
+	if OPTION_GAMES.has(_id):
+		var o: Dictionary = Save.data.get("options", {})
+		o[_id] = {"points": _points, "rounds": _rounds}
+		Save.data["options"] = o
+		Save.save_data()
 	var scene := str(_g.get("scene", ""))
 	if scene == "":
 		push_warning("No Godot game scene for %s yet" % _id)
 		return
-	Router.go(scene, {"game": _id, "mode": _mode, "difficulty": _diff, "points": 7, "rounds": 1})
+	Router.go(scene, {"game": _id, "mode": _mode, "difficulty": _diff, "points": _points, "rounds": _rounds})
 
 class Banner extends Control:
 	var game: Dictionary
