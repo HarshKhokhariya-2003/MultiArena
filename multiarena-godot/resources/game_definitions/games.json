@@ -1,0 +1,556 @@
+[
+ {
+  "id": "pingPong",
+  "title": "Ping Pong",
+  "category": "sports",
+  "short": "Fast table tennis. Rally until your rival misses.",
+  "accent": "#FFFFFF",
+  "bg": [
+   "#FFB52A",
+   "#FFA51A"
+  ],
+  "playable": true,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Drag your finger left and right to slide your paddle along your end of the table.",
+   "Hit the ball back before it passes you. Where it lands on the paddle sets the angle.",
+   "Every return makes the ball faster, so keep the rally going."
+  ],
+  "win": "First player to reach the target score wins the round. Win the majority of rounds to win the match."
+ },
+ {
+  "id": "airHockey",
+  "title": "Air Hockey",
+  "category": "sports",
+  "short": "Slide the puck into the opposite goal.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#22C1A5",
+   "#1AB197"
+  ],
+  "playable": true,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Drag your finger to move your striker anywhere on your half of the table.",
+   "Hit the puck toward your opponent's goal: faster swipes make harder shots.",
+   "Block the puck with your striker to defend your own goal."
+  ],
+  "win": "First player to reach the goal target wins the round, or the leader when time runs out. Win the majority of rounds to win the match."
+ },
+ {
+  "id": "spinnerBattle",
+  "title": "Spinner Battle",
+  "category": "action",
+  "short": "Crash spinning tops and knock your rival out of the arena.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#8B3DB5",
+   "#7B2FA0"
+  ],
+  "playable": true,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Drag your joystick to steer your spinner. Faster spinners hit harder.",
+   "Tap Boost for a burst of speed. It costs spin energy and needs time to recharge.",
+   "Ram your rival toward the edge, but watch your own spin energy and the rim."
+  ],
+  "win": "Win the majority of rounds."
+ },
+ {
+  "id": "pool",
+  "title": "Pool Billiards",
+  "category": "sports",
+  "short": "Real billiards physics: 8-ball or 9-ball, spin, banks and a smart rival.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#14A0D8",
+   "#1291C6"
+  ],
+  "playable": true,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Drag anywhere on the table to aim the cue. The guide line comes from the real physics. Use the arrows for tiny angle changes.",
+   "Set where the cue strikes the ball with the spin dial: up for follow, down for draw, sideways for english.",
+   "Put your finger on the power bar and drag right to pull the cue back, then let go to shoot. Drag back to the start to cancel.",
+   "After a foul the other player gets the cue ball in hand: drag it to a free spot and tap Place cue ball."
+  ],
+  "win": "8-Ball: legally pot the 8-ball. 9-Ball: legally pot the 9-ball. Win the majority of racks."
+ },
+ {
+  "id": "ticTacToe",
+  "title": "Tic Tac Toe",
+  "category": "board",
+  "short": "The classic duel on 3 \u00d7 3, 4 \u00d7 4 or 5 \u00d7 5.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#2BC4F0",
+   "#1FB4E2"
+  ],
+  "playable": true,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Tap an empty square to place your mark.",
+   "Players alternate turns. The highlighted name shows whose turn it is.",
+   "Complete a line to win: three in a row on the classic board, four on the larger ones.",
+   "Optional: a turn timer, undo, hints, and a practice mode to learn the game."
+  ],
+  "win": "Complete a line before your rival does."
+ },
+ {
+  "id": "snakeBattle",
+  "title": "Snake Battle",
+  "category": "action",
+  "short": "Two snakes, one arena. Eat, grow and outlast your rival.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#2DBE4E",
+   "#25AB44"
+  ],
+  "playable": true,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Drag your joystick to steer. Let go and your snake keeps going the way it faces.",
+   "Eat fruit to grow: golden fruit and crystals are worth more, energy fruit refills your boost.",
+   "Hold Boost to speed up. It drains boost energy and slows your turning.",
+   "In Power Battle, grab power-ups: Speed, Shield, Magnet, Double Score and Slow Field."
+  ],
+  "win": "Win the majority of rounds."
+ },
+ {
+  "id": "penaltyShootout",
+  "title": "Penalty Shootout",
+  "category": "sports",
+  "short": "Swipe to shoot, dive to save. Real physics, real curl.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#0F7BFF",
+   "#0B6BE6"
+  ],
+  "playable": true,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Shooting: swipe up from the ball. The swipe points at where the ball goes; a longer, faster swipe is harder. Bend your swipe sideways to curl the ball.",
+   "Keeping: drag along the goal line to move, flick left, right, up or down to dive, or tap to jump.",
+   "Roles swap after every kick, so both players get the same number of kicks.",
+   "Target Challenge: no keeper. Hit the circles painted in the goal; small corner targets are worth more."
+  ],
+  "win": "Most goals after the kicks, then sudden death."
+ },
+ {
+  "id": "sumoBattle",
+  "title": "Sumo Battle",
+  "category": "action",
+  "short": "Shove your rival out of the ring.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#B79CFF",
+   "#A688F5"
+  ],
+  "playable": true,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Steer your wrestler with the joystick. Pushing a rival works best head-on.",
+   "Charge is a powerful dash that costs stamina and leaves you open for a moment.",
+   "Hold Guard to take less knockback. It slows you and drains stamina, so time it."
+  ],
+  "win": "First to 3 or 5 round wins, as chosen."
+ },
+ {
+  "id": "chess",
+  "title": "Chess",
+  "category": "strategy",
+  "short": "Full chess with every official rule and five AI levels.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#3F4C7A",
+   "#33406A"
+  ],
+  "playable": true,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Tap a piece to see its legal moves, then tap a highlighted square. You can also drag a piece onto its square.",
+   "Pawns that reach the last row choose what to become.",
+   "The clock, hints and undo are optional: pick a time control and Practice mode when you set up the match.",
+   "Open the menu any time to pause, review the moves, or replay the lessons."
+  ],
+  "win": "Checkmate the opponent's king."
+ },
+ {
+  "id": "connectFour",
+  "title": "Connect Four",
+  "category": "board",
+  "short": "Drop discs and connect four in a row.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#2B2250",
+   "#1E1740"
+  ],
+  "playable": true,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Tap a column to drop your disc, or press and slide to line up a column and let go.",
+   "Discs fall to the lowest free slot. The ring shows where yours will land.",
+   "Connect four (five on the big board) in any direction to win.",
+   "Optional: a turn timer, undo, hints, and a practice mode."
+  ],
+  "win": "First to connect the required number of discs."
+ },
+ {
+  "id": "miniGolf",
+  "title": "Mini Golf",
+  "category": "sports",
+  "short": "48 holes on 8 courses: windmills, ramps, water and real rolling physics.",
+  "accent": "#FFFFFF",
+  "bg": [
+   "#8BD43A",
+   "#7CC52E"
+  ],
+  "playable": true,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Pick a course, then drag back from anywhere on the screen to aim and set power. Let go to putt. The dotted guide comes from the real physics.",
+   "Prefer a slider? Switch Drag to Slider: touch the course to aim, then drag the power bar.",
+   "Use the small arrows for fine aim. Zoom follows the ball for tricky shots.",
+   "Each player plays the whole hole in turn on identical obstacle timing, so moving obstacles are fair."
+  ],
+  "win": "Fewest strokes (Stroke Play) or most holes won (Match Play)."
+ },
+ {
+  "id": "racingCars",
+  "title": "Racing Cars",
+  "category": "action",
+  "short": "Top-down arcade racing. Drift, boost and outrun your rival.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#3B3F58",
+   "#2D3047"
+  ],
+  "playable": true,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Steer with the left and right buttons (or the wheel), hold Gas to accelerate and Brake to slow down or reverse.",
+   "Hold Brake while steering at speed for a controlled drift. Tyres squeal only when they really slide.",
+   "Nitro gives a burst of speed from a limited supply; it refills slowly and after each lap.",
+   "Pass every checkpoint in order. Laps only count when you cross the finish line the right way."
+  ],
+  "win": "First car across the line after the chosen number of laps."
+ },
+ {
+  "id": "checkers",
+  "title": "Checkers",
+  "category": "strategy",
+  "short": "American 8\u00d78 or International 10\u00d710, with five AI levels.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#D9532C",
+   "#C94A24"
+  ],
+  "playable": true,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Tap a piece, then a highlighted square. You can also drag a piece. For a multi-jump, tap each landing square in turn.",
+   "Captures are mandatory: pieces that must capture glow.",
+   "Reach the far row to crown a king.",
+   "Choose the variant, board, pieces and Practice tools (hint, undo) when you set up the match."
+  ],
+  "win": "Capture all pieces or leave your rival without moves."
+ },
+ {
+  "id": "basketball",
+  "title": "Basketball Shoot",
+  "category": "sports",
+  "short": "Swipe to shoot hoops. Real arcs, rim and backboard.",
+  "accent": "#FF8A3D",
+  "bg": [
+   "#6C3FC9",
+   "#5B31B8"
+  ],
+  "playable": true,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Swipe up from the ball. The swipe direction aims, its length and speed set the power, and a slower swipe throws a higher arc.",
+   "Turn on Aiming help to see the exact path your swipe will take while you drag.",
+   "Seven shooting positions change where the ball really is: close, angles, free-throw and long range.",
+   "Time Attack: both players shoot at once in their own lane. Moving Hoop: the hoop swings wider as the match goes on."
+  ],
+  "win": "Highest score at the end."
+ },
+ {
+  "id": "rockPaperScissors",
+  "title": "Rock Paper Scissors",
+  "category": "reaction",
+  "short": "Pick in secret, then watch the hands clash. Optional Lizard and Spock.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#E83E8C",
+   "#D8337F"
+  ],
+  "playable": true,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Choose a hand and press Lock in. Your choice stays hidden until both players have locked.",
+   "In two-player games, pass the device after the first player locks (private mode), or each player uses their own side of the screen.",
+   "Both hands pump to the beat, then reveal together. Rock beats scissors, scissors beats paper, paper beats rock.",
+   "Advanced rules add Lizard and Spock: tap Rules in the menu for the full chart."
+  ],
+  "win": "First to win the majority of rounds."
+ },
+ {
+  "id": "quickTap",
+  "title": "Quick Tap",
+  "category": "reaction",
+  "short": "Five reflex challenges: duel, speed tap, targets, colours and timing.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#FF4B4B",
+   "#F03C3C"
+  ],
+  "playable": true,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Reaction Duel: wait for GO, then tap your pad. Tapping early is a false start.",
+   "Speed Tap: tap as many times as you can before time runs out. Each finger press counts once.",
+   "Target Rush: tap targets before they vanish, skip the decoys.",
+   "Color Reflex: tap the matching shape. Precision Tap: tap when the marker is inside the zone."
+  ],
+  "win": "Win the most rounds or points."
+ },
+ {
+  "id": "memoryMatch",
+  "title": "Memory Match",
+  "category": "puzzle",
+  "short": "Flip real-looking cards and find the pairs. Smart opponent, 30 challenges.",
+  "accent": "#FFFFFF",
+  "bg": [
+   "#FFD23F",
+   "#FFC62E"
+  ],
+  "playable": true,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Tap a card to flip it, then tap a second card.",
+   "Two cards with the same picture are a match: you score a pair and play again.",
+   "If they differ they flip back and the turn passes. Remember where cards are.",
+   "Solo, Time Attack, Limited Moves, Preview and a 30-level challenge ladder are in the setup."
+  ],
+  "win": "Most pairs when every card is matched."
+ },
+ {
+  "id": "dotsAndBoxes",
+  "title": "Dots and Boxes",
+  "category": "strategy",
+  "short": "Draw lines and claim the boxes.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#F1E6C8",
+   "#E8DAB4"
+  ],
+  "playable": false,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Tap between two neighbouring dots to draw a line.",
+   "Complete the fourth side of a box to claim it.",
+   "Claiming a box gives you another turn."
+  ],
+  "win": "Claim the most boxes."
+ },
+ {
+  "id": "navalBattle",
+  "title": "Naval Battle",
+  "category": "strategy",
+  "short": "Hide your fleet and sink your rival\\",
+  "accent": "#FFC93C",
+  "bg": [
+   "#0E3A6B",
+   "#0A2D55"
+  ],
+  "playable": false,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Place your ships on your grid.",
+   "Take turns firing at coordinates on the enemy grid.",
+   "Hits are shown, ship positions stay hidden."
+  ],
+  "win": "Sink every enemy ship first."
+ },
+ {
+  "id": "fiveInARow",
+  "title": "Five in a Row",
+  "category": "board",
+  "short": "Place stones on the intersections and line up five.",
+  "accent": "#FFFFFF",
+  "bg": [
+   "#D9A45B",
+   "#CB964C"
+  ],
+  "playable": true,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Tap an intersection to place a stone. Pinch to zoom and drag to move the board for a precise tap.",
+   "Alternate turns with your rival.",
+   "Make an unbroken line of five stones: across, down or diagonally.",
+   "Optional: confirm each stone before it is placed, a turn timer, undo, hints and practice mode."
+  ],
+  "win": "First to make five in a row."
+ },
+ {
+  "id": "hungryHippos",
+  "title": "Hungry Hippos",
+  "category": "action",
+  "short": "Tap to chomp the most marbles.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#0F5BD6",
+   "#0A4DBF"
+  ],
+  "playable": false,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Tap your side to snap your hippo's jaws.",
+   "Marbles roll around the shared arena.",
+   "Gold marbles are worth bonus points."
+  ],
+  "win": "Collect the most points before time runs out."
+ },
+ {
+  "id": "barrierBattle",
+  "title": "Barrier Battle",
+  "category": "strategy",
+  "short": "Race to the far side and wall your rival in.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#1FA08A",
+   "#18907B"
+  ],
+  "playable": false,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "On your turn, move your pawn one step or place a barrier.",
+   "Barriers block movement between cells.",
+   "Reach the opposite edge first."
+  ],
+  "win": "First pawn to reach the far side."
+ },
+ {
+  "id": "tripleMatch",
+  "title": "Triple Match",
+  "category": "puzzle",
+  "short": "Spot groups of three before your rival does.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#9EE493",
+   "#8ED684"
+  ],
+  "playable": false,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Tap three matching objects on the shared board.",
+   "Valid groups clear and score.",
+   "The board refills with new objects."
+  ],
+  "win": "Highest score when the timer ends."
+ },
+ {
+  "id": "numberClash",
+  "title": "Number Clash",
+  "category": "puzzle",
+  "short": "Combine tiles to hit the target number.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#4C6FFF",
+   "#3D5FF0"
+  ],
+  "playable": false,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "A target number appears each round.",
+   "Tap tiles whose sum equals the target.",
+   "Claim sets before your rival."
+  ],
+  "win": "Highest score after all rounds."
+ },
+ {
+  "id": "lineThemUp",
+  "title": "Line Them Up",
+  "category": "puzzle",
+  "short": "Place coloured pieces to build lines and block your rival.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#FF5CA8",
+   "#F04C9A"
+  ],
+  "playable": false,
+  "timing": "turn-based",
+  "godot_ready": false,
+  "how": [
+   "Pick a piece colour and place it on the board.",
+   "Complete a line of matching colours to score.",
+   "Block your rival's lines."
+  ],
+  "win": "Reach the target score first."
+ },
+ {
+  "id": "swordDuel",
+  "title": "Sword Duel",
+  "category": "action",
+  "short": "Attack, block and dodge in a stylised duel.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#26334D",
+   "#1B263D"
+  ],
+  "playable": true,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Move with the joystick. Your fighter turns to face your rival.",
+   "Tap Attack for a quick swing, hold it for a slower, stronger heavy attack.",
+   "Hold Block to defend (a block just before the hit is perfect). Dodge to slip past with a short dash."
+  ],
+  "win": "Win the majority of rounds by emptying your rival's health."
+ },
+ {
+  "id": "tugOfWar",
+  "title": "Tug of War",
+  "category": "reaction",
+  "short": "Tap fast to drag the rope your way.",
+  "accent": "#FFC93C",
+  "bg": [
+   "#7FE3D9",
+   "#6DD6CB"
+  ],
+  "playable": false,
+  "timing": "real-time",
+  "godot_ready": false,
+  "how": [
+   "Tap your zone as quickly as you can.",
+   "Each tap pulls the rope toward you.",
+   "Watch your stamina; stop tapping and it recovers."
+  ],
+  "win": "Pull the marker into your zone, or lead when time ends."
+ }
+]
