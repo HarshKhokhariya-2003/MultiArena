@@ -52,13 +52,14 @@
   ],
   "playable": true,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
   "how": [
    "Drag your joystick to steer your spinner. Faster spinners hit harder.",
    "Tap Boost for a burst of speed. It costs spin energy and needs time to recharge.",
    "Ram your rival toward the edge, but watch your own spin energy and the rim."
   ],
-  "win": "Win the majority of rounds."
+  "win": "Win the majority of rounds.",
+  "scene": "res://games/spinner_battle/spinner_battle_game.tscn"
  },
  {
   "id": "pool",

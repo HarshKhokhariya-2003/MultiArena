@@ -13,7 +13,9 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle"]
+var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
+var _p2_row: Control
 
 func _ready() -> void:
 	_id = str(Router.args.get("game", "pingPong"))
@@ -77,14 +79,32 @@ func _ready() -> void:
 
 	if OPTION_GAMES.has(_id):
 		var saved: Dictionary = (Save.data.get("options", {}) as Dictionary).get(_id, {})
-		_points = int(saved.get("points", 7))
-		_rounds = int(saved.get("rounds", 1))
-		_add_option_row("First to", [5, 7, 11], _pt_btns, func(v: int) -> void:
-			_points = v
-			_refresh())
-		_add_option_row("Rounds", [1, 3, 5], _rd_btns, func(v: int) -> void:
-			_rounds = v
-			_refresh())
+		_rounds = int(saved.get("rounds", 3 if _id == "spinnerBattle" else 1))
+		if _id == "pingPong":
+			_points = int(saved.get("points", 7))
+			_add_option_row("First to", [5, 7, 11], _pt_btns, func(v: int) -> void:
+				_points = v
+				_refresh())
+			_add_option_row("Rounds", [1, 3, 5], _rd_btns, func(v: int) -> void:
+				_rounds = v
+				_refresh())
+		else:
+			_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
+				_rounds = v
+				_refresh())
+			var ids: Array = []
+			var names: Array = []
+			for c in SBData.CHARACTERS:
+				ids.append(c["id"])
+				names.append(c["name"])
+			_add_cycle_row("spinner", "Your spinner", ids, names, str(saved.get("spinner", "balance")))
+			_p2_row = _add_cycle_row("spinner2", "Player 2", ids, names, str(saved.get("spinner2", "balance")))
+			var aids: Array = []
+			var anames: Array = []
+			for a in SBData.ARENAS:
+				aids.append(a["id"])
+				anames.append(a["name"])
+			_add_cycle_row("arena", "Arena", aids, anames, str(saved.get("arena", "classic")))
 
 	var how := PanelContainer.new()
 	how.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -144,6 +164,21 @@ func _add_option_row(title: String, values: Array, store: Dictionary, on_pick: C
 		store[v] = b
 	_diff_row.get_parent().add_child(row)
 
+func _add_cycle_row(key: String, title: String, values: Array, names: Array, current: String) -> Control:
+	var b := Button.new()
+	b.theme_type_variation = "Chip"
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 90)
+	b.add_theme_font_size_override("font_size", 38)
+	var idx := maxi(0, values.find(current))
+	_cycle[key] = {"values": values, "names": names, "index": idx, "button": b, "title": title}
+	b.pressed.connect(func() -> void:
+		var c: Dictionary = _cycle[key]
+		c["index"] = (int(c["index"]) + 1) % (c["values"] as Array).size()
+		_refresh())
+	_diff_row.get_parent().add_child(b)
+	return b
+
 func _set_mode(m: String) -> void:
 	_mode = m
 	_refresh()
@@ -159,6 +194,11 @@ func _refresh() -> void:
 	_diff_row.visible = _mode == "ai"
 	for k in _diff_btns:
 		(_diff_btns[k] as Button).button_pressed = k == _diff
+	for k in _cycle:
+		var c: Dictionary = _cycle[k]
+		(c["button"] as Button).text = "%s:  %s  ▸" % [c["title"], (c["names"] as Array)[int(c["index"])]]
+	if _p2_row != null:
+		_p2_row.visible = _mode == "local"
 	for k in _pt_btns:
 		(_pt_btns[k] as Button).button_pressed = k == _points
 	for k in _rd_btns:
@@ -169,14 +209,22 @@ func _on_start() -> void:
 	Save.add_recent(_id)
 	if OPTION_GAMES.has(_id):
 		var o: Dictionary = Save.data.get("options", {})
-		o[_id] = {"points": _points, "rounds": _rounds}
+		var entry := {"points": _points, "rounds": _rounds}
+		for k in _cycle:
+			var c: Dictionary = _cycle[k]
+			entry[k] = (c["values"] as Array)[int(c["index"])]
+		o[_id] = entry
 		Save.data["options"] = o
 		Save.save_data()
 	var scene := str(_g.get("scene", ""))
 	if scene == "":
 		push_warning("No Godot game scene for %s yet" % _id)
 		return
-	Router.go(scene, {"game": _id, "mode": _mode, "difficulty": _diff, "points": _points, "rounds": _rounds})
+	var args := {"game": _id, "mode": _mode, "difficulty": _diff, "points": _points, "rounds": (_rounds + 1) / 2}
+	for k in _cycle:
+		var c: Dictionary = _cycle[k]
+		args[k] = (c["values"] as Array)[int(c["index"])]
+	Router.go(scene, args)
 
 class Banner extends Control:
 	var game: Dictionary

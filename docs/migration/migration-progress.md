@@ -14,9 +14,19 @@ Existing RN features still to carry over: profile, statistics, match history, tu
 
 Resuming: `cd multiarena-godot && godot --path .`; export with the command in `android-export.md`.
 
-## Stage D (Ping Pong finished; Spinner Battle not started)
+## Stage D (Ping Pong and Spinner Battle built; awaiting your review)
 * Ping Pong: PPPhysics/PPEngine/PPAI ported from the RN rules and constants; ball sub-stepped (no tunnelling, tested at 30/60/120/240 Hz); AI per difficulty with a human speed limit; playable scene (table, net, shaded paddles, ball shadow/trail/spin mark, impact rings, sparks, shake that respects Reduce motion, scoreboard outside the table); direct-drag control; shared pause/results; setup chips for First to 5/7/11 and Rounds 1/3/5 (remembered per game).
 * Sound: six new sounds synthesised by `tools/make_pingpong_sounds.py` (three paddle variants, wall, serve, score). File analysis only: peaks 0.6-0.8, no clipping, de-clicked ends. Nobody has listened to them yet.
 * Tests: 37 pass (physics/AI maths, a full AI match, two simultaneous synthetic touches).
 * Emulator (single pointer via adb): one-player and two-player matches, setup chips, pause, automatic pause when the app goes to the background and returns, Low/Medium/High compared (Low: no trail, fewer effects; High: table banding and trail). Screenshots in `docs/design-review/phase-11.1/games/ping-pong/after/`.
 * Not verified: two real fingers on a device; how the sounds sound; frame timing and battery; table themes from the RN version were not ported (single original look); results screen and multi-round flow only covered by unit/headless tests, not played to the end on the emulator.
+
+### Spinner Battle
+* Ported from the RN rules and constants: spinner stats to physics, energy drain, boost (cost, cooldown, attack bonus, speed cap), contact impulse with attack/defence, hit cooldown, ring-out and spin-out, four arenas with different friction/traction/braking, the six spinners. The computer uses the RN decision logic (edge caution, lead, boost, dodge, push-outward) behind a reaction delay, through the same stick and boost inputs, with a speed cap below the human limit on easier levels.
+* Scene: raised metal arena wall, concave shaded floor with spokes and edge ticks, per-arena looks (lava glow, neon glow, ice cracks), six distinct spinner designs (blades, core, light), shadows, boost trail, hit rings and sparks, shake (respects Reduce motion), falling animation, RING OUT / SPIN OUT / DOUBLE KO banners, compact HUD chips with energy bar and round pips, floating stick plus a boost button with cooldown ring, mirrored controls and rotated labels for the top player in two-player mode.
+* Setup: rounds (best of 1/3/5/7), your spinner, Player 2's spinner (two-player only), arena. The computer picks a random spinner.
+* Sounds: new original hit (light/heavy), boost, launch and low-energy sounds synthesised by `tools/make_spinner_sounds.py` (file analysis only, nobody has listened). The engine-hum loop is not played yet.
+* Tests: 50 pass. Engine tests (stat scaling, speed limit, ice vs classic, boost cost/cooldown/cap, one hit per contact, attacker strength, ring-out/spin-out/double ring-out, reset) and scene tests (full best-of-3 against the computer, two simultaneous touches steering independently and boosting).
+* Behaviour note, not a bug: against an idle player the computer ends a round in about 2 s on Medium/Hard (1.8-2.0 s including the 0.9 s result animation) and 2.3-5.6 s on Easy (measured headless over 20 seeds). A touch that starts during the countdown is ignored until released.
+* Not verified: two real fingers; how it sounds; frame timing; Low/Medium/High compared on screen only for Ping Pong; no time-limit or sudden-death option (the RN default is untimed, so they never trigger); a simultaneous elimination is replayed rather than scored as a draw; the engine-hum loop; spinner art at small size has not been judged on a physical phone.
+* Fixed along the way: Ping Pong's "Rounds 3" now means best of 3 (first to 2), not first to 3.

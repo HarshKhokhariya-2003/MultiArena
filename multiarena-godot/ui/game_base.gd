@@ -16,6 +16,8 @@ var stepper := FixedStepper.new(1.0 / 120.0, 8)
 var ai: AiScheduler
 var player_names: Array[String] = ["Player 1", "Player 2"]
 var sound_pack := ""
+## Games whose action is not screen-centred move the 3-2-1 text here (pixels from the screen centre).
+var countdown_offset := Vector2.ZERO
 
 var _hud: CanvasLayer
 var _pause: PauseOverlay
@@ -111,6 +113,10 @@ func _begin_countdown() -> void:
 ## One countdown tick. Returns false when the match was restarted/disposed or paused meanwhile (a pause restarts the count).
 func _count_step(text: String, gen: int) -> bool:
 	_count_label.text = text
+	_count_label.offset_left = countdown_offset.x
+	_count_label.offset_right = countdown_offset.x
+	_count_label.offset_top = countdown_offset.y
+	_count_label.offset_bottom = countdown_offset.y
 	_count_label.pivot_offset = _count_label.size * 0.5
 	if not bool(Save.setting("reduce_motion")):
 		_count_label.scale = Vector2(1.4, 1.4)
