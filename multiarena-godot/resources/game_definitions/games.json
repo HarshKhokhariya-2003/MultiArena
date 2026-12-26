@@ -11,13 +11,14 @@
   ],
   "playable": true,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
   "how": [
    "Drag your finger left and right to slide your paddle along your end of the table.",
    "Hit the ball back before it passes you. Where it lands on the paddle sets the angle.",
    "Every return makes the ball faster, so keep the rally going."
   ],
-  "win": "First player to reach the target score wins the round. Win the majority of rounds to win the match."
+  "win": "First player to reach the target score wins the round. Win the majority of rounds to win the match.",
+  "scene": "res://games/ping_pong/ping_pong_game.tscn"
  },
  {
   "id": "airHockey",

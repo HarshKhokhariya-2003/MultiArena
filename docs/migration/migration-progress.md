@@ -13,3 +13,9 @@ Branch: `godot-migration`. The React Native app is untouched.
 Existing RN features still to carry over: profile, statistics, match history, tutorial, and any tournament/challenge flow. They were not re-read in Stage B.
 
 Resuming: `cd multiarena-godot && godot --path .`; export with the command in `android-export.md`.
+
+## Stage D (in progress): Ping Pong
+* Done: PPPhysics/PPEngine/PPAI ported from the RN rules and tuning (same constants); ball moves in sub-steps (no tunnelling, tested at 30/60/120/240 Hz); AI per difficulty (reaction, prediction, mistakes, speed cap); playable scene with table, net, shaded paddles, ball with trail/shadow/spin mark, impact rings and sparks, scoreboard outside the table, direct-drag control, shared pause/results. Setup START now launches it (one player, three difficulties; two players on one screen).
+* Tests: 37 tests pass (rules/physics maths, AI ordering, full AI match, two simultaneous synthetic touches in two-player mode).
+* Checked on the emulator: one-player match starts, countdown, ball serves and trails, a swipe moves the red paddle, pause works (screenshots in `docs/design-review/phase-11.1/games/ping-pong/after/`).
+* Not done / unverified: two real fingers on a device; sound (still the old generated WAVs, nothing listened to); points-to-win and rounds options on the setup screen (fixed at 7 and 1 for now); frame timing; low/medium/high visual differences were not compared on screen; table themes from the RN version not ported.

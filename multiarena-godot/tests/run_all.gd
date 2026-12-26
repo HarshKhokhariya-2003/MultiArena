@@ -26,9 +26,13 @@ func _init() -> void:
 			if not name.begins_with("test_"):
 				continue
 			var before: int = t.failures.size()
+			var checks_before: int = t.checks
 			await t.call(name)
 			total += 1
 			var bad: int = t.failures.size() - before
+			if t.checks == checks_before:
+				t.failures.append("test ran no checks (script error or early abort)")
+				bad += 1
 			if bad > 0:
 				failed += 1
 				print("FAIL ", f, "::", name)

@@ -123,8 +123,11 @@ func _refresh() -> void:
 func _on_start() -> void:
 	Save.set_last_match(_mode, _diff)
 	Save.add_recent(_id)
-	# Gameplay scenes are attached per game as they are rebuilt (Stage D onward).
-	push_warning("No Godot game scene for %s yet" % _id)
+	var scene := str(_g.get("scene", ""))
+	if scene == "":
+		push_warning("No Godot game scene for %s yet" % _id)
+		return
+	Router.go(scene, {"game": _id, "mode": _mode, "difficulty": _diff, "points": 7, "rounds": 1})
 
 class Banner extends Control:
 	var game: Dictionary
