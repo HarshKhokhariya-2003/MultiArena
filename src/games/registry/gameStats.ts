@@ -1,6 +1,6 @@
 import type { GameId } from './gameTypes';
 
-export type StatFormat = 'int' | 'speed' | 'percent' | 'time' | 'kmh' | 'place' | 'seconds' | 'direction' | 'count';
+export type StatFormat = 'ms' | 'perSec' | 'int' | 'speed' | 'percent' | 'time' | 'kmh' | 'place' | 'seconds' | 'direction' | 'count';
 export type StatDefinition = { key: string; label: string; format: StatFormat };
 
 /**
@@ -70,6 +70,33 @@ export const GAME_STATS: Partial<Record<GameId, readonly StatDefinition[]>> = {
     { key: 'boardSize', label: 'Board size', format: 'count' },
     { key: 'hintsUsed', label: 'Hints used', format: 'int' },
     { key: 'undoCount', label: 'Undos used', format: 'int' },
+  ],
+  memoryMatch: [
+    { key: 'pairs', label: 'Pairs found', format: 'int' },
+    { key: 'attempts', label: 'Attempts', format: 'int' },
+    { key: 'accuracy', label: 'Match accuracy', format: 'percent' },
+    { key: 'longestStreak', label: 'Longest matching streak', format: 'count' },
+    { key: 'timeSec', label: 'Completion time', format: 'seconds' },
+  ],
+  rockPaperScissors: [
+    { key: 'roundWins', label: 'Rounds won', format: 'int' },
+    { key: 'roundLosses', label: 'Rounds lost', format: 'int' },
+    { key: 'draws', label: 'Draws', format: 'int' },
+    { key: 'longestStreak', label: 'Longest winning streak', format: 'count' },
+    { key: 'rock', label: 'Rock chosen', format: 'int' },
+    { key: 'paper', label: 'Paper chosen', format: 'int' },
+    { key: 'scissors', label: 'Scissors chosen', format: 'int' },
+    { key: 'lizard', label: 'Lizard chosen', format: 'int' },
+    { key: 'spock', label: 'Spock chosen', format: 'int' },
+  ],
+  quickTap: [
+    { key: 'bestReaction', label: 'Best valid reaction', format: 'ms' },
+    { key: 'avgReaction', label: 'Average valid reaction', format: 'ms' },
+    { key: 'medianReaction', label: 'Median reaction', format: 'ms' },
+    { key: 'falseStarts', label: 'False starts', format: 'int' },
+    { key: 'tapsPerSecond', label: 'Taps per second', format: 'perSec' },
+    { key: 'targetAccuracy', label: 'Target accuracy', format: 'percent' },
+    { key: 'highestCombo', label: 'Highest combo', format: 'count' },
   ],
   chess: [
     { key: 'totalMoves', label: 'Total moves (plies)', format: 'int' },
@@ -212,6 +239,8 @@ export const GAME_STATS: Partial<Record<GameId, readonly StatDefinition[]>> = {
 export function formatStat(value: number, format: StatFormat): string {
   if (!Number.isFinite(value)) return '–';
   switch (format) {
+    case 'ms': return value > 0 ? `${Math.round(value)} ms` : '–';
+    case 'perSec': return value > 0 ? `${value.toFixed(1)}/s` : '–';
     case 'speed': return `${Math.round(value)} u/s`;
     case 'percent': return `${Math.round(value * 100)}%`;
     case 'kmh': return `${Math.round(value)} km/h`;

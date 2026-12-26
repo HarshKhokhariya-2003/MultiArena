@@ -46,10 +46,10 @@ const fakeCtx = (config: GameConfiguration) => ({
 }) as unknown as EngineContext<never>;
 
 describe('registry', () => {
-  it('exactly sixteen games are available (Phase 9 added Chess and Checkers); the other 11 are not playable', () => {
+  it('exactly nineteen games are available (Phase 11 added Memory Match, Rock Paper Scissors and Quick Tap); the other 8 are not playable', () => {
     const available = GAMES.filter(isGamePlayable).map(g => g.id).sort();
-    expect(available).toEqual(['airHockey', 'basketball', 'checkers', 'chess', 'connectFour', 'fiveInARow', 'miniGolf', 'penaltyShootout', 'pingPong', 'pool', 'racingCars', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe']);
-    expect(GAMES.filter(g => !isGamePlayable(g))).toHaveLength(11);
+    expect(available).toEqual(['airHockey', 'basketball', 'checkers', 'chess', 'connectFour', 'fiveInARow', 'memoryMatch', 'miniGolf', 'penaltyShootout', 'pingPong', 'pool', 'quickTap', 'racingCars', 'rockPaperScissors', 'snakeBattle', 'spinnerBattle', 'sumoBattle', 'swordDuel', 'ticTacToe']);
+    expect(GAMES.filter(g => !isGamePlayable(g))).toHaveLength(8);
     for (const g of GAMES.filter(x => !isGamePlayable(x))) { expect(g.availability).toBe('in-development'); expect(g.loadGameComponent).toBeNull(); expect(g.roster).toBeNull(); }
   });
   it.each(NEW_GAMES)('%s has a complete definition, a roster and stats definitions', id => {

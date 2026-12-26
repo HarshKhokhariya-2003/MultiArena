@@ -22,9 +22,9 @@ describe('Phase 7 registry and content', () => {
     expect(typeof g.loadGameComponent).toBe('function');
     expect(GAME_STATS[id as 'penaltyShootout']!.length).toBeGreaterThanOrEqual(10);
   });
-  it('exactly sixteen games are playable, eleven are not', () => {
-    expect(GAMES.filter(isGamePlayable)).toHaveLength(16);
-    expect(GAMES.filter(g => !isGamePlayable(g))).toHaveLength(11);
+  it('exactly nineteen games are playable, eight are not', () => {
+    expect(GAMES.filter(isGamePlayable)).toHaveLength(19);
+    expect(GAMES.filter(g => !isGamePlayable(g))).toHaveLength(8);
   });
   it('content counts match the brief', () => {
     expect(FOOTBALLS).toHaveLength(8);

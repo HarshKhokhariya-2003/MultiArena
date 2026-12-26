@@ -19,7 +19,7 @@ const mount = async (ui: React.ReactElement) => render(<SafeAreaProvider initial
 beforeEach(() => { useSportsStore.getState().resetAll(); });
 
 describe('Phase 10 registry', () => {
-  it('Pool and Mini Golf are playable, lazy and fully described; sixteen games are playable', () => {
+  it('Pool and Mini Golf are playable, lazy and fully described; the playable games count is checked', () => {
     for (const id of ['pool', 'miniGolf'] as const) {
       const g = getGame(id);
       expect(isGamePlayable(g)).toBe(true);
@@ -28,7 +28,7 @@ describe('Phase 10 registry', () => {
       expect(g.rules.length).toBeGreaterThanOrEqual(3);
       expect(GAME_STATS[id]!.length).toBeGreaterThanOrEqual(5);
     }
-    expect(GAMES.filter(isGamePlayable)).toHaveLength(16);
+    expect(GAMES.filter(isGamePlayable)).toHaveLength(19);
     expect(getGame('pool').matchOptions.map(o => o.key)).toEqual(expect.arrayContaining(['ruleset', 'level', 'table', 'cue', 'bestOf', 'timer', 'aid']));
     expect(getGame('pool').matchOptions.find(o => o.key === 'table')!.choices).toHaveLength(6);
     expect(getGame('pool').matchOptions.find(o => o.key === 'cue')!.choices).toHaveLength(8);

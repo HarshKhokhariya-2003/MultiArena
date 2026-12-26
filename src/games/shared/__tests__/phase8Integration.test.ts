@@ -36,9 +36,9 @@ describe('Phase 8 registry and content', () => {
     expect(GAME_STATS[id]!.length).toBeGreaterThanOrEqual(10);
     expect(g.instructions.length).toBeGreaterThanOrEqual(3);
   });
-  it('sixteen games are playable and eleven are not', () => {
-    expect(GAMES.filter(isGamePlayable)).toHaveLength(16);
-    expect(GAMES.filter(g => !isGamePlayable(g))).toHaveLength(11);
+  it('the playable games count is checked and eleven are not', () => {
+    expect(GAMES.filter(isGamePlayable)).toHaveLength(19);
+    expect(GAMES.filter(g => !isGamePlayable(g))).toHaveLength(8);
   });
   it('content counts match the brief: five themes and six piece styles each, three boards', () => {
     expect([TTT_THEMES.length, C4_THEMES.length, GOMOKU_THEMES.length]).toEqual([5, 5, 5]);
