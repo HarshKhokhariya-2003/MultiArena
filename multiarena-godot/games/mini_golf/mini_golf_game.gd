@@ -59,6 +59,7 @@ var _quality := "high"
 var _reduce := false
 var _time := 0.0
 var _splash: Array[Dictionary] = []
+var _trail: Array[Vector2] = []
 
 static func _new_stats() -> Dictionary:
 	return {"strokes": 0, "putts": 0, "birdies": 0, "pars": 0, "aces": 0, "penalties": 0}
@@ -242,6 +243,8 @@ func _stroke(ang: float, pw: float) -> void:
 	strokes += 1
 	stats[cur]["putts"] += 1
 	guide.clear()
+	aim_pull = 0.0
+	_trail.clear()
 	phase = "rolling"
 	touch.set_zones([])
 	Save.haptic(10 + int(pw * 14.0))
@@ -271,6 +274,9 @@ func _game_step(dt: float) -> void:
 			if sim.outcome != "":
 				break
 		clock = sim.t
+		_trail.append(Vector2(sim.ball.x, sim.ball.y))
+		if _trail.size() > 14:
+			_trail.pop_front()
 		for e in sim.take_events():
 			_on_event(e)
 		if sim.outcome != "":
@@ -282,6 +288,9 @@ func _game_step(dt: float) -> void:
 	elif phase == "between":
 		clock += dt
 		_between -= dt
+		_sink = maxf(0.0, _sink - dt)
+		if _trail.size() > 0:
+			_trail.pop_front()
 		if _between <= 0.0:
 			_between_done()
 	if _toast_t > 0.0:
@@ -397,7 +406,7 @@ func _finish_player(score: int, picked_up: bool) -> void:
 		var under := score - hole.par
 		Audio.play("miniGolf/ace" if strokes == 1 else ("miniGolf/eagle" if under <= -2 else ("miniGolf/birdie" if under == -1 else "miniGolf/hole")), "Gameplay", -3.0)
 	phase = "between"
-	_sink = 0.0
+	_sink = 0.35 if not picked_up else 0.0
 	_between = 2.4
 	_after = "next_player" if p == 0 else "hole_done"
 	sim = null
@@ -593,11 +602,20 @@ func _paint_hole(c: Control) -> void:
 			c.draw_circle(guide[i], 1.8, Color(1, 1, 1, 0.9 * (1.0 - float(i) / guide.size() * 0.5)))
 	# balls (the other player's ball is not in play on this hole)
 	var b := balls[cur]
+	if phase == "rolling" and sim != null:
+		b = sim.ball            # the live ball, so the roll is visible every frame
 	if b != null:
 		if phase == "aiming" or phase == "thinking":
 			_paint_putter(c, b)
-		if phase != "between" or _after == "next_player" or true:
+		if _trail.size() > 2 and _quality != "low":
+			for i in range(1, _trail.size()):
+				var f := float(i) / _trail.size()
+				c.draw_line(_trail[i - 1], _trail[i], Color(1, 1, 1, 0.35 * f), 2.2 * f + 0.6)
+		if not b.holed:
 			_paint_ball(c, b, ball_ids[cur], 1.0)
+		elif _sink > 0.0:
+			var k := _sink / 0.35
+			_paint_ball(c, b, ball_ids[cur], k, k)
 
 func _paint_slope(c: Control, s: Dictionary) -> void:
 	var dir := Vector2(s["ax"], s["ay"])
@@ -681,11 +699,11 @@ func _paint_mover(c: Control, m: Dictionary, t: float, accent: Color, wallc: Arr
 		c.draw_rect(r3, _c(wallc[1]))
 		c.draw_rect(r3.grow(-2.0), _c(wallc[0]))
 
-func _paint_ball(c: Control, b: GolfSim.Ball, id: String, alpha: float) -> void:
+func _paint_ball(c: Control, b: GolfSim.Ball, id: String, alpha: float, scale: float = 1.0) -> void:
 	var d := GolfData.ball(id)
 	var pos := Vector2(b.x, b.y)
 	var lift := b.z
-	var r := GolfData.BALL_R * (1.0 + lift / 80.0)
+	var r := GolfData.BALL_R * (1.0 + lift / 80.0) * scale
 	var col := _c(str(d["color"]))
 	var acc := _c(str(d["accent"]))
 	c.draw_circle(pos + Vector2(1.5, 2.5 + lift * 0.4), GolfData.BALL_R * 0.95, Color(0, 0, 0, 0.3 * alpha))
