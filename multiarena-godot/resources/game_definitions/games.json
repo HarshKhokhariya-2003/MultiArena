@@ -223,14 +223,13 @@
   ],
   "playable": true,
   "timing": "turn-based",
-  "godot_ready": false,
+  "godot_ready": true,
   "how": [
    "Pick a course, then drag back from anywhere on the screen to aim and set power. Let go to putt. The dotted guide comes from the real physics.",
-   "Prefer a slider? Switch Drag to Slider: touch the course to aim, then drag the power bar.",
-   "Use the small arrows for fine aim. Zoom follows the ball for tricky shots.",
    "Each player plays the whole hole in turn on identical obstacle timing, so moving obstacles are fair."
   ],
-  "win": "Fewest strokes (Stroke Play) or most holes won (Match Play)."
+  "win": "Fewest strokes (Stroke Play) or most holes won (Match Play).",
+  "scene": "res://games/mini_golf/mini_golf_game.tscn"
  },
  {
   "id": "racingCars",

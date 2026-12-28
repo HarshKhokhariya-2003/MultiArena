@@ -118,3 +118,13 @@ Verified: 188 headless tests pass (engine 86 checks, scene 10 checks, rest uncha
 Not verified: Moving Hoop and other courts, balls and shooting spots on screen, the aim guide on screen, two-player layout, results screen on device, audio by ear, frame rate, a physical device, two real fingers.
 
 Known deviation: the hard computer is weaker against the Moving Hoop (about 11 of 40) than on a fixed hoop; the stationary-hoop levels are tuned.
+
+## Stage F — Mini Golf (Godot)
+
+Ported into `multiarena-godot/games/mini_golf/`: `golf_data.gd` (surfaces, 12 balls, course loader), `golf_hole.gd` (parsed hole, wall list built from footprint rims, spatial grid), `golf_sim.gd` (rolling physics, slopes, ramps and launch, windmills, sliders, gates, bumpers, hole capture with lip-outs, water and out-of-bounds), `golf_nav.gd` (route-finding distance field), `golf_rules.gd`, `golf_ai.gd` (time-sliced planner, 5 levels), `mini_golf_game.gd/.tscn`. The 8 courses x 6 holes are exported from the original course files to `resources/golf_courses.json`. Stroke play and match play (early finish), playoff holes, 3 or 6 holes, aim guide (short/full/off), 12 balls, 6 putters. New original sounds: `tools/make_golf_sounds.py`.
+
+Verified: 203 headless tests pass (physics, rules, 48-hole reachability, AI holing out the first hole of every course, whole-scene tests); smoke `fails=0 games=27 ready=10`; Android emulator: setup, first hole of Garden Meadows with the drag-back aim guide and putter, a putt rolling, Ancient Temple hole 1 (gate).
+
+Not verified: the other courses and mechanics on screen (windmills, ramps, water, sand), the computer's turn on device, two players, results screen on device, audio by ear, frame rate, a physical device.
+
+Deviations: no decor (trees, flowers), no slider control mode, no camera zoom, no mid-match save/resume. Each player plays the whole hole in turn and the obstacle clock restarts for each turn; the computer plans for a time about 2.4 s ahead and times its putt to match.
