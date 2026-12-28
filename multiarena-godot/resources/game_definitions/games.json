@@ -529,13 +529,14 @@
   ],
   "playable": true,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
+  "scene": "res://games/sword_duel/sword_duel_game.tscn",
   "how": [
    "Move with the joystick. Your fighter turns to face your rival.",
    "Tap Attack for a quick swing, hold it for a slower, stronger heavy attack.",
    "Hold Block to defend (a block just before the hit is perfect). Dodge to slip past with a short dash."
   ],
-  "win": "Win the majority of rounds by emptying your rival's health."
+  "win": "Empty your rival's health to win the round. If time runs out, more health wins; a tie goes to sudden death. Win the majority of rounds to win the match."
  },
  {
   "id": "tugOfWar",

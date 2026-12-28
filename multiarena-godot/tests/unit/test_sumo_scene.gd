@@ -15,7 +15,7 @@ func test_ai_best_of_three_completes_with_idle_player() -> void:
 	await wait_ms(300)
 	eq(g.life.state, MatchLifecycle.State.COUNTDOWN, "countdown first")
 	await wait_ms(4200)
-	eq(g.life.state, MatchLifecycle.State.PLAYING, "playing")
+	ok(g.life.state != MatchLifecycle.State.COUNTDOWN, "past the countdown (a hard computer may already have won round one)")
 	var t := 0
 	while g.life.state != MatchLifecycle.State.MATCH_COMPLETE and t < 60000:
 		await wait_ms(500)
