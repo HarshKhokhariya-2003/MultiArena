@@ -243,9 +243,10 @@
   ],
   "playable": true,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
+  "scene": "res://games/racing_cars/racing_cars_game.tscn",
   "how": [
-   "Steer with the left and right buttons (or the wheel), hold Gas to accelerate and Brake to slow down or reverse.",
+   "Steer with the left and right buttons, hold Gas to accelerate and Brake to slow down or reverse (or switch on Auto-accelerate).",
    "Hold Brake while steering at speed for a controlled drift. Tyres squeal only when they really slide.",
    "Nitro gives a burst of speed from a limited supply; it refills slowly and after each lap.",
    "Pass every checkpoint in order. Laps only count when you cross the finish line the right way."

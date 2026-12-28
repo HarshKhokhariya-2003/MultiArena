@@ -67,6 +67,10 @@ func unload_pack(pack: String) -> void:
 		_streams.erase(id)
 	_packs.erase(pack)
 
+## A loaded stream by id (for games that run their own looping players), or null.
+func stream_for(id: String) -> AudioStream:
+	return _streams.get(id)
+
 func loaded_ids() -> Array:
 	return _streams.keys()
 

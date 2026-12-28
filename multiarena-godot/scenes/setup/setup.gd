@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -23,10 +23,15 @@ func _ready() -> void:
 	_mode = str(Router.args.get("mode", Save.data["last_match"]["mode"]))
 	_diff = str(Save.data["last_match"]["difficulty"])
 	build_base()
+	# scrollable: games with many option rows are taller than the screen
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(scroll)
 	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.add_theme_constant_override("separation", 26)
-	content.add_child(col)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 14 if OPTION_GAMES.has(_id) else 26)
+	scroll.add_child(col)
 
 	var top := HBoxContainer.new()
 	col.add_child(top)
@@ -36,7 +41,7 @@ func _ready() -> void:
 
 	var banner := Banner.new()
 	banner.game = _g
-	banner.custom_minimum_size = Vector2(0, 430 if OPTION_GAMES.has(_id) else 600)   # games with option rows need the room for the START button
+	banner.custom_minimum_size = Vector2(0, 300 if OPTION_GAMES.has(_id) else 600)   # games with option rows need the room for the START button
 	col.add_child(banner)
 
 	var info := Label.new()
@@ -79,7 +84,7 @@ func _ready() -> void:
 
 	if OPTION_GAMES.has(_id):
 		var saved: Dictionary = (Save.data.get("options", {}) as Dictionary).get(_id, {})
-		_rounds = int(saved.get("rounds", 3 if (_id == "spinnerBattle" or _id == "sumoBattle" or _id == "swordDuel" or _id == "snakeBattle") else 1))
+		_rounds = int(saved.get("rounds", 3 if (_id == "spinnerBattle" or _id == "sumoBattle" or _id == "swordDuel" or _id == "snakeBattle" or _id == "racingCars") else 1))
 		if _id == "pingPong" or _id == "airHockey":
 			_points = int(saved.get("points", 7))
 			_add_option_row("First to" if _id == "pingPong" else "Goals to win", [5, 7, 11] if _id == "pingPong" else [3, 5, 7, 10], _pt_btns, func(v: int) -> void:
@@ -128,6 +133,18 @@ func _ready() -> void:
 					nids.append(a["id"])
 					nnames.append(a["name"])
 				_add_cycle_row("arena", "Arena", nids, nnames, str(saved.get("arena", "garden")))
+			elif _id == "racingCars":
+				_add_cycle_row("raceMode", "Race type", ["quick", "trial"], ["Race", "Time Trial (solo)"], str(saved.get("raceMode", "quick")))
+				_add_cycle_row("laps", "Laps", ["1", "2", "3", "5"], ["1 lap", "2 laps", "3 laps", "5 laps"], str(saved.get("laps", "3")))
+				_add_cycle_row("arena", "Track", RacingData.track_ids(), RacingData.track_names(), str(saved.get("arena", "rookie")))
+				var carids: Array = []
+				var carnames: Array = []
+				for cm in RacingData.CARS:
+					carids.append(cm["id"])
+					carnames.append(cm["name"])
+				_add_cycle_row("car", "Your car", carids, carnames, str(saved.get("car", "roadster")))
+				_p2_row = _add_cycle_row("car2", "Player 2 car", carids, carnames, str(saved.get("car2", "turbo")))
+				_add_cycle_row("auto", "Auto-accelerate", ["off", "on"], ["Off (use Gas)", "On"], str(saved.get("auto", "off")))
 			elif _id == "swordDuel":
 				var wids: Array = []
 				var wnames: Array = []
