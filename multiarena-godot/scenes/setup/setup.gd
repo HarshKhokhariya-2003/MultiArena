@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -101,7 +101,7 @@ func _ready() -> void:
 					tnames.append(t["name"])
 				_add_cycle_row("theme", "Table", tids, tnames, str(saved.get("theme", "classic")))
 		else:
-			if _id != "penaltyShootout":
+			if _id != "penaltyShootout" and _id != "basketball":
 				_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
 					_rounds = v
 					_refresh())
@@ -112,6 +112,15 @@ func _ready() -> void:
 				_p2_row = _add_cycle_row("ball2", "Player 2 ball", PenData.ids(PenData.BALLS), PenData.names(PenData.BALLS), str(saved.get("ball2", "crimson")))
 				_add_cycle_row("keeper", "Goalkeeper kit", PenData.ids(PenData.KEEPERS), PenData.names(PenData.KEEPERS), str(saved.get("keeper", "classic")))
 				_add_cycle_row("arena", "Stadium", PenData.ids(PenData.STADIUMS), PenData.names(PenData.STADIUMS), str(saved.get("arena", "classic")))
+				_add_cycle_row("guide", "Aim guide", ["on", "off"], ["On", "Off"], str(saved.get("guide", "on")))
+			elif _id == "basketball":
+				_add_cycle_row("bbMode", "Mode", BbData.MODES, BbData.MODE_NAMES, str(saved.get("bbMode", "classic")))
+				_add_cycle_row("shots", "Shots each", ["5", "10", "15", "20"], ["5 shots", "10 shots", "15 shots", "20 shots"], str(saved.get("shots", "10")))
+				_add_cycle_row("seconds", "Time Attack length", ["30", "60", "90"], ["30 seconds", "60 seconds", "90 seconds"], str(saved.get("seconds", "60")))
+				_add_cycle_row("spots", "Shooting spots", BbData.SET_IDS, BbData.SET_NAMES, str(saved.get("spots", "mixed")))
+				_add_cycle_row("ball", "Your ball", BbData.ids(BbData.BALLS), BbData.names(BbData.BALLS), str(saved.get("ball", "classic")))
+				_p2_row = _add_cycle_row("ball2", "Player 2 ball", BbData.ids(BbData.BALLS), BbData.names(BbData.BALLS), str(saved.get("ball2", "crimson")))
+				_add_cycle_row("arena", "Court", BbData.ids(BbData.COURTS), BbData.names(BbData.COURTS), str(saved.get("arena", "arena")))
 				_add_cycle_row("guide", "Aim guide", ["on", "off"], ["On", "Off"], str(saved.get("guide", "on")))
 			elif _id == "spinnerBattle":
 				var ids: Array = []

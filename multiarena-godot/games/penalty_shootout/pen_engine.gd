@@ -53,6 +53,7 @@ class Swipe:
 	var speed := 0.0
 	var release_speed := 0.0
 	var curvature := 0.0
+	var angle := 0.0
 
 static func _path(r: SwipeRec, from: int) -> float:
 	var s := 0.0
@@ -88,6 +89,7 @@ static func analyze(r: SwipeRec) -> Swipe:
 			if absf(side) > absf(bend):
 				bend = side
 	o.curvature = bend / o.length if o.length > 1e-6 else 0.0
+	o.angle = atan2(o.dx, -o.dy) if o.length > 1e-6 else 0.0
 	return o
 
 static func swipe_ok(o: Swipe) -> bool:

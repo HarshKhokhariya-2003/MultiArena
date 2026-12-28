@@ -287,14 +287,15 @@
   ],
   "playable": true,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
   "how": [
    "Swipe up from the ball. The swipe direction aims, its length and speed set the power, and a slower swipe throws a higher arc.",
    "Turn on Aiming help to see the exact path your swipe will take while you drag.",
    "Seven shooting positions change where the ball really is: close, angles, free-throw and long range.",
    "Time Attack: both players shoot at once in their own lane. Moving Hoop: the hoop swings wider as the match goes on."
   ],
-  "win": "Highest score at the end."
+  "win": "Highest score at the end.",
+  "scene": "res://games/basketball/basketball_game.tscn"
  },
  {
   "id": "rockPaperScissors",

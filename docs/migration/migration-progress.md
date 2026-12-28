@@ -108,3 +108,13 @@ Ported from `src/games/penaltyShootout/` (rules, shot physics, goalkeeper, compu
 **Not verified:** a keeper dive on screen (only unit/scene-tested), Target Challenge and the other stadiums/balls/keeper kits on screen, Low/Medium/High quality, results screen on device, two real fingers, audio quality (not listened to), frame rate, physical device.
 
 **Not ported:** sensitivity option, goalkeeper characters' individual animations, replay.
+
+## Stage E — Basketball Shoot (Godot)
+
+Ported from the React Native game into `multiarena-godot/games/basketball/`: `bb_data.gd` (tuning, 7 positions, 8 balls, 5 courts, AI profiles), `bb_physics.gd` (gravity, drag, backspin lift, swept collisions with a 24-segment rim, bracket, backboard window, floor, walls; perspective lane camera; speed solver), `bb_engine.gd` (rules, swipe handling, aim assist, scoring, modes, stats), `bb_ai.gd` (the computer performs a real swipe measured by the game's own analyser), `basketball_game.gd/.tscn` (scene, HUD, drawing). Modes: Classic (turns, extra shots on a tie), Time Attack (two lanes at once, clock, sudden death), Moving Hoop (swinging hoop, no aim assist). Arcade bonuses (swish, combo) in the non-classic modes. New original sounds: `tools/make_basketball_sounds.py`.
+
+Verified: 188 headless tests pass (engine 86 checks, scene 10 checks, rest unchanged); smoke run `fails=0 games=27 ready=9`; on the Android emulator: setup screen, Classic one-player, a swipe shot (overshot and was scored a miss), the turn passing to the computer, Time Attack with two lanes where the computer lane scored. Computer levels measured in headless play (60 shots each): easy 10, medium 18, hard 44 baskets.
+
+Not verified: Moving Hoop and other courts, balls and shooting spots on screen, the aim guide on screen, two-player layout, results screen on device, audio by ear, frame rate, a physical device, two real fingers.
+
+Known deviation: the hard computer is weaker against the Moving Hoop (about 11 of 40) than on a fixed hoop; the stationary-hoop levels are tuned.
