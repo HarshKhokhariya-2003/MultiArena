@@ -63,26 +63,27 @@
   "scene": "res://games/spinner_battle/spinner_battle_game.tscn"
  },
  {
-  "id": "pool",
-  "title": "Pool Billiards",
-  "category": "sports",
-  "short": "Real billiards physics: 8-ball or 9-ball, spin, banks and a smart rival.",
-  "accent": "#FFC93C",
-  "bg": [
-   "#14A0D8",
-   "#1291C6"
-  ],
-  "playable": true,
-  "timing": "turn-based",
-  "godot_ready": false,
-  "how": [
-   "Drag anywhere on the table to aim the cue. The guide line comes from the real physics. Use the arrows for tiny angle changes.",
-   "Set where the cue strikes the ball with the spin dial: up for follow, down for draw, sideways for english.",
-   "Put your finger on the power bar and drag right to pull the cue back, then let go to shoot. Drag back to the start to cancel.",
-   "After a foul the other player gets the cue ball in hand: drag it to a free spot and tap Place cue ball."
-  ],
-  "win": "8-Ball: legally pot the 8-ball. 9-Ball: legally pot the 9-ball. Win the majority of racks."
- },
+    "id": "pool",
+    "title": "Pool Billiards",
+    "category": "sports",
+    "short": "Real billiards physics: 8-ball or 9-ball, spin, banks and a smart rival.",
+    "accent": "#FFC93C",
+    "bg": [
+      "#14A0D8",
+      "#1291C6"
+    ],
+    "playable": true,
+    "timing": "turn-based",
+    "godot_ready": true,
+    "how": [
+      "Drag on the table to aim the cue: the turn is relative to where you touch, so a finger far from the ball turns it finely. The arrows nudge the angle. The guide comes from the real physics.",
+      "Set where the cue strikes the ball with the spin dial: up for follow, down for draw, sideways for english.",
+      "Put your finger on the power bar and drag right to pull the cue back, then let go to shoot. Drag back to the start to cancel.",
+      "After a foul the other player gets the cue ball in hand: drag it to a free spot and tap Place cue ball. In 8-ball, tap a pocket to call the 8-ball."
+    ],
+    "win": "8-Ball: legally pot the 8-ball. 9-Ball: legally pot the 9-ball. Win the majority of racks.",
+    "scene": "res://games/pool/pool_game.tscn"
+  },
  {
   "id": "ticTacToe",
   "title": "Tic Tac Toe",

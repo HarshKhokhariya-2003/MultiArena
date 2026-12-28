@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -101,7 +101,7 @@ func _ready() -> void:
 					tnames.append(t["name"])
 				_add_cycle_row("theme", "Table", tids, tnames, str(saved.get("theme", "classic")))
 		else:
-			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf":
+			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool":
 				_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
 					_rounds = v
 					_refresh())
@@ -121,6 +121,13 @@ func _ready() -> void:
 				_p2_row = _add_cycle_row("ball2", "Player 2 ball", GolfData.ball_ids(), GolfData.ball_names(), str(saved.get("ball2", "cherry")))
 				_add_cycle_row("putter", "Putter", ["classic", "wood", "carbon", "gold", "ruby", "jade"], ["Classic steel", "Hickory", "Carbon", "Gold", "Ruby", "Jade"], str(saved.get("putter", "classic")))
 				_add_cycle_row("assist", "Aim guide", ["short", "full", "off"], ["Short", "Full", "Off"], str(saved.get("assist", "short")))
+			elif _id == "pool":
+				_add_cycle_row("ruleset", "Game", ["eight", "nine"], ["8-Ball", "9-Ball"], str(saved.get("ruleset", "eight")))
+				_add_cycle_row("racks", "Racks (best of)", ["1", "3", "5"], ["1 rack", "3 racks", "5 racks"], str(saved.get("racks", "1")))
+				_add_cycle_row("table", "Table", PoolData.ids(PoolData.THEMES), PoolData.names(PoolData.THEMES), str(saved.get("table", "classic")))
+				_add_cycle_row("cue", "Cue", PoolData.ids(PoolData.CUES), PoolData.names(PoolData.CUES), str(saved.get("cue", "maple")))
+				_add_cycle_row("aid", "Aim guide", ["standard", "short", "full", "off"], ["Guide", "Short", "Full", "Off"], str(saved.get("aid", "standard")))
+				_add_cycle_row("timer", "Shot clock", ["0", "20", "30", "45", "60"], ["Off", "20 seconds", "30 seconds", "45 seconds", "60 seconds"], str(saved.get("timer", "0")))
 			elif _id == "basketball":
 				_add_cycle_row("bbMode", "Mode", BbData.MODES, BbData.MODE_NAMES, str(saved.get("bbMode", "classic")))
 				_add_cycle_row("shots", "Shots each", ["5", "10", "15", "20"], ["5 shots", "10 shots", "15 shots", "20 shots"], str(saved.get("shots", "10")))

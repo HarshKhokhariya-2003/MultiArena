@@ -128,3 +128,13 @@ Verified: 203 headless tests pass (physics, rules, 48-hole reachability, AI holi
 Not verified: the other courses and mechanics on screen (windmills, ramps, water, sand), the computer's turn on device, two players, results screen on device, audio by ear, frame rate, a physical device.
 
 Deviations: no decor (trees, flowers), no slider control mode, no camera zoom, no mid-match save/resume. Each player plays the whole hole in turn and the obstacle clock restarts for each turn; the computer plans for a time about 2.4 s ahead and times its putt to match.
+
+## Stage F — Pool Billiards (Godot)
+
+Ported into `multiarena-godot/games/pool/`: `pool_data.gd` (constants, six table themes, eight cue designs), `pool_sim.gd` (rigid-sphere physics at 240 Hz: sliding-to-rolling cloth friction, ball-ball impulse with throw, cushion impulse exchanging side spin, six pockets with jaws), `pool_rack.gd` (8-ball triangle, 9-ball diamond, foot-spot re-spot), `pool_rules.gd` (8-ball with called 8, open table and group assignment, break rules, ball in hand; 9-ball rotation, push-out, three-foul rule), `pool_predict.gd` (aim guide taken from the same physics), `pool_ai.gd` (five levels, geometric candidates for direct/bank/combination shots, the best verified by physics runs, time-sliced), `pool_game.gd/.tscn` (portrait table, relative-rotation aiming, spin dial, power bar, ball in hand, pocket calling, shot clock, racks). Sounds regenerated with `tools/make_pool_sounds.py`. Setup options: game, racks, table, cue, aim guide, shot clock.
+
+Verified: `TESTS_DONE tests=233 failed=0` (pool engine/rules/AI 242 checks, scene 20 checks); smoke `fails=0 games=27 ready=11`; Android emulator: setup screen, ball in hand and placement, aiming with the physics guide, a break (balls scatter, illegal-break foul shown), the computer's turn, the next human turn.
+
+Not verified: 9-ball and push-out on screen, pocket calling and 8-ball finish on screen, spin/english on screen, other tables and cues, two-player layout, results screen on device, shot clock on device, audio by ear, FPS, a physical phone. The aim guide costs about 40 ms per update on a desktop (throttled to every 140 ms); phone cost not measured.
+
+Deviations: no zoom view, no mid-match save/resume, no aim-lock/precision toggles. Table is drawn portrait (long side up the screen).
