@@ -138,14 +138,15 @@
   ],
   "playable": true,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
   "how": [
    "Shooting: swipe up from the ball. The swipe points at where the ball goes; a longer, faster swipe is harder. Bend your swipe sideways to curl the ball.",
    "Keeping: drag along the goal line to move, flick left, right, up or down to dive, or tap to jump.",
    "Roles swap after every kick, so both players get the same number of kicks.",
    "Target Challenge: no keeper. Hit the circles painted in the goal; small corner targets are worth more."
   ],
-  "win": "Most goals after the kicks, then sudden death."
+  "win": "Most goals after the kicks, then sudden death.",
+  "scene": "res://games/penalty_shootout/penalty_shootout_game.tscn"
  },
  {
   "id": "sumoBattle",

@@ -88,3 +88,23 @@ Also: setup screen now scrolls and uses tighter spacing for games with option ro
 **Deviations:** Championship mode, ghost replay in Time Trial, the steering-wheel widget, camera/zoom/sensitivity/control-size options and persistent lap records are not ported yet.
 
 Screenshots: `docs/design-review/phase-11.1/games/racing-cars/after/`.
+
+## Stage E — Penalty Shootout (Godot)
+
+Ported from `src/games/penaltyShootout/` (rules, shot physics, goalkeeper, computer players). Code: `multiarena-godot/games/penalty_shootout/` (`pen_data`, `pen_physics`, `pen_keeper`, `pen_engine`, `pen_ai`, scene).
+
+- **Rules:** Classic (5 kicks each), Quick (3), Target Challenge (no keeper, painted targets worth 1–3). Roles swap every kick; early finish when a side cannot be caught; sudden death in pairs; draw after a cap. Ended through a new `MatchLifecycle.finish_match(player)` (-1 = draw) because the winner comes from the shoot-out rules, not a score target.
+- **Shot:** swipe from the ball; direction and length set the aim, speed and length set power, a bent swipe curls the ball (Magnus). The same solver and error model apply to people and the computer. Swept collisions against posts, crossbar, nets, ground and the keeper's body parts (capsules).
+- **Keeper:** drag to walk, flick to dive (low/middle/high), tap to jump. Human and computer keepers share one physical limit set; difficulty only changes how the computer decides.
+- **Two players:** one device, each half of the screen is one player; the picture turns upside down when player 2 shoots. Score cards are drawn upright for each side.
+- **Look (new, original):** perspective pitch, stands with a swaying crowd, goal with a net that ripples on impact, drawn goalkeeper built from the collision shapes, spinning footballs (8 designs), 5 stadiums, aim guide with power ring, confetti.
+- **Sounds:** regenerated with `tools/make_penalty_sounds.py` (layered, noise-based; looping crowd bed).
+- **Setup options:** mode, target kicks, your ball, player 2 ball, goalkeeper kit, stadium, aim guide.
+
+**Verified:** `TESTS_DONE tests=169 failed=0` (before the last lifecycle test; the lifecycle file re-run alone: 39 checks pass), smoke `fails=0 ready=8`. Engine test file: 98 checks (rules, swipe analysis, projection, solver accuracy, goal/miss/post/save, keeper gestures, local flip, target mode, computer-vs-computer shoot-outs finishing). Shot solver measured at about 2 ms in the headless run. On the Android emulator: setup, one-player shot, save, computer goal, aim guide, role swap to keeper, two-player layout; logcat showed no script errors.
+
+**Computer measured in headless runs (not tests):** easy/medium/hard shooters scored 21/27, 23/25, 20/20 against a keeper that does nothing; as keeper against fixed shots at 24 m/s it saved 0/33, 12/25, 12/25 (easy/medium/hard).
+
+**Not verified:** a keeper dive on screen (only unit/scene-tested), Target Challenge and the other stadiums/balls/keeper kits on screen, Low/Medium/High quality, results screen on device, two real fingers, audio quality (not listened to), frame rate, physical device.
+
+**Not ported:** sensitivity option, goalkeeper characters' individual animations, replay.

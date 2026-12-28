@@ -72,3 +72,15 @@ func test_dispose_is_final() -> void:
 	l.dispose()
 	eq(l.state, MatchLifecycle.State.DISPOSED, "disposed")
 	ok(not l.restart() and not l.pause() and not l.award_point(0, "q"), "nothing works after dispose")
+
+func test_finish_match_for_rule_based_games() -> void:
+	var l := _playing()
+	var seen: Array[int] = []
+	l.match_won.connect(func(w: int) -> void: seen.append(w))
+	ok(l.finish_match(1), "a shoot-out can end the match directly")
+	eq(l.state, MatchLifecycle.State.MATCH_COMPLETE, "match complete")
+	eq(l.winner(), 1, "winner recorded")
+	eq(seen, [1] as Array[int], "match_won fired once")
+	ok(not l.finish_match(0), "cannot finish twice")
+	var d := _playing()
+	ok(d.finish_match(-1) and d.state == MatchLifecycle.State.MATCH_COMPLETE, "a draw ends the match too")

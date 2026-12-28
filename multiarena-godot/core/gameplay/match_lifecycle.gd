@@ -90,6 +90,18 @@ func award_point(player: int, event_id: String) -> bool:
 		round_won.emit(player)
 	return true
 
+## For games that decide the match by their own rules (a shoot-out): ends the whole match now. player -1 = draw.
+func finish_match(player: int) -> bool:
+	if state != State.PLAYING or player < -1 or player > 1:
+		return false
+	_round_winner = player
+	if player >= 0:
+		round_wins[player] += 1
+	transition(State.RESOLVING)
+	transition(State.MATCH_COMPLETE)
+	match_won.emit(player)
+	return true
+
 ## Called by the game once its celebration is done. Moves to ROUND_COMPLETE or MATCH_COMPLETE.
 func advance() -> bool:
 	if state != State.RESOLVING:

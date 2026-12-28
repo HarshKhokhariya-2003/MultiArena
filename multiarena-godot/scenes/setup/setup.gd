@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -101,10 +101,19 @@ func _ready() -> void:
 					tnames.append(t["name"])
 				_add_cycle_row("theme", "Table", tids, tnames, str(saved.get("theme", "classic")))
 		else:
-			_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
-				_rounds = v
-				_refresh())
-			if _id == "spinnerBattle":
+			if _id != "penaltyShootout":
+				_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
+					_rounds = v
+					_refresh())
+			if _id == "penaltyShootout":
+				_add_cycle_row("penMode", "Mode", PenData.MODES, PenData.MODE_NAMES, str(saved.get("penMode", "classic")))
+				_add_cycle_row("kicks", "Target kicks", ["3", "5", "8"], ["3 kicks", "5 kicks", "8 kicks"], str(saved.get("kicks", "5")))
+				_add_cycle_row("ball", "Your ball", PenData.ids(PenData.BALLS), PenData.names(PenData.BALLS), str(saved.get("ball", "classic")))
+				_p2_row = _add_cycle_row("ball2", "Player 2 ball", PenData.ids(PenData.BALLS), PenData.names(PenData.BALLS), str(saved.get("ball2", "crimson")))
+				_add_cycle_row("keeper", "Goalkeeper kit", PenData.ids(PenData.KEEPERS), PenData.names(PenData.KEEPERS), str(saved.get("keeper", "classic")))
+				_add_cycle_row("arena", "Stadium", PenData.ids(PenData.STADIUMS), PenData.names(PenData.STADIUMS), str(saved.get("arena", "classic")))
+				_add_cycle_row("guide", "Aim guide", ["on", "off"], ["On", "Off"], str(saved.get("guide", "on")))
+			elif _id == "spinnerBattle":
 				var ids: Array = []
 				var names: Array = []
 				for c in SBData.CHARACTERS:
