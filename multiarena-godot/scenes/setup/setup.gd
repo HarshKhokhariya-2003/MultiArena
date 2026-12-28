@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -79,7 +79,7 @@ func _ready() -> void:
 
 	if OPTION_GAMES.has(_id):
 		var saved: Dictionary = (Save.data.get("options", {}) as Dictionary).get(_id, {})
-		_rounds = int(saved.get("rounds", 3 if _id == "spinnerBattle" else 1))
+		_rounds = int(saved.get("rounds", 3 if (_id == "spinnerBattle" or _id == "sumoBattle") else 1))
 		if _id == "pingPong" or _id == "airHockey":
 			_points = int(saved.get("points", 7))
 			_add_option_row("First to" if _id == "pingPong" else "Goals to win", [5, 7, 11] if _id == "pingPong" else [3, 5, 7, 10], _pt_btns, func(v: int) -> void:
@@ -99,19 +99,34 @@ func _ready() -> void:
 			_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
 				_rounds = v
 				_refresh())
-			var ids: Array = []
-			var names: Array = []
-			for c in SBData.CHARACTERS:
-				ids.append(c["id"])
-				names.append(c["name"])
-			_add_cycle_row("spinner", "Your spinner", ids, names, str(saved.get("spinner", "balance")))
-			_p2_row = _add_cycle_row("spinner2", "Player 2", ids, names, str(saved.get("spinner2", "balance")))
-			var aids: Array = []
-			var anames: Array = []
-			for a in SBData.ARENAS:
-				aids.append(a["id"])
-				anames.append(a["name"])
-			_add_cycle_row("arena", "Arena", aids, anames, str(saved.get("arena", "classic")))
+			if _id == "spinnerBattle":
+				var ids: Array = []
+				var names: Array = []
+				for c in SBData.CHARACTERS:
+					ids.append(c["id"])
+					names.append(c["name"])
+				_add_cycle_row("spinner", "Your spinner", ids, names, str(saved.get("spinner", "balance")))
+				_p2_row = _add_cycle_row("spinner2", "Player 2", ids, names, str(saved.get("spinner2", "balance")))
+				var aids: Array = []
+				var anames: Array = []
+				for a in SBData.ARENAS:
+					aids.append(a["id"])
+					anames.append(a["name"])
+				_add_cycle_row("arena", "Arena", aids, anames, str(saved.get("arena", "classic")))
+			else:
+				var fids: Array = []
+				var fnames: Array = []
+				for c in SumoData.CHARACTERS:
+					fids.append(c["id"])
+					fnames.append(c["name"])
+				_add_cycle_row("fighter", "Your wrestler", fids, fnames, str(saved.get("fighter", "master")))
+				_p2_row = _add_cycle_row("fighter2", "Player 2", fids, fnames, str(saved.get("fighter2", "master")))
+				var sids: Array = []
+				var snames: Array = []
+				for a in SumoData.ARENAS:
+					sids.append(a["id"])
+					snames.append(a["name"])
+				_add_cycle_row("arena", "Ring", sids, snames, str(saved.get("arena", "dojo")))
 
 	var how := PanelContainer.new()
 	how.size_flags_vertical = Control.SIZE_EXPAND_FILL

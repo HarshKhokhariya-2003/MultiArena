@@ -158,13 +158,14 @@
   ],
   "playable": true,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
   "how": [
    "Steer your wrestler with the joystick. Pushing a rival works best head-on.",
    "Charge is a powerful dash that costs stamina and leaves you open for a moment.",
    "Hold Guard to take less knockback. It slows you and drains stamina, so time it."
   ],
-  "win": "First to 3 or 5 round wins, as chosen."
+  "win": "Push your rival out of the ring to win the round. Win the majority of rounds to win the match.",
+  "scene": "res://games/sumo_battle/sumo_battle_game.tscn"
  },
  {
   "id": "chess",
