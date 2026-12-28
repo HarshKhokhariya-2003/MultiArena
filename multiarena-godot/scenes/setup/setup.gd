@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -36,7 +36,7 @@ func _ready() -> void:
 
 	var banner := Banner.new()
 	banner.game = _g
-	banner.custom_minimum_size = Vector2(0, 600)
+	banner.custom_minimum_size = Vector2(0, 430 if OPTION_GAMES.has(_id) else 600)   # games with option rows need the room for the START button
 	col.add_child(banner)
 
 	var info := Label.new()
@@ -79,7 +79,7 @@ func _ready() -> void:
 
 	if OPTION_GAMES.has(_id):
 		var saved: Dictionary = (Save.data.get("options", {}) as Dictionary).get(_id, {})
-		_rounds = int(saved.get("rounds", 3 if (_id == "spinnerBattle" or _id == "sumoBattle" or _id == "swordDuel") else 1))
+		_rounds = int(saved.get("rounds", 3 if (_id == "spinnerBattle" or _id == "sumoBattle" or _id == "swordDuel" or _id == "snakeBattle") else 1))
 		if _id == "pingPong" or _id == "airHockey":
 			_points = int(saved.get("points", 7))
 			_add_option_row("First to" if _id == "pingPong" else "Goals to win", [5, 7, 11] if _id == "pingPong" else [3, 5, 7, 10], _pt_btns, func(v: int) -> void:
@@ -113,6 +113,21 @@ func _ready() -> void:
 					aids.append(a["id"])
 					anames.append(a["name"])
 				_add_cycle_row("arena", "Arena", aids, anames, str(saved.get("arena", "classic")))
+			elif _id == "snakeBattle":
+				_add_cycle_row("snakeMode", "Mode", SnakeData.MODES, SnakeData.MODE_NAMES, str(saved.get("snakeMode", "classic")))
+				var kids: Array = []
+				var knames: Array = []
+				for c in SnakeData.SKINS:
+					kids.append(c["id"])
+					knames.append(c["name"])
+				_add_cycle_row("skin", "Your snake", kids, knames, str(saved.get("skin", "crimson")))
+				_p2_row = _add_cycle_row("skin2", "Player 2", kids, knames, str(saved.get("skin2", "ocean")))
+				var nids: Array = []
+				var nnames: Array = []
+				for a in SnakeData.ARENAS:
+					nids.append(a["id"])
+					nnames.append(a["name"])
+				_add_cycle_row("arena", "Arena", nids, nnames, str(saved.get("arena", "garden")))
 			elif _id == "swordDuel":
 				var wids: Array = []
 				var wnames: Array = []

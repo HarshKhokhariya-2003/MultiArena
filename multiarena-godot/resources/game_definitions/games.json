@@ -116,14 +116,15 @@
   ],
   "playable": true,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
+  "scene": "res://games/snake_battle/snake_battle_game.tscn",
   "how": [
    "Drag your joystick to steer. Let go and your snake keeps going the way it faces.",
    "Eat fruit to grow: golden fruit and crystals are worth more, energy fruit refills your boost.",
    "Hold Boost to speed up. It drains boost energy and slows your turning.",
    "In Power Battle, grab power-ups: Speed, Shield, Magnet, Double Score and Slow Field."
   ],
-  "win": "Win the majority of rounds."
+  "win": "Outlast your rival: the last snake alive wins the round (Score Challenge: the higher score when time is up). Win the majority of rounds to win the match."
  },
  {
   "id": "penaltyShootout",

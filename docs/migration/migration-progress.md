@@ -62,3 +62,15 @@ Resuming: `cd multiarena-godot && godot --path .`; export with the command in `a
 * Emulator (single pointer only): setup (all five option rows fit), one-player and two-player layouts, Moonlight and Courtyard arenas, walking with the stick, swings spending stamina, a hit lowering health, top player's chip and buttons mirrored with Dodge clear of Pause. No script errors in logcat.
 * Not verified: two real fingers on a device, how the sounds sound, frame timing, Bamboo and Desert arenas and the other fighters on screen, Low/Medium/High for this game, perfect block / guard break / clash effects on screen (covered by engine tests only), the victory pose.
 * Deviations: a double knock-out or a stalled overtime (20 s) replays the round instead of recording a draw; the game-list tile still uses the old simple crossed-swords art.
+
+## Stage E — Snake Battle (Godot)
+
+Ported from the RN rules: `games/snake_battle/` (`sn_data`, `sn_engine`, `sn_ai`, scene). Floating stick + Boost button per player, three modes (Classic, Score Challenge, Power Battle), 8 snake skins, 5 arenas (Garden, Neon, Desert, Frozen, Space) with solid obstacles, fruit (normal/golden/energy/crystal), five power-ups, shield/head-on rules, score-mode respawn and overtime, AI Easy/Medium/Hard. New original sounds from `tools/make_snake_sounds.py`.
+
+**Verified:** 130/130 unit+scene tests (51 engine/AI checks, 5 scene checks), smoke ready=6, Android emulator: setup screen (START now fits — banner shrinks for games with option rows), one-player Garden match (stick steering, fruit, power-up coin, boost ring), two-player Desert layout (mirrored top controls, rotated chip), no script errors in logcat.
+
+**Not verified:** two real fingers at once, sound quality (not listened to), frame timing, Neon/Frozen/Space arenas and most skins on screen, Low/Medium/High comparison, results screen visuals.
+
+**Deviations:** Frozen arena is always slippery (no separate toggle); survivor bonus not shown; score is informational in Classic/Power; double elimination or level overtime replays the round.
+
+Screenshots: `docs/design-review/phase-11.1/games/snake-battle/after/`.
