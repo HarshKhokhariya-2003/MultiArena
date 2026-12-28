@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -80,14 +80,21 @@ func _ready() -> void:
 	if OPTION_GAMES.has(_id):
 		var saved: Dictionary = (Save.data.get("options", {}) as Dictionary).get(_id, {})
 		_rounds = int(saved.get("rounds", 3 if _id == "spinnerBattle" else 1))
-		if _id == "pingPong":
+		if _id == "pingPong" or _id == "airHockey":
 			_points = int(saved.get("points", 7))
-			_add_option_row("First to", [5, 7, 11], _pt_btns, func(v: int) -> void:
+			_add_option_row("First to" if _id == "pingPong" else "Goals to win", [5, 7, 11] if _id == "pingPong" else [3, 5, 7, 10], _pt_btns, func(v: int) -> void:
 				_points = v
 				_refresh())
 			_add_option_row("Rounds", [1, 3, 5], _rd_btns, func(v: int) -> void:
 				_rounds = v
 				_refresh())
+			if _id == "airHockey":
+				var tids: Array = []
+				var tnames: Array = []
+				for t in AHThemes.LIST:
+					tids.append(t["id"])
+					tnames.append(t["name"])
+				_add_cycle_row("theme", "Table", tids, tnames, str(saved.get("theme", "classic")))
 		else:
 			_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
 				_rounds = v

@@ -32,13 +32,14 @@
   ],
   "playable": true,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
   "how": [
    "Drag your finger to move your striker anywhere on your half of the table.",
    "Hit the puck toward your opponent's goal: faster swipes make harder shots.",
    "Block the puck with your striker to defend your own goal."
   ],
-  "win": "First player to reach the goal target wins the round, or the leader when time runs out. Win the majority of rounds to win the match."
+  "win": "First player to reach the goal target wins the round. Win the majority of rounds to win the match.",
+  "scene": "res://games/air_hockey/air_hockey_game.tscn"
  },
  {
   "id": "spinnerBattle",
@@ -86,7 +87,7 @@
   "id": "ticTacToe",
   "title": "Tic Tac Toe",
   "category": "board",
-  "short": "The classic duel on 3 \u00d7 3, 4 \u00d7 4 or 5 \u00d7 5.",
+  "short": "The classic duel on 3 × 3, 4 × 4 or 5 × 5.",
   "accent": "#FFC93C",
   "bg": [
    "#2BC4F0",
@@ -253,7 +254,7 @@
   "id": "checkers",
   "title": "Checkers",
   "category": "strategy",
-  "short": "American 8\u00d78 or International 10\u00d710, with five AI levels.",
+  "short": "American 8×8 or International 10×10, with five AI levels.",
   "accent": "#FFC93C",
   "bg": [
    "#D9532C",
