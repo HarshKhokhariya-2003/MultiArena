@@ -54,6 +54,7 @@ var _timer_left := 0.0
 var _pred: PoolPredict.Prediction = null
 var _pred_dirty := true
 var _pred_at := 0
+var _refine_at := 0
 var _ctl: Dictionary = {}          # touch index -> role
 var _anchor: Dictionary = {}       # touch index -> {x, angle, start_angle, absolute}
 var _nudge := 0
@@ -680,16 +681,75 @@ func _ai_begin_aim() -> void:
 func _game_process(_delta: float, _a: float) -> void:
 	if life.state == MatchLifecycle.State.PLAYING and phase == "thinking" and _ai_stage == "plan" and _planner != null and not _planner.done:
 		_planner.work(8)
-	if phase == "aiming" and _pred_dirty and aid != "off" and Time.get_ticks_msec() - _pred_at > 140 and balls[0].live:
-		_pred_dirty = false
-		_pred_at = Time.get_ticks_msec()
-		var pw := pull if pull > MIN_POWER else 0.6
-		_pred = PoolPredict.predict(balls, aim, pw, spin.x, spin.y, aid)
+	if phase == "aiming" and aid != "off" and balls[0].live:
+		if _pred_dirty:
+			# instant geometric guide while the aim is changing (no simulation, so dragging stays smooth)
+			_pred_dirty = false
+			_pred = _quick_predict()
+			_refine_at = Time.get_ticks_msec() + 180
+		elif _refine_at > 0 and Time.get_ticks_msec() >= _refine_at and _ctl.is_empty():
+			# the aim has settled: replace it by the exact guide from the real physics (spin, throw)
+			_refine_at = 0
+			var pw := pull if pull > MIN_POWER else 0.6
+			_pred = PoolPredict.predict(balls, aim, pw, spin.x, spin.y, aid)
 	elif aid == "off":
 		_pred = null
 	if phase == "rolling" or phase == "striking":
 		pass
 	_gv.queue_redraw()
+
+## Straight-line guide: first ball or cushion hit along the aim, then the ghost-ball direction of the object ball. Cheap enough for every frame.
+func _quick_predict() -> PoolPredict.Prediction:
+	var out := PoolPredict.Prediction.new()
+	var cue := balls[0]
+	var c := Vector2(cue.x, cue.y)
+	var d := Vector2(cos(aim), sin(aim))
+	var D := 2.0 * PoolData.R
+	var best_t := INF
+	var hit: PoolSim.Ball = null
+	for b in balls:
+		if b.id == 0 or not b.live:
+			continue
+		var f := c - Vector2(b.x, b.y)
+		var bq := f.dot(d)
+		var cq := f.dot(f) - D * D
+		var disc := bq * bq - cq
+		if disc < 0.0:
+			continue
+		var t := -bq - sqrt(disc)
+		if t > 0.0 and t < best_t:
+			best_t = t
+			hit = b
+	var wall_t := INF
+	if absf(d.x) > 1e-6:
+		var tx := ((PoolData.TL - PoolData.R if d.x > 0.0 else PoolData.R) - c.x) / d.x
+		if tx > 0.0:
+			wall_t = minf(wall_t, tx)
+	if absf(d.y) > 1e-6:
+		var ty := ((PoolData.TW - PoolData.R if d.y > 0.0 else PoolData.R) - c.y) / d.y
+		if ty > 0.0:
+			wall_t = minf(wall_t, ty)
+	out.cue_path.append(c)
+	if hit == null or best_t > wall_t:
+		out.cushion = c + d * wall_t
+		out.cue_path.append(out.cushion)
+		return out
+	var g := c + d * best_t
+	out.contact = g
+	out.hit_ball = hit.id
+	out.cue_path.append(g)
+	if aid == "short":
+		return out
+	var o := Vector2(hit.x, hit.y)
+	var u := (o - g).normalized()
+	var len_mm := 900.0 if aid == "full" else 450.0
+	out.object_path.append(o)
+	out.object_path.append(o + u * len_mm)
+	var tangent := d - u * d.dot(u)
+	if tangent.length() > 0.05:
+		out.cue_after.append(g)
+		out.cue_after.append(g + tangent.normalized() * minf(len_mm * 0.6, 60.0 + tangent.length() * 500.0))
+	return out
 
 # ================================================================ drawing
 func _c(hex: String) -> Color:
