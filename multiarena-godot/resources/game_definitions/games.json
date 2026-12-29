@@ -85,26 +85,27 @@
     "scene": "res://games/pool/pool_game.tscn"
   },
  {
-  "id": "ticTacToe",
-  "title": "Tic Tac Toe",
-  "category": "board",
-  "short": "The classic duel on 3 × 3, 4 × 4 or 5 × 5.",
-  "accent": "#FFC93C",
-  "bg": [
-   "#2BC4F0",
-   "#1FB4E2"
-  ],
-  "playable": true,
-  "timing": "turn-based",
-  "godot_ready": false,
-  "how": [
-   "Tap an empty square to place your mark.",
-   "Players alternate turns. The highlighted name shows whose turn it is.",
-   "Complete a line to win: three in a row on the classic board, four on the larger ones.",
-   "Optional: a turn timer, undo, hints, and a practice mode to learn the game."
-  ],
-  "win": "Complete a line before your rival does."
- },
+    "id": "ticTacToe",
+    "title": "Tic Tac Toe",
+    "category": "board",
+    "short": "The classic duel on 3 × 3, 4 × 4 or 5 × 5.",
+    "accent": "#FFC93C",
+    "bg": [
+      "#2BC4F0",
+      "#1FB4E2"
+    ],
+    "playable": true,
+    "timing": "turn-based",
+    "godot_ready": true,
+    "how": [
+      "Tap an empty square to place your mark.",
+      "Players alternate turns. The highlighted name shows whose turn it is.",
+      "Complete a line to win: three in a row on the classic board, four on the larger ones.",
+      "Optional: a turn timer, undo, hints, and a practice mode to learn the game."
+    ],
+    "win": "Complete a line before your rival does.",
+    "scene": "res://games/tic_tac_toe/ttt_game.tscn"
+  },
  {
   "id": "snakeBattle",
   "title": "Snake Battle",

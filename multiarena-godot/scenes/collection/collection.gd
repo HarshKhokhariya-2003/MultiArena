@@ -45,6 +45,7 @@ func _ready() -> void:
 	chip_scroll.custom_minimum_size = Vector2(0, 96)
 	chip_scroll.get_h_scroll_bar().modulate.a = 0.0
 	col.add_child(chip_scroll)
+	TouchScroll.attach(chip_scroll)
 	var chip_row := HBoxContainer.new()
 	chip_row.add_theme_constant_override("separation", 16)
 	chip_scroll.add_child(chip_row)
