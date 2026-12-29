@@ -52,7 +52,7 @@ func _game_setup() -> void:
 	eng = SnakeEngine.new(_skins[0], _skins[1], arena_id, str(Router.args.get("snakeMode", "classic")), randi())
 	if mode == "ai":
 		bot = SnakeAI.new(difficulty, randi(), 1)
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	else:
 		player_names = ["Red", "Blue"]
 	var rs := RandomNumberGenerator.new()

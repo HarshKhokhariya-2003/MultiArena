@@ -22,6 +22,7 @@ static func defaults() -> Dictionary:
 		"options": {},
 		"stats": {},
 		"history": [],
+		"profile": {"name": "You", "avatar": "fox", "color": "coral"},
 	}
 
 func load_data() -> void:
@@ -111,3 +112,19 @@ func record_match(game_id: String, mode: String, difficulty: String, winner: int
 
 func game_stats(game_id: String) -> Dictionary:
 	return (data["stats"] as Dictionary).get(game_id, {"played": 0, "p1_wins": 0, "p2_wins": 0, "draws": 0, "seconds": 0.0})
+
+## The player's chosen name, or `fallback` when it is still the default.
+func profile_name(fallback: String = "You") -> String:
+	var n := str((data["profile"] as Dictionary).get("name", "You")).strip_edges()
+	return fallback if (n == "" or n == "You") else n
+
+func set_profile(player_name: String, avatar: String, color: String) -> void:
+	var n := player_name.strip_edges().left(12)
+	data["profile"] = {"name": n if n != "" else "You", "avatar": avatar, "color": color}
+	save_data()
+
+## Forgets match statistics and history (the profile and settings stay).
+func clear_history() -> void:
+	data["stats"] = {}
+	data["history"] = []
+	save_data()

@@ -108,7 +108,7 @@ func _read_args() -> void:
 	timer_secs = t if [0, 20, 30, 45, 60].has(t) else 0
 	ai_level = PoolAI.level_for_difficulty(difficulty)
 	if mode == "ai":
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	rack_wins = [0, 0]
 	rack_no = 1
 	starter = 0

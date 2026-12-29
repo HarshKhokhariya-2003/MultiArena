@@ -118,7 +118,7 @@ func _new_game() -> void:
 		human_side = 1
 	flipped = mode == "ai" and human_side == -1
 	if mode == "ai":
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	stats = [{"moves": 0, "captures": 0, "checks": 0, "hints": 0, "undos": 0}, {"moves": 0, "captures": 0, "checks": 0, "hints": 0, "undos": 0}]
 	game = ChessGame.new()
 	if _sv != null:

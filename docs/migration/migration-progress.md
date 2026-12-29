@@ -7,8 +7,9 @@ Branch: `godot-migration`. The React Native app is untouched.
 | A Audit and Godot setup | Done except the items below. Godot 4.8 and templates installed; iOS preset (`com.multiarena.godot`), unsigned device build succeeds, simulator build fails (template limitation, see ios-export.md); feature-parity matrix generated; empty project boots on macOS (headless import and run succeed) and on the Android emulator; debug APK exports and installs. Audit document written. Not done: iOS simulator run, baseline screenshots of the React Native app (earlier phase screenshots exist), reference-video analysis (videos cannot be watched here; same limit as before). |
 | B Visual identity and shell | Done and verified on the Android emulator (screenshots in `docs/design-review/phase-11.1/main-app/after/`): design tokens and Theme resource, logo, animated splash, home hub, 27-game collection with category chips and favourites, game setup screen (mode, difficulty, how-to-play), settings (sound, music, vibration, reduce motion, graphics quality), persistence. Tests: 65 assertions pass (registry, save) and every scene loads headless. Not done: sound effects/music (no audio manager yet), real two-finger test, Recently Played strip on home, Profile/Statistics/Tournament screens (see below), tablet and small-screen checks, iOS. No game is playable in Godot yet: START is disabled with an honest label. |
 | C Shared engine systems | Done and verified, with gaps listed. Lifecycle, touch router, stick maths, fixed stepper, AI scheduler, audio manager with buses/pool/packs, match statistics, GameBase with countdown/pause/results/background handling. 24 headless tests (167 checks) pass, including an end-to-end match on the developer harness with two simultaneous synthetic touches. Checked on the emulator via the harness: countdown, tap scoring in both halves, pause sheet, results sheet (screenshots in `docs/design-review/phase-11.1/engine/`). Gaps: real two-finger input not tested; sound is only unit-tested (nothing was listened to; the copied WAVs are the old generated ones and still need replacing in Stage D); no frame/physics/AI timing measurements; Statistics and match-history screens not built; lifecycle pause on real app-background not exercised on a device; fixed stepper unused until Stage D. |
-| D Ping Pong and Spinner Battle benchmarks | Not started |
-| E–J | Not started |
+| D–H Games | All 27 games rebuilt in Godot (`godot_ready` true for every entry). Details in the sections below. |
+| I Feature parity | Profile, statistics, history, Recent filter, Android Back. See Stage I. |
+| J Final verification | Not started |
 
 Existing RN features still to carry over: profile, statistics, match history, tutorial, and any tournament/challenge flow. They were not re-read in Stage B.
 
@@ -273,3 +274,19 @@ Not ported: four of the original eight card sets (Sports, Ocean, Fantasy, Arcade
 
 ## Stage H summary
 All Stage H casual games are now rebuilt in Godot: Rock Paper Scissors, Quick Tap, Memory Match, Hungry Hippos, Triple Match, Number Clash, Line Them Up and Tug of War.
+
+
+## Stage I: feature parity (profile, statistics, history, Back)
+Built in Godot:
+- Profile screen (person button on Home): name (up to 12 characters), six animal avatars drawn in code, six colours, SAVE button enabled only when something changed. Stored in the save file as `profile`.
+- The profile name is used as player one in one-player games ("You" stays the default) and as player one in two-player games ("Player 1" stays the default when no name is chosen). Games that already had fixed Red/Blue names keep them.
+- Statistics: matches, games tried, play time; won/lost/drawn against the computer and player one/two/drawn in two-player games (from the last 100 matches); a per-game list; the last 15 matches with result, mode, difficulty, score, length and age. Data comes from `Save.record_match`, which every game already calls.
+- "CLEAR STATISTICS AND HISTORY" (tap twice within 3 seconds). It keeps the profile and favourites.
+- "Recent" chip in All Games, listing the games last played.
+- Android Back: pauses a running game, resumes a paused one, leaves finished games, returns from menu screens to Home, and quits from Home. Before this, Back closed the app from any screen (seen on the emulator).
+
+Not ported, on purpose:
+- Tournament: the React Native screen is an informational "coming soon" stub with no logic, so no fake screen was made.
+- Coins/rewards, in-game tutorials and a replay screen: not built. Each game's setup screen still has its how-to-play text.
+
+Verified: `test_profile.gd` (7 tests, 31 checks) passes. On the Android emulator: profile screen with real history from earlier games, layout bug (panels overflowing, one-letter-per-line text) found and fixed, name/avatar/colour edit and save, Back from Profile to Home. Not verified: the name showing inside a game on the emulator (covered by a test only), clear-statistics on the emulator, Recent chip on the emulator, any physical device.

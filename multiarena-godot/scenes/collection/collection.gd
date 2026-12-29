@@ -49,7 +49,7 @@ func _ready() -> void:
 	var chip_row := HBoxContainer.new()
 	chip_row.add_theme_constant_override("separation", 16)
 	chip_scroll.add_child(chip_row)
-	var names: Array[String] = ["all"]
+	var names: Array[String] = ["all", "recent"]
 	names.append_array(Games.categories())
 	for n in names:
 		var b := Button.new()
@@ -82,8 +82,20 @@ func _set_cat(n: String) -> void:
 func _fill() -> void:
 	for c in _grid.get_children():
 		c.queue_free()
-	for g in Games.all:
-		if _cat != "all" and g["category"] != _cat:
+	var list: Array = Games.all
+	if _cat == "recent":
+		list = []
+		for id in Save.data["recent"]:
+			if Games.by_id.has(id):
+				list.append(Games.by_id[id])
+		if list.is_empty():
+			var l := Label.new()
+			l.text = "Games you play show up here."
+			l.add_theme_color_override("font_color", Tok.MUTED)
+			l.add_theme_font_size_override("font_size", 40)
+			_grid.add_child(l)
+	for g in list:
+		if _cat != "all" and _cat != "recent" and g["category"] != _cat:
 			continue
 		if _only_fav and not Save.is_favorite(g["id"]):
 			continue

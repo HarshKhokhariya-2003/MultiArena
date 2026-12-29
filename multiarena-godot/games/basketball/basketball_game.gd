@@ -28,7 +28,7 @@ func _game_setup() -> void:
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
 	if mode == "ai":
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	_new_engine()
 	_court = BbData.court(eng.court_id)
 	for c in _court["crowd"]:

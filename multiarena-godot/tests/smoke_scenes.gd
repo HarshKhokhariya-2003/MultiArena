@@ -3,7 +3,7 @@ extends SceneTree
 func _init() -> void:
 	await process_frame
 	var fails := 0
-	for p in ["splash/splash", "home/home", "collection/collection", "setup/setup", "settings/settings"]:
+	for p in ["splash/splash", "home/home", "collection/collection", "setup/setup", "settings/settings", "profile/profile"]:
 		var ps := load("res://scenes/%s.tscn" % p) as PackedScene
 		if ps == null:
 			print("FAIL load ", p); fails += 1; continue

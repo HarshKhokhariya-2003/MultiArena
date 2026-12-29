@@ -32,7 +32,7 @@ func _game_setup() -> void:
 	if mode == "ai":
 		bot = AHAI.new(difficulty, randi(), 1)
 		eng.speed_scale[1] = AHAI.speed_scale_for(difficulty)
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	else:
 		player_names = ["Red", "Blue"]
 	var rs := RandomNumberGenerator.new()

@@ -66,7 +66,7 @@ func _read_args() -> void:
 	first_mode = str(a.get("first", "you"))
 	ai_level = DotsAI.level_for_difficulty(difficulty)
 	if mode == "ai":
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	game_wins = [0, 0]
 	game_no = 1
 	starter = 0

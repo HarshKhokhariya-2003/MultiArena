@@ -63,7 +63,7 @@ func _read_args() -> void:
 	thm = BarrierData.theme(str(a.get("theme", "mint")))
 	ai_level = BarrierAI.level_for_difficulty(difficulty)
 	if mode == "ai":
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	game_wins = [0, 0]
 	game_no = 1
 	var f := str(a.get("first", "you"))

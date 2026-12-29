@@ -47,7 +47,9 @@ func _ready() -> void:
 	mode = str(Router.args.get("mode", mode))
 	difficulty = str(Router.args.get("difficulty", difficulty))
 	if mode == "ai":
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
+	else:
+		player_names[0] = Save.profile_name("Player 1")
 	life = MatchLifecycle.new(int(Router.args.get("points", 7)), int(Router.args.get("rounds", 1)))
 	ai = AiScheduler.new(get_tree())
 	if sound_pack != "":

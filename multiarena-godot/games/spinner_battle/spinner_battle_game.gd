@@ -45,7 +45,7 @@ func _game_setup() -> void:
 	eng = SBEngine.new(_chars[0], _chars[1], _arena_id, ai_scale)
 	if mode == "ai":
 		bot = SBAI.new(difficulty, randi(), 1)
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	else:
 		player_names = ["Red", "Blue"]
 	add_child(Backdrop.new())

@@ -44,7 +44,7 @@ func _game_setup() -> void:
 	eng = SumoEngine.new(_chars[0], _chars[1], _arena_id, SumoAI.speed_scale_for(difficulty) if mode == "ai" else 1.0)
 	if mode == "ai":
 		bot = SumoAI.new(difficulty, randi(), 1)
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	else:
 		player_names = ["Red", "Blue"]
 	var rs := RandomNumberGenerator.new()

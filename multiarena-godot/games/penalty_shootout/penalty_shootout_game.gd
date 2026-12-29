@@ -33,7 +33,7 @@ func _game_setup() -> void:
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
 	if mode == "ai":
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	else:
 		player_names = ["Player 1", "Player 2"]
 	_new_engine()

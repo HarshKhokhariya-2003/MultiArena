@@ -33,3 +33,30 @@ func go(path: String, new_args: Dictionary = {}) -> void:
 	await t2.finished
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_busy = false
+
+## Android Back: pause or leave a game, step out of a menu to Home, quit from Home.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		on_back()
+
+func on_back() -> void:
+	if _busy:
+		return
+	var s := get_tree().current_scene
+	if s == null:
+		return
+	var p := s.scene_file_path
+	if p.ends_with("home.tscn") or p.ends_with("splash.tscn"):
+		get_tree().quit()
+		return
+	if s is GameBase:
+		var g := s as GameBase
+		match g.life.state:
+			MatchLifecycle.State.PLAYING, MatchLifecycle.State.COUNTDOWN:
+				g.pause_game()
+			MatchLifecycle.State.PAUSED:
+				g.resume_game()
+			_:
+				g.exit_game()
+		return
+	go("res://scenes/home/home.tscn")

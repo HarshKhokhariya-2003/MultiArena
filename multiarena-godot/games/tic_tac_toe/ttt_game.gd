@@ -82,7 +82,7 @@ func _read_args() -> void:
 	hints_on = practice or str(a.get("hints", "off")) == "on"
 	ai_level = LineAI.level_for_difficulty(difficulty)
 	if mode == "ai":
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	var f := str(a.get("first", "you"))
 	starter = 1 if f == "computer" else (rng.randi() % 2 if f == "random" else 0)
 	game_wins = [0, 0]

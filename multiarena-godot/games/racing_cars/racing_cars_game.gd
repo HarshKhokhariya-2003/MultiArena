@@ -66,7 +66,7 @@ func _game_setup() -> void:
 	if mode == "ai":
 		if not _trial:
 			bot = RacingAI.new(1, difficulty, randi())
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	else:
 		player_names = ["Red", "Blue"]
 	_shared = mode == "local"

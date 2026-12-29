@@ -113,7 +113,7 @@ func _read_args() -> void:
 			putter = p
 	ai_level = GolfAI.level_for_difficulty(difficulty)
 	if mode == "ai":
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	hole_idx = 0
 	playoff = 0
 	scores = [[], []]

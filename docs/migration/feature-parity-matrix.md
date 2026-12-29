@@ -1,36 +1,36 @@
 # Feature-parity matrix (generated from the React Native registry)
 
-Status column: `Godot` is the migration state; nothing is migrated yet.
+Status column: `Godot` is the migration state; all 27 games are rebuilt in Godot (see migration-progress.md).
 
 | Game | Category | Timing | Orientation | RN status | RN test files | Godot |
 | --- | --- | --- | --- | --- | ---: | --- |
-| Ping Pong (`pingPong`) | sports | real-time | portrait | playable | 1 | not started |
-| Air Hockey (`airHockey`) | sports | real-time | portrait | playable | 1 | not started |
-| Spinner Battle (`spinnerBattle`) | action | real-time | portrait | playable | 1 | not started |
-| Pool Billiards (`pool`) | sports | turn-based | portrait | playable | 3 | not started |
-| Tic Tac Toe (`ticTacToe`) | board | turn-based | portrait | playable | 2 | not started |
-| Snake Battle (`snakeBattle`) | action | real-time | portrait | playable | 1 | not started |
-| Penalty Shootout (`penaltyShootout`) | sports | real-time | portrait | playable | 2 | not started |
-| Sumo Battle (`sumoBattle`) | action | real-time | portrait | playable | 1 | not started |
-| Chess (`chess`) | strategy | turn-based | portrait | playable | 3 | not started |
-| Connect Four (`connectFour`) | board | turn-based | portrait | playable | 2 | not started |
-| Mini Golf (`miniGolf`) | sports | turn-based | portrait | playable | 2 | not started |
-| Racing Cars (`racingCars`) | action | real-time | portrait | playable | 1 | not started |
-| Checkers (`checkers`) | strategy | turn-based | portrait | playable | 4 | not started |
-| Basketball Shoot (`basketball`) | sports | real-time | portrait | playable | 0 | not started |
-| Rock Paper Scissors (`rockPaperScissors`) | reaction | turn-based | portrait | playable | 7 | not started |
-| Quick Tap (`quickTap`) | reaction | real-time | portrait | playable | 7 | not started |
-| Memory Match (`memoryMatch`) | puzzle | turn-based | portrait | playable | 8 | not started |
-| Dots and Boxes (`dotsAndBoxes`) | strategy | turn-based |  | planned | 0 | not started |
-| Naval Battle (`navalBattle`) | strategy | turn-based |  | planned | 0 | not started |
-| Five in a Row (`fiveInARow`) | board | turn-based | portrait | playable | 4 | not started |
-| Hungry Hippos (`hungryHippos`) | action | real-time |  | planned | 0 | not started |
-| Barrier Battle (`barrierBattle`) | strategy | turn-based |  | planned | 0 | not started |
-| Triple Match (`tripleMatch`) | puzzle | real-time |  | planned | 0 | not started |
-| Number Clash (`numberClash`) | puzzle | real-time |  | planned | 0 | not started |
-| Line Them Up (`lineThemUp`) | puzzle | turn-based |  | planned | 0 | not started |
-| Sword Duel (`swordDuel`) | action | real-time | portrait | playable | 1 | not started |
-| Tug of War (`tugOfWar`) | reaction | real-time |  | planned | 0 | not started |
+| Ping Pong (`pingPong`) | sports | real-time | portrait | playable | 1 | rebuilt |
+| Air Hockey (`airHockey`) | sports | real-time | portrait | playable | 1 | rebuilt |
+| Spinner Battle (`spinnerBattle`) | action | real-time | portrait | playable | 1 | rebuilt |
+| Pool Billiards (`pool`) | sports | turn-based | portrait | playable | 3 | rebuilt |
+| Tic Tac Toe (`ticTacToe`) | board | turn-based | portrait | playable | 2 | rebuilt |
+| Snake Battle (`snakeBattle`) | action | real-time | portrait | playable | 1 | rebuilt |
+| Penalty Shootout (`penaltyShootout`) | sports | real-time | portrait | playable | 2 | rebuilt |
+| Sumo Battle (`sumoBattle`) | action | real-time | portrait | playable | 1 | rebuilt |
+| Chess (`chess`) | strategy | turn-based | portrait | playable | 3 | rebuilt |
+| Connect Four (`connectFour`) | board | turn-based | portrait | playable | 2 | rebuilt |
+| Mini Golf (`miniGolf`) | sports | turn-based | portrait | playable | 2 | rebuilt |
+| Racing Cars (`racingCars`) | action | real-time | portrait | playable | 1 | rebuilt |
+| Checkers (`checkers`) | strategy | turn-based | portrait | playable | 4 | rebuilt |
+| Basketball Shoot (`basketball`) | sports | real-time | portrait | playable | 0 | rebuilt |
+| Rock Paper Scissors (`rockPaperScissors`) | reaction | turn-based | portrait | playable | 7 | rebuilt |
+| Quick Tap (`quickTap`) | reaction | real-time | portrait | playable | 7 | rebuilt |
+| Memory Match (`memoryMatch`) | puzzle | turn-based | portrait | playable | 8 | rebuilt |
+| Dots and Boxes (`dotsAndBoxes`) | strategy | turn-based |  | planned | 0 | rebuilt |
+| Naval Battle (`navalBattle`) | strategy | turn-based |  | planned | 0 | rebuilt |
+| Five in a Row (`fiveInARow`) | board | turn-based | portrait | playable | 4 | rebuilt |
+| Hungry Hippos (`hungryHippos`) | action | real-time |  | planned | 0 | rebuilt |
+| Barrier Battle (`barrierBattle`) | strategy | turn-based |  | planned | 0 | rebuilt |
+| Triple Match (`tripleMatch`) | puzzle | real-time |  | planned | 0 | rebuilt |
+| Number Clash (`numberClash`) | puzzle | real-time |  | planned | 0 | rebuilt |
+| Line Them Up (`lineThemUp`) | puzzle | turn-based |  | planned | 0 | rebuilt |
+| Sword Duel (`swordDuel`) | action | real-time | portrait | playable | 1 | rebuilt |
+| Tug of War (`tugOfWar`) | reaction | real-time |  | planned | 0 | rebuilt |
 
 ## Per-game contract to preserve
 Options are the registry option keys the setup screen exposes; rules are the in-app rule text; tests are the Jest files to port or re-express as GUT/GdUnit tests. Physics, AI and asset notes are in the game source (`src/games/<id>/`) and were not re-read for this table.

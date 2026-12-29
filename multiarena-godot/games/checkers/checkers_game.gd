@@ -97,7 +97,7 @@ func _new_game() -> void:
 		human_side = 1
 	flipped = mode == "ai" and human_side == -1
 	if mode == "ai":
-		player_names = ["You", "Computer"]
+		player_names = [Save.profile_name("You"), "Computer"]
 	stats = [{"moves": 0, "captures": 0, "kings": 0, "multi": 0, "hints": 0, "undos": 0}, {"moves": 0, "captures": 0, "kings": 0, "multi": 0, "hints": 0, "undos": 0}]
 	var start := CkPos.initial(variant)
 	n = start.n
