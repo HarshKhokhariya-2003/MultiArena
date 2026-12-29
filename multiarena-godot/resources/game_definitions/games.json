@@ -506,7 +506,8 @@
   ],
   "playable": false,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
+    "scene": "res://games/number_clash/nc_scene.tscn",
   "how": [
    "A target number appears each round.",
    "Tap tiles whose sum equals the target.",
