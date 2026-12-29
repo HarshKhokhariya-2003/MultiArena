@@ -313,7 +313,8 @@
   ],
   "playable": true,
   "timing": "turn-based",
-  "godot_ready": false,
+  "godot_ready": true,
+    "scene": "res://games/rps/rps_scene.tscn",
   "how": [
    "Choose a hand and press Lock in. Your choice stays hidden until both players have locked.",
    "In two-player games, pass the device after the first player locks (private mode), or each player uses their own side of the screen.",

@@ -57,7 +57,7 @@ func _ready() -> void:
 	v.add_child(home)
 
 func show_result(winner: int, scores: Array, names: Array, stats_line: String) -> void:
-	_title.text = "%s WINS!" % str(names[winner]).to_upper() if winner >= 0 else "DRAW"
+	_title.text = ("%s %s!" % [str(names[winner]).to_upper(), "WIN" if str(names[winner]) == "You" else "WINS"]) if winner >= 0 else "DRAW"
 	_title.add_theme_color_override("font_color", Tok.RED if winner == 0 else (Tok.BLUE if winner == 1 else Tok.IVORY))
 	_score.text = "%d : %d" % [scores[0], scores[1]]
 	_stats.text = stats_line
