@@ -569,7 +569,8 @@
   ],
   "playable": false,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
+    "scene": "res://games/tug_of_war/tw_scene.tscn",
   "how": [
    "Tap your zone as quickly as you can.",
    "Each tap pulls the rope toward you.",
