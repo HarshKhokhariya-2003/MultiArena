@@ -21,6 +21,15 @@ static func profile(w: int, k: int, level: String) -> Dictionary:
 		return {"search": true, "win": 1.0, "block": 1.0, "mistake": 0.0, "depth": 9, "ms": 1000, "nodes": 2000000}
 	return {"search": true, "win": 1.0, "block": 1.0, "mistake": 0.0, "depth": 8 if w <= 4 else 6, "ms": 900 if w <= 4 else 700, "nodes": 400000}
 
+## Connect Four profiles (gravity boards): wider, so the search is steered by columns.
+static func profile_gravity(w: int, level: String) -> Dictionary:
+	var big := w >= 9
+	if level == "easy":
+		return {"search": false, "win": 0.75, "block": 0.4, "mistake": 0.0, "depth": 2, "ms": 120, "nodes": 4000}
+	if level == "medium":
+		return {"search": true, "win": 1.0, "block": 1.0, "mistake": 0.12, "depth": 3 if big else 5, "ms": 300, "nodes": 60000}
+	return {"search": true, "win": 1.0, "block": 1.0, "mistake": 0.0, "depth": 7 if big else 12, "ms": 900 if big else 1000, "nodes": 900000}
+
 var b: LineBoard
 var cw := PackedFloat32Array()
 var wt: Array[float] = [0.0]
@@ -150,7 +159,7 @@ static func choose(board: LineBoard, level: String, rng: RandomNumberGenerator, 
 	var moves := board.legal_moves()
 	if moves.is_empty():
 		return {"move": -1, "kind": "none"}
-	var pr := profile(board.w, board.k, level)
+	var pr := profile_gravity(board.w, level) if board.gravity else profile(board.w, board.k, level)
 	var me := board.turn
 	var wins: Array[int] = []
 	var blocks: Array[int] = []

@@ -4,7 +4,9 @@ extends GameBase
 
 var board: LineBoard
 var bw := 3
+var bh := 3
 var bk := 3
+var _pack_id := "ticTacToe"
 var thm: Dictionary
 var style := "classic"
 var games := 1
@@ -40,8 +42,8 @@ var _flash_t := 0.0
 var _hint_busy := false
 
 func _game_setup() -> void:
-	game_id = "ticTacToe"
-	sound_pack = "ticTacToe"
+	game_id = _pack_id
+	sound_pack = _pack_id
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
 	_read_args()
@@ -203,7 +205,7 @@ func _tap(pos: Vector2) -> void:
 	if board.cells[c] != 0:
 		_flash_cell = c
 		_flash_t = 0.4
-		Audio.play("ticTacToe/invalid", "Gameplay", -6.0)
+		Audio.play(sound_pack + "/invalid", "Gameplay", -6.0)
 		return
 	_place(c)
 
@@ -216,7 +218,7 @@ func _place(c: int) -> void:
 	hint_cell = -1
 	stats[p]["moves"] += 1
 	_anim[c] = 0.0
-	Audio.play("ticTacToe/placeX" if mark == 1 else "ticTacToe/placeO", "Gameplay", -4.0)
+	Audio.play(sound_pack + "/placeX" if mark == 1 else sound_pack + "/placeO", "Gameplay", -4.0)
 	Save.haptic(12)
 	if board.outcome != 0:
 		_round_end()
@@ -232,12 +234,12 @@ func _round_end() -> void:
 	if board.outcome == 3:
 		draws += 1
 		_say("Draw", Tok.GOLD, 1.8)
-		Audio.play("ticTacToe/draw", "Gameplay", -3.0)
+		Audio.play(sound_pack + "/draw", "Gameplay", -3.0)
 	else:
 		var w := _player_of_mark(board.outcome)
 		game_wins[w] += 1
 		_say("%s wins!" % player_names[w], _pcol(w), 1.8)
-		Audio.play("ticTacToe/win", "Gameplay", -3.0)
+		Audio.play(sound_pack + "/win", "Gameplay", -3.0)
 
 func _pcol(p: int) -> Color:
 	return _c(str(thm["p1"])) if _mark_of_player(p) == 1 else _c(str(thm["p2"]))
@@ -376,7 +378,7 @@ func _game_step(dt: float) -> void:
 			_wait -= dt
 			if _wait <= 0.0:
 				_begin_turn()
-				Audio.play("ticTacToe/turn", "Gameplay", -14.0)
+				Audio.play(sound_pack + "/turn", "Gameplay", -14.0)
 		"win":
 			_wait -= dt
 			if _wait <= 0.0:
@@ -600,13 +602,17 @@ func _paint_hud(c: Control) -> void:
 	_card(c, 0, Rect2(150.0, top_y, cw - 10.0, card_h))
 	_card(c, 1, Rect2(150.0 + cw + 10.0, top_y, cw - 10.0, card_h))
 	var w := _vp.x - 300.0
+	var label := _title_label()
+	ArtLib.rr(c, Rect2(Vector2(150.0, top_y + card_h + 12.0), Vector2(w, 56.0)), Color(0, 0, 0, 0.55), 28.0)
+	c.draw_string(Tok.FONT, Vector2(150.0, top_y + card_h + 12.0 + 40.0), label, HORIZONTAL_ALIGNMENT_CENTER, w, 28, Tok.IVORY)
+
+func _title_label() -> String:
 	var label := "TIC TAC TOE  ·  %dx%d" % [bw, bw]
 	if games > 1:
 		label = "GAME %d  ·  BEST OF %d" % [game_no, games]
 	if bk != bw:
 		label += "  ·  %d IN A ROW" % bk
-	ArtLib.rr(c, Rect2(Vector2(150.0, top_y + card_h + 12.0), Vector2(w, 56.0)), Color(0, 0, 0, 0.55), 28.0)
-	c.draw_string(Tok.FONT, Vector2(150.0, top_y + card_h + 12.0 + 40.0), label, HORIZONTAL_ALIGNMENT_CENTER, w, 28, Tok.IVORY)
+	return label
 
 func _card(c: Control, p: int, r: Rect2) -> void:
 	var mark := _mark_of_player(p)

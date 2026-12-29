@@ -193,26 +193,27 @@
   "win": "Checkmate the opponent's king."
  },
  {
-  "id": "connectFour",
-  "title": "Connect Four",
-  "category": "board",
-  "short": "Drop discs and connect four in a row.",
-  "accent": "#FFC93C",
-  "bg": [
-   "#2B2250",
-   "#1E1740"
-  ],
-  "playable": true,
-  "timing": "turn-based",
-  "godot_ready": false,
-  "how": [
-   "Tap a column to drop your disc, or press and slide to line up a column and let go.",
-   "Discs fall to the lowest free slot. The ring shows where yours will land.",
-   "Connect four (five on the big board) in any direction to win.",
-   "Optional: a turn timer, undo, hints, and a practice mode."
-  ],
-  "win": "First to connect the required number of discs."
- },
+    "id": "connectFour",
+    "title": "Connect Four",
+    "category": "board",
+    "short": "Drop discs and connect four in a row.",
+    "accent": "#FFC93C",
+    "bg": [
+      "#2B2250",
+      "#1E1740"
+    ],
+    "playable": true,
+    "timing": "turn-based",
+    "godot_ready": true,
+    "how": [
+      "Tap a column to drop your disc, or press and slide to line up a column and let go.",
+      "Discs fall to the lowest free slot. The ring shows where yours will land.",
+      "Connect four (five on the big board) in any direction to win.",
+      "Optional: a turn timer, undo, hints, and a practice mode."
+    ],
+    "win": "First to connect the required number of discs.",
+    "scene": "res://games/connect_four/c4_game.tscn"
+  },
  {
   "id": "miniGolf",
   "title": "Mini Golf",
