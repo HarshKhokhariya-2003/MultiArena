@@ -361,25 +361,26 @@
   "win": "Most pairs when every card is matched."
  },
  {
-  "id": "dotsAndBoxes",
-  "title": "Dots and Boxes",
-  "category": "strategy",
-  "short": "Draw lines and claim the boxes.",
-  "accent": "#FFC93C",
-  "bg": [
-   "#F1E6C8",
-   "#E8DAB4"
-  ],
-  "playable": false,
-  "timing": "turn-based",
-  "godot_ready": false,
-  "how": [
-   "Tap between two neighbouring dots to draw a line.",
-   "Complete the fourth side of a box to claim it.",
-   "Claiming a box gives you another turn."
-  ],
-  "win": "Claim the most boxes."
- },
+    "id": "dotsAndBoxes",
+    "title": "Dots and Boxes",
+    "category": "strategy",
+    "short": "Draw lines and claim the boxes.",
+    "accent": "#FFC93C",
+    "bg": [
+      "#F1E6C8",
+      "#E8DAB4"
+    ],
+    "playable": false,
+    "timing": "turn-based",
+    "godot_ready": true,
+    "how": [
+      "Slide your finger over the board: the nearest free line lights up. Lift to draw it.",
+      "Draw the fourth side of a box to claim it. Claiming a box gives you another turn.",
+      "Careful: drawing a box's third side lets your opponent claim it."
+    ],
+    "win": "Claim the most boxes.",
+    "scene": "res://games/dots_boxes/dots_game.tscn"
+  },
  {
   "id": "navalBattle",
   "title": "Naval Battle",

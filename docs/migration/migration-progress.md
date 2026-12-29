@@ -138,3 +138,11 @@ Verified: `TESTS_DONE tests=233 failed=0` (pool engine/rules/AI 242 checks, scen
 Not verified: 9-ball and push-out on screen, pocket calling and 8-ball finish on screen, spin/english on screen, other tables and cues, two-player layout, results screen on device, shot clock on device, audio by ear, FPS, a physical phone. The aim guide costs about 40 ms per update on a desktop (throttled to every 140 ms); phone cost not measured.
 
 Deviations: no zoom view, no mid-match save/resume, no aim-lock/precision toggles. Table is drawn portrait (long side up the screen).
+
+## Stage G — Dots and Boxes (Godot)
+
+New game: it was never built in the React Native app, so there was no source to port; designed directly in Godot. `multiarena-godot/games/dots_boxes/`: `dots_board.gd` (rules on a bit mask: 3x3, 4x4 or 5x5 boxes, a completed box is claimed and the same player moves again), `dots_ai.gd` (easy, medium, hard: medium never gives a third side while a safe line exists and opens the smallest chain when forced; hard also double-deals to keep control and solves the position exactly once 13 or fewer lines remain), `dots_data.gd` (four paper themes), `dots_game.gd/.tscn` (slide to choose the nearest free line, lift to draw; lines coloured by who drew them, claim pop animation, best-of 1/3/5 games, two players or computer). Sounds generated with `tools/make_dots_sounds.py`. Setup options: board size, games, paper, who starts.
+
+Verified: engine, solver (against brute force on small positions) and computer (hard beats easy 9+ of 10 and medium 6+ of 10 in simulated 3x3 games) and scene tests pass; full run 249 tests, smoke `fails=0 games=27 ready=12`; Android emulator: setup, drawing lines by tap, computer reply, a claimed box.
+
+Not verified: slide-then-lift preview on a real touch screen, 5x5 board on device, best-of-3/5 flow on device, two-player mode on device, results screen, audio by ear, FPS, a physical phone. The hard computer's play outside the endgame is a heuristic, not a full strategy engine, so a strong human can beat it.
