@@ -188,3 +188,11 @@ Not verified: the other boards, themes and disc styles on device, hint, undo, ti
 - New sounds from `tools/make_g5_sounds.py`. Tests: `test_gomoku.gd` (40 checks), `test_g5_scene.gd` (13 checks). Full suite 305 tests, 0 failed; smoke ready=17.
 - Verified on the Android emulator: list tile, setup screen, stones placed by tap, computer reply. A bug found there (my `_input` override blocked the touch router) was fixed.
 - Not verified: pinch zoom and pan on a device (adb injects one finger only; covered by scripted tests), other boards, themes and styles on device, audio by ear, FPS, a physical phone, Hard AI thinking time on a phone.
+
+## Stage G — Checkers (Godot)
+
+- Ported to `multiarena-godot/games/checkers/`: American 8×8 and International 10×10 (flying kings, men capture backward, longest capture required), mandatory captures with glowing pieces, multi-jump by tapping each landing square, drag to move, crowning, three-fold repetition and quiet-move draws, resign (tap twice), undo, hints, practice mode, move log, 6 board themes, 6 piece styles, side choice, animated moves and jumps.
+- Rules in `ck_pos.gd`, game history in `ck_game.gd`, five-level computer in `ck_ai.gd` (iterative-deepening alpha-beta over whole turns, runs on a worker thread; strength levels are uncalibrated and no rating is claimed). New sounds from `tools/make_ck_sounds.py`.
+- Tests: `test_checkers.gd` (34 checks: openings, mandatory and multi captures, promotion, flying kings, longest capture, undo, draws, computer legality, medium vs beginner) and `test_checkers_scene.gd` (13 checks). Full suite 317 tests, 0 failed; smoke ready=18.
+- Verified on the Android emulator: list tile, setup screen, selecting a piece with target dot, moving it, computer reply, move log.
+- Not ported: the perspective camera option and the interactive tutorial lessons of the React Native version; saved-game restore. Not verified: drag on device, captures and kings on device, International board on device, other themes and pieces on device, audio by ear, FPS, a physical phone, Expert thinking time on a phone.

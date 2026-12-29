@@ -257,26 +257,27 @@
   "win": "First car across the line after the chosen number of laps."
  },
  {
-  "id": "checkers",
-  "title": "Checkers",
-  "category": "strategy",
-  "short": "American 8×8 or International 10×10, with five AI levels.",
-  "accent": "#FFC93C",
-  "bg": [
-   "#D9532C",
-   "#C94A24"
-  ],
-  "playable": true,
-  "timing": "turn-based",
-  "godot_ready": false,
-  "how": [
-   "Tap a piece, then a highlighted square. You can also drag a piece. For a multi-jump, tap each landing square in turn.",
-   "Captures are mandatory: pieces that must capture glow.",
-   "Reach the far row to crown a king.",
-   "Choose the variant, board, pieces and Practice tools (hint, undo) when you set up the match."
-  ],
-  "win": "Capture all pieces or leave your rival without moves."
- },
+    "id": "checkers",
+    "title": "Checkers",
+    "category": "strategy",
+    "short": "American 8×8 or International 10×10, with five AI levels.",
+    "accent": "#FFC93C",
+    "bg": [
+      "#D9532C",
+      "#C94A24"
+    ],
+    "playable": true,
+    "timing": "turn-based",
+    "godot_ready": true,
+    "how": [
+      "Tap a piece, then a highlighted square. You can also drag a piece. For a multi-jump, tap each landing square in turn.",
+      "Captures are mandatory: pieces that must capture glow.",
+      "Reach the far row to crown a king.",
+      "Choose the variant, board, pieces and Practice tools (hint, undo) when you set up the match."
+    ],
+    "win": "Capture all pieces or leave your rival without moves.",
+    "scene": "res://games/checkers/checkers_game.tscn"
+  },
  {
   "id": "basketball",
   "title": "Basketball Shoot",
