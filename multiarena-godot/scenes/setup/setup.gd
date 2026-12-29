@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle", "ticTacToe", "connectFour"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle", "ticTacToe", "connectFour", "fiveInARow"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -102,7 +102,7 @@ func _ready() -> void:
 					tnames.append(t["name"])
 				_add_cycle_row("theme", "Table", tids, tnames, str(saved.get("theme", "classic")))
 		else:
-			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle" and _id != "barrierBattle" and _id != "ticTacToe" and _id != "connectFour":
+			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle" and _id != "barrierBattle" and _id != "ticTacToe" and _id != "connectFour" and _id != "fiveInARow":
 				_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
 					_rounds = v
 					_refresh())
@@ -166,6 +166,33 @@ func _ready() -> void:
 				_add_cycle_row("theme", "Theme", tids, tnm, str(saved.get("theme", "classicBlue")))
 				_add_cycle_row("style", "Discs", TttData.ids(C4Data.STYLES), TttData.names(C4Data.STYLES), str(saved.get("style", "classicSolid")))
 				_add_cycle_row("first", "Who starts", ["you", "computer", "random"], ["You", "Computer", "Random"], str(saved.get("first", "you")))
+				_add_cycle_row("timer", "Turn timer", ["0", "10", "20", "30", "60"], ["Off", "10 seconds", "20 seconds", "30 seconds", "60 seconds"], str(saved.get("timer", "0")))
+				_add_cycle_row("undo", "Undo", ["off", "on"], ["Off", "On"], str(saved.get("undo", "off")))
+				_add_cycle_row("hints", "Hints", ["off", "on"], ["Off", "On"], str(saved.get("hints", "off")))
+				_add_cycle_row("practice", "Practice mode", ["off", "on"], ["Off", "On (hints, undo, no timer)"], str(saved.get("practice", "off")))
+			elif _id == "fiveInARow":
+				var gb: Array = []
+				var gbn: Array = []
+				for bd in G5Data.BOARDS:
+					gb.append(bd["id"])
+					gbn.append(bd["name"])
+				var gv: Array = []
+				var gvn: Array = []
+				for vr in G5Data.VARIANTS:
+					gv.append(vr["id"])
+					gvn.append(vr["name"])
+				var gt: Array = []
+				var gtn: Array = []
+				for th in G5Data.THEMES:
+					gt.append(th["id"])
+					gtn.append(th["name"])
+				_add_cycle_row("board", "Board", gb, gbn, str(saved.get("board", "standard")))
+				_add_cycle_row("rules", "Rules", gv, gvn, str(saved.get("rules", "freestyle")))
+				_add_cycle_row("games", "Games (best of)", ["1", "3", "5"], ["1 game", "3 games", "5 games"], str(saved.get("games", "1")))
+				_add_cycle_row("theme", "Theme", gt, gtn, str(saved.get("theme", "traditionalBamboo")))
+				_add_cycle_row("style", "Stones", TttData.ids(G5Data.STYLES), TttData.names(G5Data.STYLES), str(saved.get("style", "traditional")))
+				_add_cycle_row("first", "Who starts", ["you", "computer", "random"], ["You", "Computer", "Random"], str(saved.get("first", "you")))
+				_add_cycle_row("confirm", "Confirm each stone", ["off", "on"], ["Off", "On (tap, then tap again)"], str(saved.get("confirm", "off")))
 				_add_cycle_row("timer", "Turn timer", ["0", "10", "20", "30", "60"], ["Off", "10 seconds", "20 seconds", "30 seconds", "60 seconds"], str(saved.get("timer", "0")))
 				_add_cycle_row("undo", "Undo", ["off", "on"], ["Off", "On"], str(saved.get("undo", "off")))
 				_add_cycle_row("hints", "Hints", ["off", "on"], ["Off", "On"], str(saved.get("hints", "off")))

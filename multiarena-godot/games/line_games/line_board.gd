@@ -8,6 +8,7 @@ var w := 3
 var h := 3
 var k := 3
 var gravity := false
+var exact := false                  # only a run of exactly k wins (Five in a Row "exact five")
 var cells := PackedInt32Array()
 var turn := 1                       # mark of the side to move
 var history: Array[int] = []        # cells played, in order
@@ -22,7 +23,8 @@ var windows: Array[PackedInt32Array] = []
 var zob: PackedInt64Array
 var order: Array[int] = []          # moves, centre first
 
-func _init(width: int = 3, height: int = 3, win: int = 3, grav: bool = false) -> void:
+func _init(width: int = 3, height: int = 3, win: int = 3, grav: bool = false, exact_five: bool = false) -> void:
+	exact = exact_five
 	w = width
 	h = height
 	k = win
@@ -74,7 +76,7 @@ func _make_order() -> void:
 	order = list
 
 func clone() -> LineBoard:
-	var b := LineBoard.new(w, h, k, gravity)
+	var b := LineBoard.new(w, h, k, gravity, exact)
 	b.cells = cells.duplicate()
 	b.turn = turn
 	b.history = history.duplicate()
@@ -142,7 +144,7 @@ func _check(cell: int) -> void:
 				run.append(y * w + x)
 				x += d.x * sgn
 				y += d.y * sgn
-		if run.size() >= k:
+		if run.size() >= k and (not exact or run.size() == k):
 			for c in run:
 				if not best.has(c):
 					best.append(c)

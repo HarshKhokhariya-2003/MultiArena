@@ -405,26 +405,27 @@
     "scene": "res://games/naval_battle/naval_game.tscn"
   },
  {
-  "id": "fiveInARow",
-  "title": "Five in a Row",
-  "category": "board",
-  "short": "Place stones on the intersections and line up five.",
-  "accent": "#FFFFFF",
-  "bg": [
-   "#D9A45B",
-   "#CB964C"
-  ],
-  "playable": true,
-  "timing": "turn-based",
-  "godot_ready": false,
-  "how": [
-   "Tap an intersection to place a stone. Pinch to zoom and drag to move the board for a precise tap.",
-   "Alternate turns with your rival.",
-   "Make an unbroken line of five stones: across, down or diagonally.",
-   "Optional: confirm each stone before it is placed, a turn timer, undo, hints and practice mode."
-  ],
-  "win": "First to make five in a row."
- },
+    "id": "fiveInARow",
+    "title": "Five in a Row",
+    "category": "board",
+    "short": "Place stones on the intersections and line up five.",
+    "accent": "#FFFFFF",
+    "bg": [
+      "#D9A45B",
+      "#CB964C"
+    ],
+    "playable": true,
+    "timing": "turn-based",
+    "godot_ready": true,
+    "how": [
+      "Tap an intersection to place a stone. Pinch to zoom and drag to move the board for a precise tap.",
+      "Alternate turns with your rival.",
+      "Make an unbroken line of five stones: across, down or diagonally.",
+      "Optional: confirm each stone before it is placed, a turn timer, undo, hints and practice mode."
+    ],
+    "win": "First to make five in a row.",
+    "scene": "res://games/five_in_a_row/g5_game.tscn"
+  },
  {
   "id": "hungryHippos",
   "title": "Hungry Hippos",

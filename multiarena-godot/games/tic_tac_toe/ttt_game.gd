@@ -327,10 +327,7 @@ func _hint_pressed() -> void:
 	var snap := board.clone()
 	var seed_ := rng.randi()
 	var t := Thread.new()
-	t.start(func() -> int:
-		var r := RandomNumberGenerator.new()
-		r.seed = seed_
-		return LineAI.hint(snap, r))
+	t.start(func() -> int: return _hint_choose(snap, seed_))
 	while t.is_alive():
 		await get_tree().process_frame
 		if not is_inside_tree():
@@ -361,10 +358,7 @@ func _game_step(dt: float) -> void:
 				var seed_ := rng.randi()
 				var lv := ai_level
 				_thread = Thread.new()
-				_thread.start(func() -> Dictionary:
-					var r := RandomNumberGenerator.new()
-					r.seed = seed_
-					return LineAI.choose(snap, lv, r))
+				_thread.start(func() -> Dictionary: return _ai_choose(snap, lv, seed_))
 			elif _thread != null and not _thread.is_alive():
 				var res: Dictionary = _thread.wait_to_finish()
 				_thread = null
@@ -383,6 +377,17 @@ func _game_step(dt: float) -> void:
 			_wait -= dt
 			if _wait <= 0.0:
 				_after_round()
+
+## The computer's move for a position (runs on a worker thread, so it must not touch the scene). Overridden by games with their own search.
+func _ai_choose(snap: LineBoard, level: String, seed_: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_
+	return LineAI.choose(snap, level, r)
+
+func _hint_choose(snap: LineBoard, seed_: int) -> int:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_
+	return LineAI.hint(snap, r)
 
 func _timeout() -> void:
 	var p := _cur_player()

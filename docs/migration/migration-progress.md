@@ -180,3 +180,11 @@ Ported from the React Native game (`src/games/connectFour`) on the shared "k in 
 Verified: computer tests on gravity boards (takes a win, blocks a vertical three and the only open end of a bottom-row three, hard beats easy in simulated 6x5 games with at most 1 loss in 12), scene tests (a tap drops to the bottom and stacks, a vertical four wins and ends the match, the computer replies on the 9x7 board, undo in practice); full run 295 tests, 0 failed; smoke `fails=0 games=27 ready=16`; Android emulator: list tile, setup, play against the computer (discs stack, computer replies).
 
 Not verified: the other boards, themes and disc styles on device, hint, undo, timer and practice on device (scene tests only), the win line and results screen on device (same code as Tic Tac Toe, which was checked), two-player on device, audio by ear, FPS, a physical phone. Hard's search depth on a phone is untested: it stops at its time budget (1 s on 7x6), so on a slow phone it may play weaker than the React Native version, which searched to depth 12.
+
+## Stage G — Five in a Row (Godot)
+
+- Ported to `multiarena-godot/games/five_in_a_row/`: boards 9×9 / 15×15 / 19×19, freestyle or exact-five rules, 5 themes, 6 stone styles, best-of games, turn timer, undo, hints, practice mode, confirm-each-stone, pinch zoom / pan with a reset button, last-move ring, win line with dimmed stones, "Threat!" warning after the computer makes a four or open three (when hints are on).
+- Shared engine: `LineBoard` gained an `exact` flag. New `GomokuAI` (window-score search near existing stones; easy random, medium depth 3, hard iterative deepening to ~1 s) runs on a worker thread. `ttt_game.gd` gained overridable `_ai_choose` / `_hint_choose`.
+- New sounds from `tools/make_g5_sounds.py`. Tests: `test_gomoku.gd` (40 checks), `test_g5_scene.gd` (13 checks). Full suite 305 tests, 0 failed; smoke ready=17.
+- Verified on the Android emulator: list tile, setup screen, stones placed by tap, computer reply. A bug found there (my `_input` override blocked the touch router) was fixed.
+- Not verified: pinch zoom and pan on a device (adb injects one finger only; covered by scripted tests), other boards, themes and styles on device, audio by ear, FPS, a physical phone, Hard AI thinking time on a phone.
