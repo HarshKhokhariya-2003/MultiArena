@@ -335,7 +335,8 @@
   ],
   "playable": true,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
+    "scene": "res://games/quick_tap/qt_scene.tscn",
   "how": [
    "Reaction Duel: wait for GO, then tap your pad. Tapping early is a false start.",
    "Speed Tap: tap as many times as you can before time runs out. Each finger press counts once.",
