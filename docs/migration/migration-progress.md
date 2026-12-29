@@ -9,7 +9,7 @@ Branch: `godot-migration`. The React Native app is untouched.
 | C Shared engine systems | Done and verified, with gaps listed. Lifecycle, touch router, stick maths, fixed stepper, AI scheduler, audio manager with buses/pool/packs, match statistics, GameBase with countdown/pause/results/background handling. 24 headless tests (167 checks) pass, including an end-to-end match on the developer harness with two simultaneous synthetic touches. Checked on the emulator via the harness: countdown, tap scoring in both halves, pause sheet, results sheet (screenshots in `docs/design-review/phase-11.1/engine/`). Gaps: real two-finger input not tested; sound is only unit-tested (nothing was listened to; the copied WAVs are the old generated ones and still need replacing in Stage D); no frame/physics/AI timing measurements; Statistics and match-history screens not built; lifecycle pause on real app-background not exercised on a device; fixed stepper unused until Stage D. |
 | D–H Games | All 27 games rebuilt in Godot (`godot_ready` true for every entry). Details in the sections below. |
 | I Feature parity | Profile, statistics, history, Recent filter, Android Back. See Stage I. |
-| J Final verification | Not started |
+| J Final verification | Done with the gaps listed in Stage J. |
 
 Existing RN features still to carry over: profile, statistics, match history, tutorial, and any tournament/challenge flow. They were not re-read in Stage B.
 
@@ -290,3 +290,10 @@ Not ported, on purpose:
 - Coins/rewards, in-game tutorials and a replay screen: not built. Each game's setup screen still has its how-to-play text.
 
 Verified: `test_profile.gd` (7 tests, 31 checks) passes. On the Android emulator: profile screen with real history from earlier games, layout bug (panels overflowing, one-letter-per-line text) found and fixed, name/avatar/colour edit and save, Back from Profile to Home. Not verified: the name showing inside a game on the emulator (covered by a test only), clear-statistics on the emulator, Recent chip on the emulator, any physical device.
+
+
+## Stage J: final verification
+- Full headless suite on the finished branch: 472 tests, 0 failed (`TESTS_DONE tests=472 failed=0`). An earlier full run during Stage I showed 3 scene failures (naval, penalty); they passed alone and did not recur on the clean run, so they were load or mid-run-edit effects, not confirmed to a cause.
+- Smoke script: every shell scene (including Profile) loads; 27 of 27 games ready.
+- Android: the debug APK (`com.multiarena.godot`) builds and installs on the Pixel 9 Pro emulator with `tools/deploy.sh`; it was rebuilt several times during Stage I. Emulator checks this stage: profile name shown in a game scoreboard (Tug of War), Recent chip, profile edit and save, clear statistics (two taps), Android Back from Profile to Home.
+- Not done: no physical-device test, no measured frame rates or battery, no real two-finger testing, iOS deferred, sounds were generated and never listened to, a pass over every game's two-player mode on the emulator was not made (covered by scene tests), no release-signed build.
