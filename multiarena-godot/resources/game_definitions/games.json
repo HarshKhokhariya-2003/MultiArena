@@ -172,26 +172,27 @@
   "scene": "res://games/sumo_battle/sumo_battle_game.tscn"
  },
  {
-  "id": "chess",
-  "title": "Chess",
-  "category": "strategy",
-  "short": "Full chess with every official rule and five AI levels.",
-  "accent": "#FFC93C",
-  "bg": [
-   "#3F4C7A",
-   "#33406A"
-  ],
-  "playable": true,
-  "timing": "turn-based",
-  "godot_ready": false,
-  "how": [
-   "Tap a piece to see its legal moves, then tap a highlighted square. You can also drag a piece onto its square.",
-   "Pawns that reach the last row choose what to become.",
-   "The clock, hints and undo are optional: pick a time control and Practice mode when you set up the match.",
-   "Open the menu any time to pause, review the moves, or replay the lessons."
-  ],
-  "win": "Checkmate the opponent's king."
- },
+    "id": "chess",
+    "title": "Chess",
+    "category": "strategy",
+    "short": "Full chess with every official rule and five AI levels.",
+    "accent": "#FFC93C",
+    "bg": [
+      "#3F4C7A",
+      "#33406A"
+    ],
+    "playable": true,
+    "timing": "turn-based",
+    "godot_ready": true,
+    "how": [
+      "Tap a piece to see its legal moves, then tap a highlighted square. You can also drag a piece onto its square.",
+      "Pawns that reach the last row choose what to become.",
+      "The clock, hints and undo are optional: pick a time control and Practice mode when you set up the match.",
+      "Open the pause menu any time to pause or leave the game; resign or claim a draw from the buttons under the board."
+    ],
+    "win": "Checkmate the opponent's king.",
+    "scene": "res://games/chess/chess_scene.tscn"
+  },
  {
     "id": "connectFour",
     "title": "Connect Four",

@@ -121,6 +121,12 @@ func negamax(p: CkPos, depth: int, alpha: float, beta: float, ply: int, qd: int)
 	tt[key] = {"depth": depth, "score": best, "flag": 2 if best <= orig_alpha else (1 if best >= beta else 0), "best": best_idx}
 	return best
 
+## Higher score first; equal scores keep their search order (the first one found is the exact best, later ties are only bounds).
+static func _by_score(a: Dictionary, b: Dictionary) -> bool:
+	if a["score"] != b["score"]:
+		return a["score"] > b["score"]
+	return int(a["i"]) < int(b["i"])
+
 ## Returns {move, score, depth, evaluated}; move is {} when there is none.
 static func choose(p: CkPos, level: String, rng: RandomNumberGenerator, seen_counts: Dictionary = {}, ms_scale: float = 1.0) -> Dictionary:
 	var pr: Dictionary = PROFILES[level]
@@ -150,15 +156,15 @@ static func choose(p: CkPos, level: String, rng: RandomNumberGenerator, seen_cou
 			var sc := -ai.negamax(p.apply(m), depth - 1, -float(MATE), -lo, 1, 4)
 			if ai.stopped:
 				break
-			scored.append({"move": m, "score": sc})
+			scored.append({"move": m, "score": sc, "i": scored.size()})
 			alpha = maxf(alpha, sc)
 		if ai.stopped or scored.size() < ordered.size():
 			if best.is_empty() and scored.size() > 0:
-				scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] > b["score"])
+				scored.sort_custom(_by_score)
 				best = scored
 				reached = depth
 			break
-		scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] > b["score"])
+		scored.sort_custom(_by_score)
 		best = scored
 		reached = depth
 		ordered = []

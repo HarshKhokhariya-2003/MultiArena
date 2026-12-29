@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle", "ticTacToe", "connectFour", "fiveInARow", "checkers"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle", "ticTacToe", "connectFour", "fiveInARow", "checkers", "chess"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -102,7 +102,7 @@ func _ready() -> void:
 					tnames.append(t["name"])
 				_add_cycle_row("theme", "Table", tids, tnames, str(saved.get("theme", "classic")))
 		else:
-			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle" and _id != "barrierBattle" and _id != "ticTacToe" and _id != "connectFour" and _id != "fiveInARow" and _id != "checkers":
+			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle" and _id != "barrierBattle" and _id != "ticTacToe" and _id != "connectFour" and _id != "fiveInARow" and _id != "checkers" and _id != "chess":
 				_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
 					_rounds = v
 					_refresh())
@@ -221,6 +221,30 @@ func _ready() -> void:
 				_add_cycle_row("undo", "Undo", ["off", "on"], ["Off", "On"], str(saved.get("undo", "off")))
 				_add_cycle_row("hints", "Hints", ["off", "on"], ["Off", "On"], str(saved.get("hints", "off")))
 				_add_cycle_row("practice", "Practice mode", ["off", "on"], ["Off", "On (hints and undo)"], str(saved.get("practice", "off")))
+			elif _id == "chess":
+				var chc: Array = []
+				var chcn: Array = []
+				for ck in ChessData.CLOCKS:
+					chc.append(ck["id"])
+					chcn.append(ck["name"])
+				var cht: Array = []
+				var chtn: Array = []
+				for th in ChessData.THEMES:
+					cht.append(th["id"])
+					chtn.append(th["name"])
+				var chp: Array = []
+				var chpn: Array = []
+				for ps in ChessData.STYLES:
+					chp.append(ps["id"])
+					chpn.append(ps["name"])
+				_add_cycle_row("strength", "Computer strength", ["auto", "beginner", "easy", "medium", "hard", "expert"], ["From the level above", "Beginner", "Easy", "Medium", "Hard", "Expert"], str(saved.get("strength", "auto")))
+				_add_cycle_row("side", "You play", ["white", "black", "random"], ["White", "Black", "Random"], str(saved.get("side", "white")))
+				_add_cycle_row("clock", "Clock", chc, chcn, str(saved.get("clock", "none")))
+				_add_cycle_row("theme", "Board", cht, chtn, str(saved.get("theme", "walnut")))
+				_add_cycle_row("pieces", "Pieces", chp, chpn, str(saved.get("pieces", "staunton")))
+				_add_cycle_row("undo", "Undo", ["off", "on"], ["Off", "On"], str(saved.get("undo", "off")))
+				_add_cycle_row("hints", "Hints", ["off", "on"], ["Off", "On"], str(saved.get("hints", "off")))
+				_add_cycle_row("practice", "Practice mode", ["off", "on"], ["Off", "On (hints, undo, no clock)"], str(saved.get("practice", "off")))
 			elif _id == "navalBattle":
 				_add_cycle_row("board", "Board size", ["10", "8"], ["10 x 10", "8 x 8 (quick)"], str(saved.get("board", "10")))
 				_add_cycle_row("fleet", "Fleet", ["classic", "quick", "armada"], ["Classic (5 ships)", "Quick (3 ships)", "Armada (7 ships)"], str(saved.get("fleet", "classic")))
