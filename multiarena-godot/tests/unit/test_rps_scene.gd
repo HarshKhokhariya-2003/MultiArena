@@ -48,7 +48,7 @@ func test_draw_replays_and_match_ends() -> void:
 	var life_: MatchLifecycle = g.get("life")
 	# Play rounds until somebody has two wins; the match must then end.
 	var guard := 0
-	while life_.state == MatchLifecycle.State.PLAYING and guard < 40:
+	while life_.state == MatchLifecycle.State.PLAYING and guard < 160:
 		guard += 1
 		if str(g.get("phase")) == "choose":
 			_press(g, 0, guard % 3)

@@ -56,9 +56,14 @@ func _ready() -> void:
 	home.pressed.connect(func() -> void: home_pressed.emit())
 	v.add_child(home)
 
-func show_result(winner: int, scores: Array, names: Array, stats_line: String) -> void:
+func show_result(winner: int, scores: Array, names: Array, stats_line: String, title_override: String = "", score_override: String = "") -> void:
 	_title.text = ("%s %s!" % [str(names[winner]).to_upper(), "WIN" if str(names[winner]) == "You" else "WINS"]) if winner >= 0 else "DRAW"
 	_title.add_theme_color_override("font_color", Tok.RED if winner == 0 else (Tok.BLUE if winner == 1 else Tok.IVORY))
 	_score.text = "%d : %d" % [scores[0], scores[1]]
+	if title_override != "":
+		_title.text = title_override
+		_title.add_theme_color_override("font_color", Tok.GREEN if winner == 0 else Tok.GOLD)
+	if score_override != "":
+		_score.text = score_override
 	_stats.text = stats_line
 	visible = true

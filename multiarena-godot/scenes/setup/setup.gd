@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle", "ticTacToe", "connectFour", "fiveInARow", "checkers", "chess", "rockPaperScissors", "quickTap"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle", "ticTacToe", "connectFour", "fiveInARow", "checkers", "chess", "rockPaperScissors", "quickTap", "memoryMatch"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -102,7 +102,7 @@ func _ready() -> void:
 					tnames.append(t["name"])
 				_add_cycle_row("theme", "Table", tids, tnames, str(saved.get("theme", "classic")))
 		else:
-			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle" and _id != "barrierBattle" and _id != "ticTacToe" and _id != "connectFour" and _id != "fiveInARow" and _id != "checkers" and _id != "chess" and _id != "rockPaperScissors" and _id != "quickTap":
+			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle" and _id != "barrierBattle" and _id != "ticTacToe" and _id != "connectFour" and _id != "fiveInARow" and _id != "checkers" and _id != "chess" and _id != "rockPaperScissors" and _id != "quickTap" and _id != "memoryMatch":
 				_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
 					_rounds = v
 					_refresh())
@@ -266,6 +266,28 @@ func _ready() -> void:
 				_add_cycle_row("falseStart", "False start", ["lose", "penalty", "redo"], ["Lose the round", "+400 ms penalty", "Replay the round"], str(saved.get("falseStart", "lose")))
 				_add_cycle_row("signal", "GO signal", ["visual", "audio"], ["Screen turns green", "Sound only"], str(saved.get("signal", "visual")))
 				_add_cycle_row("stage", "Stage", QtConfig.stage_ids(), QtConfig.stage_names(), str(saved.get("stage", "arcade")))
+				_add_cycle_row("motion", "Animation", ["full", "quick"], ["Full", "Quick"], str(saved.get("motion", "full")))
+			elif _id == "memoryMatch":
+				var mmn: Array = []
+				for k in MmConfig.MODES:
+					mmn.append(MmConfig.MODE_NAMES[k])
+				_add_cycle_row("play", "Game", MmConfig.MODES, mmn, str(saved.get("play", "versus")))
+				var bn: Array = []
+				for k in MmConfig.BOARD_IDS:
+					bn.append(MmConfig.BOARDS[k]["label"])
+				_add_cycle_row("board", "Board", MmConfig.BOARD_IDS, bn, str(saved.get("board", "medium")))
+				_add_cycle_row("strength", "Computer strength", ["auto", "beginner", "easy", "medium", "hard", "expert"], ["From the level above", "Beginner", "Easy", "Medium", "Hard", "Expert"], str(saved.get("strength", "auto")))
+				_add_cycle_row("turnRule", "After a match (Versus)", ["again", "alternate"], ["Play again", "Turn passes"], str(saved.get("turnRule", "again")))
+				_add_cycle_row("timeLimit", "Time Attack clock", ["30", "45", "60", "90", "120", "180", "300"], ["30 seconds", "45 seconds", "1 minute", "1.5 minutes", "2 minutes", "3 minutes", "5 minutes"], str(saved.get("timeLimit", "90")))
+				_add_cycle_row("moveRule", "Limited Moves", ["relaxed", "normal", "tight"], ["Relaxed", "Normal", "Tight"], str(saved.get("moveRule", "normal")))
+				var cl: Array = []
+				var cn: Array = []
+				for k in MmConfig.LADDER.size():
+					cl.append(str(k + 1))
+					cn.append("Level %d: %s" % [k + 1, MmConfig.LADDER[k][4]])
+				_add_cycle_row("challenge", "Ladder level", cl, cn, str(saved.get("challenge", "1")))
+				_add_cycle_row("collection", "Cards", MmFaces.ids(), MmFaces.names(), str(saved.get("collection", "animals")))
+				_add_cycle_row("env", "Table", MmEnv.ids(), MmEnv.names(), str(saved.get("env", "wood")))
 				_add_cycle_row("motion", "Animation", ["full", "quick"], ["Full", "Quick"], str(saved.get("motion", "full")))
 			elif _id == "navalBattle":
 				_add_cycle_row("board", "Board size", ["10", "8"], ["10 x 10", "8 x 8 (quick)"], str(saved.get("board", "10")))

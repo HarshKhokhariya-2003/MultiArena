@@ -26,6 +26,9 @@ var _count_label: Label
 var _pause_btn: IconButton
 var _started_ms := 0
 var _recorded := false
+## Optional headline/score replacements for single-player outcomes (set before finishing the match).
+var result_title := ""
+var result_score := ""
 
 # ---- hooks for subclasses -------------------------------------------------
 func _game_setup() -> void: pass                        # build the scene, set touch zones, configure life
@@ -179,7 +182,7 @@ func _on_round_won(winner: int) -> void:
 func _on_match_won(winner: int) -> void:
 	Audio.play("common/win" if winner == 0 or mode == "local" else "common/lose", "UI")
 	_record_if_needed(winner)
-	_results.show_result(winner, life.round_wins if life.rounds_to_win > 1 else life.scores, player_names, _game_stats_line())
+	_results.show_result(winner, life.round_wins if life.rounds_to_win > 1 else life.scores, player_names, _game_stats_line(), result_title, result_score)
 
 func _record_if_needed(winner: int) -> void:
 	if _recorded:

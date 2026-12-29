@@ -357,7 +357,8 @@
   ],
   "playable": true,
   "timing": "turn-based",
-  "godot_ready": false,
+  "godot_ready": true,
+  "scene": "res://games/memory_match/mm_scene.tscn",
   "how": [
    "Tap a card to flip it, then tap a second card.",
    "Two cards with the same picture are a match: you score a pair and play again.",
