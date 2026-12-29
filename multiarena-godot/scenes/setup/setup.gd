@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle", "ticTacToe", "connectFour", "fiveInARow", "checkers", "chess", "rockPaperScissors", "quickTap", "memoryMatch", "hungryHippos", "tripleMatch", "numberClash"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle", "ticTacToe", "connectFour", "fiveInARow", "checkers", "chess", "rockPaperScissors", "quickTap", "memoryMatch", "hungryHippos", "tripleMatch", "numberClash", "lineThemUp"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -102,7 +102,7 @@ func _ready() -> void:
 					tnames.append(t["name"])
 				_add_cycle_row("theme", "Table", tids, tnames, str(saved.get("theme", "classic")))
 		else:
-			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle" and _id != "barrierBattle" and _id != "ticTacToe" and _id != "connectFour" and _id != "fiveInARow" and _id != "checkers" and _id != "chess" and _id != "rockPaperScissors" and _id != "quickTap" and _id != "memoryMatch" and _id != "hungryHippos" and _id != "tripleMatch" and _id != "numberClash":
+			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle" and _id != "barrierBattle" and _id != "ticTacToe" and _id != "connectFour" and _id != "fiveInARow" and _id != "checkers" and _id != "chess" and _id != "rockPaperScissors" and _id != "quickTap" and _id != "memoryMatch" and _id != "hungryHippos" and _id != "tripleMatch" and _id != "numberClash" and _id != "lineThemUp":
 				_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
 					_rounds = v
 					_refresh())
@@ -308,6 +308,14 @@ func _ready() -> void:
 				_add_cycle_row("count", "Rounds", ["5", "8", "12"], ["5 rounds", "8 rounds", "12 rounds"], str(saved.get("count", "8")))
 				_add_cycle_row("maxnum", "Biggest number", ["9", "15", "25"], ["Up to 9", "Up to 15", "Up to 25"], str(saved.get("maxnum", "15")))
 				_add_cycle_row("look", "Look", NcConfig.theme_ids(), NcConfig.theme_names(), str(saved.get("look", "ocean")))
+			elif _id == "lineThemUp":
+				_add_cycle_row("strength", "Computer strength", ["auto", "beginner", "easy", "medium", "hard", "expert"], ["From the level above", "Beginner", "Easy", "Medium", "Hard", "Expert"], str(saved.get("strength", "auto")))
+				_add_cycle_row("goal", "First to", ["3", "5", "8"], ["3 lines", "5 lines", "8 lines"], str(saved.get("goal", "5")))
+				_add_cycle_row("board", "Board", ["5", "6", "7"], ["5 x 5", "6 x 6", "7 x 7"], str(saved.get("board", "6")))
+				_add_cycle_row("len", "Line length", ["3", "4"], ["3 in a row", "4 in a row"], str(saved.get("len", "3")))
+				_add_cycle_row("colors", "Colours", ["3", "4"], ["3 colours", "4 colours"], str(saved.get("colors", "3")))
+				_add_cycle_row("diag", "Diagonal lines", ["on", "off"], ["Count", "Do not count"], str(saved.get("diag", "on")))
+				_add_cycle_row("look", "Look", LtuConfig.look_ids(), LtuConfig.look_names(), str(saved.get("look", "wood")))
 			elif _id == "navalBattle":
 				_add_cycle_row("board", "Board size", ["10", "8"], ["10 x 10", "8 x 8 (quick)"], str(saved.get("board", "10")))
 				_add_cycle_row("fleet", "Fleet", ["classic", "quick", "armada"], ["Classic (5 ships)", "Quick (3 ships)", "Armada (7 ships)"], str(saved.get("fleet", "classic")))

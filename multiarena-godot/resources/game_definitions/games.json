@@ -527,7 +527,8 @@
   ],
   "playable": false,
   "timing": "turn-based",
-  "godot_ready": false,
+  "godot_ready": true,
+    "scene": "res://games/line_them_up/ltu_scene.tscn",
   "how": [
    "Pick a piece colour and place it on the board.",
    "Complete a line of matching colours to score.",
