@@ -2,7 +2,7 @@ extends GameBase
 ## Checkers scene (American 8x8 or International 10x10). Tap a piece, then a highlighted square (or drag it); for a multi-jump tap each
 ## landing square in turn. Captures are mandatory: pieces that must capture glow. Hints, undo, practice mode, resign.
 
-const SEG := 0.3
+const SEG := 0.18
 
 var game: CkGame
 var variant := "american"
@@ -633,7 +633,7 @@ func _paint_pieces(c: Control) -> void:
 		var u := clampf(tdone / SEG, 0.0, float(segs))
 		var i := mini(int(u), segs - 1)
 		var f := u - float(i)
-		f = f * f * (3.0 - 2.0 * f)
+		f = 1.0 - pow(1.0 - f, 2.5)
 		var p0: Vector2 = pts[i]
 		var p1: Vector2 = pts[i + 1]
 		var arc := 0.0

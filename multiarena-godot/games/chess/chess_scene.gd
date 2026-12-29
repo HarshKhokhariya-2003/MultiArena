@@ -2,7 +2,7 @@ extends GameBase
 ## Chess scene. Tap a piece to see its legal moves, then tap a highlighted square (or drag the piece). Promotion chooser, check glow,
 ## captured pieces, optional clock with increment, hints, undo, draw claim, resign, practice mode, six boards and six piece sets.
 
-const DUR := 0.5
+const DUR := 0.26
 const GLYPH := {1: "", 2: "N", 3: "B", 4: "R", 5: "Q", 6: "K"}
 
 var game: ChessGame
@@ -675,7 +675,7 @@ func _paint_pieces(c: Control) -> void:
 		elif m["flag"] == ChessPos.F_CQ:
 			skip.append(int(m["to"]) - 2)
 		u = clampf(float(_anim["t"]) / DUR, 0.0, 1.0)
-		u = 1.0 - pow(1.0 - u, 3.0) if float((_anim["from_pos"] as Vector2).x) >= 0.0 else u * u * (3.0 - 2.0 * u)
+		u = 1.0 - pow(1.0 - u, 3.0)
 		if m["cap"] != 0:
 			gone = int(m["to"]) + ((8 if int(_anim["side"]) == 1 else -8) if m["flag"] == ChessPos.F_EP else 0)
 	var drag_from := sel if (_dragging and sel >= 0) else -1
