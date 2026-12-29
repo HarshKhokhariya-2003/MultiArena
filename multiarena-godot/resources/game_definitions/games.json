@@ -443,7 +443,8 @@
   ],
   "playable": false,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
+    "scene": "res://games/hungry_hippos/hh_scene.tscn",
   "how": [
    "Tap your side to snap your hippo's jaws.",
    "Marbles roll around the shared arena.",

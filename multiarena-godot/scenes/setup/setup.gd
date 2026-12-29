@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle", "ticTacToe", "connectFour", "fiveInARow", "checkers", "chess", "rockPaperScissors", "quickTap", "memoryMatch"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle", "ticTacToe", "connectFour", "fiveInARow", "checkers", "chess", "rockPaperScissors", "quickTap", "memoryMatch", "hungryHippos"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -102,7 +102,7 @@ func _ready() -> void:
 					tnames.append(t["name"])
 				_add_cycle_row("theme", "Table", tids, tnames, str(saved.get("theme", "classic")))
 		else:
-			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle" and _id != "barrierBattle" and _id != "ticTacToe" and _id != "connectFour" and _id != "fiveInARow" and _id != "checkers" and _id != "chess" and _id != "rockPaperScissors" and _id != "quickTap" and _id != "memoryMatch":
+			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle" and _id != "barrierBattle" and _id != "ticTacToe" and _id != "connectFour" and _id != "fiveInARow" and _id != "checkers" and _id != "chess" and _id != "rockPaperScissors" and _id != "quickTap" and _id != "memoryMatch" and _id != "hungryHippos":
 				_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
 					_rounds = v
 					_refresh())
@@ -288,6 +288,13 @@ func _ready() -> void:
 				_add_cycle_row("challenge", "Ladder level", cl, cn, str(saved.get("challenge", "1")))
 				_add_cycle_row("collection", "Cards", MmFaces.ids(), MmFaces.names(), str(saved.get("collection", "animals")))
 				_add_cycle_row("env", "Table", MmEnv.ids(), MmEnv.names(), str(saved.get("env", "wood")))
+				_add_cycle_row("motion", "Animation", ["full", "quick"], ["Full", "Quick"], str(saved.get("motion", "full")))
+			elif _id == "hungryHippos":
+				_add_cycle_row("strength", "Computer strength", ["auto", "beginner", "easy", "medium", "hard", "expert"], ["From the level above", "Beginner", "Easy", "Medium", "Hard", "Expert"], str(saved.get("strength", "auto")))
+				_add_cycle_row("seconds", "Time", ["30", "60", "90", "120"], ["30 seconds", "1 minute", "1.5 minutes", "2 minutes"], str(saved.get("seconds", "60")))
+				_add_cycle_row("marbles", "Marbles", ["few", "normal", "many"], ["A few", "Normal", "Lots"], str(saved.get("marbles", "normal")))
+				_add_cycle_row("speedup", "Marbles speed up", ["on", "off"], ["Yes", "No"], str(saved.get("speedup", "on")))
+				_add_cycle_row("arena", "Bowl", HhConfig.arena_ids(), HhConfig.arena_names(), str(saved.get("arena", "wood")))
 				_add_cycle_row("motion", "Animation", ["full", "quick"], ["Full", "Quick"], str(saved.get("motion", "full")))
 			elif _id == "navalBattle":
 				_add_cycle_row("board", "Board size", ["10", "8"], ["10 x 10", "8 x 8 (quick)"], str(saved.get("board", "10")))
