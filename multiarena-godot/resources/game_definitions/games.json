@@ -444,25 +444,26 @@
   "win": "Collect the most points before time runs out."
  },
  {
-  "id": "barrierBattle",
-  "title": "Barrier Battle",
-  "category": "strategy",
-  "short": "Race to the far side and wall your rival in.",
-  "accent": "#FFC93C",
-  "bg": [
-   "#1FA08A",
-   "#18907B"
-  ],
-  "playable": false,
-  "timing": "turn-based",
-  "godot_ready": false,
-  "how": [
-   "On your turn, move your pawn one step or place a barrier.",
-   "Barriers block movement between cells.",
-   "Reach the opposite edge first."
-  ],
-  "win": "First pawn to reach the far side."
- },
+    "id": "barrierBattle",
+    "title": "Barrier Battle",
+    "category": "strategy",
+    "short": "Race to the far side and wall your rival in.",
+    "accent": "#FFC93C",
+    "bg": [
+      "#1FA08A",
+      "#18907B"
+    ],
+    "playable": false,
+    "timing": "turn-based",
+    "godot_ready": true,
+    "how": [
+      "On your turn, step your pawn one square, or place a barrier. Tap a lit square to step.",
+      "For a barrier press Barrier, slide your finger to a groove and lift to drop it. Barriers block movement but can never wall a pawn in completely.",
+      "Stepping next to the rival lets you jump over them. Reach the far side first."
+    ],
+    "win": "First pawn to reach the far side.",
+    "scene": "res://games/barrier_battle/barrier_game.tscn"
+  },
  {
   "id": "tripleMatch",
   "title": "Triple Match",

@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -101,7 +101,7 @@ func _ready() -> void:
 					tnames.append(t["name"])
 				_add_cycle_row("theme", "Table", tids, tnames, str(saved.get("theme", "classic")))
 		else:
-			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle":
+			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle" and _id != "barrierBattle":
 				_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
 					_rounds = v
 					_refresh())
@@ -132,6 +132,12 @@ func _ready() -> void:
 				_add_cycle_row("boxes", "Board size", ["3", "4", "5"], ["3 x 3 boxes (quick)", "4 x 4 boxes", "5 x 5 boxes (long)"], str(saved.get("boxes", "4")))
 				_add_cycle_row("games", "Games (best of)", ["1", "3", "5"], ["1 game", "3 games", "5 games"], str(saved.get("games", "1")))
 				_add_cycle_row("theme", "Paper", DotsData.ids(), DotsData.names(), str(saved.get("theme", "paper")))
+				_add_cycle_row("first", "Who starts", ["you", "computer", "random"], ["You", "Computer", "Random"], str(saved.get("first", "you")))
+			elif _id == "barrierBattle":
+				_add_cycle_row("size", "Board size", ["9", "7"], ["9 x 9", "7 x 7 (quick)"], str(saved.get("size", "9")))
+				_add_cycle_row("walls", "Barriers each", ["10", "8", "6"], ["10 barriers", "8 barriers", "6 barriers"], str(saved.get("walls", "10")))
+				_add_cycle_row("games", "Games (best of)", ["1", "3", "5"], ["1 game", "3 games", "5 games"], str(saved.get("games", "1")))
+				_add_cycle_row("theme", "Board", BarrierData.ids(), BarrierData.names(), str(saved.get("theme", "mint")))
 				_add_cycle_row("first", "Who starts", ["you", "computer", "random"], ["You", "Computer", "Random"], str(saved.get("first", "you")))
 			elif _id == "navalBattle":
 				_add_cycle_row("board", "Board size", ["10", "8"], ["10 x 10", "8 x 8 (quick)"], str(saved.get("board", "10")))
