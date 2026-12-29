@@ -146,3 +146,11 @@ New game: it was never built in the React Native app, so there was no source to 
 Verified: engine, solver (against brute force on small positions) and computer (hard beats easy 9+ of 10 and medium 6+ of 10 in simulated 3x3 games) and scene tests pass; full run 249 tests, smoke `fails=0 games=27 ready=12`; Android emulator: setup, drawing lines by tap, computer reply, a claimed box.
 
 Not verified: slide-then-lift preview on a real touch screen, 5x5 board on device, best-of-3/5 flow on device, two-player mode on device, results screen, audio by ear, FPS, a physical phone. The hard computer's play outside the endgame is a heuristic, not a full strategy engine, so a strong human can beat it.
+
+## Stage G — Naval Battle (Godot)
+
+New game: never built in the React Native app, so designed directly in Godot. `multiarena-godot/games/naval_battle/`: `naval_board.gd` (10x10 or 8x8 waters, classic/quick/armada fleets, legal placement, random fleets, firing with hit/sunk reporting), `naval_ai.gd` (easy: random; medium: checkerboard hunting then follows a hit along its line; hard: counts every legal position of the surviving ships and fires at the likeliest square), `naval_data.gd` (four water themes), `naval_game.gd/.tscn` (drag a ship to move it, tap to turn it, Shuffle, Ready; tap a square to aim, press Fire; shell flight, splash and explosion effects; sunk ships revealed; best of 1/3/5 battles; optional "shoot again after a hit"; two players on one device with hand-over screens that hide the boards). Sounds generated with `tools/make_naval_sounds.py`.
+
+Verified: board and computer tests (hard needs fewer shots than medium, medium fewer than easy, on average over 12 seeded fleets), scene tests (placement by touch, firing, computer reply, battle end, hand-over flow); full run 260 tests, 0 failed; smoke `fails=0 games=27 ready=13`; Android emulator: setup, placement screen, aiming, firing, the computer's reply and the turn coming back.
+
+Not verified: dragging ships on a real touch screen, sunk-ship and win screens on device, 8x8 board, armada fleet, other themes, two-player hand-over on device, results screen, audio by ear, FPS, a physical phone. Known gaps: the placement screen has no on-screen hint line (the how-to is on the setup screen); no mid-match save.

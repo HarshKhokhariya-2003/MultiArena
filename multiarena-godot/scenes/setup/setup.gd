@@ -13,7 +13,7 @@ var _points := 7
 var _rounds := 1
 var _pt_btns: Dictionary = {}
 var _rd_btns: Dictionary = {}
-const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes"]
+const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
 
@@ -101,7 +101,7 @@ func _ready() -> void:
 					tnames.append(t["name"])
 				_add_cycle_row("theme", "Table", tids, tnames, str(saved.get("theme", "classic")))
 		else:
-			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes":
+			if _id != "penaltyShootout" and _id != "basketball" and _id != "miniGolf" and _id != "pool" and _id != "dotsAndBoxes" and _id != "navalBattle":
 				_add_option_row("Rounds", [1, 3, 5, 7], _rd_btns, func(v: int) -> void:
 					_rounds = v
 					_refresh())
@@ -133,6 +133,12 @@ func _ready() -> void:
 				_add_cycle_row("games", "Games (best of)", ["1", "3", "5"], ["1 game", "3 games", "5 games"], str(saved.get("games", "1")))
 				_add_cycle_row("theme", "Paper", DotsData.ids(), DotsData.names(), str(saved.get("theme", "paper")))
 				_add_cycle_row("first", "Who starts", ["you", "computer", "random"], ["You", "Computer", "Random"], str(saved.get("first", "you")))
+			elif _id == "navalBattle":
+				_add_cycle_row("board", "Board size", ["10", "8"], ["10 x 10", "8 x 8 (quick)"], str(saved.get("board", "10")))
+				_add_cycle_row("fleet", "Fleet", ["classic", "quick", "armada"], ["Classic (5 ships)", "Quick (3 ships)", "Armada (7 ships)"], str(saved.get("fleet", "classic")))
+				_add_cycle_row("afterhit", "After a hit", ["pass", "again"], ["Turn passes", "Shoot again"], str(saved.get("afterhit", "pass")))
+				_add_cycle_row("games", "Battles (best of)", ["1", "3", "5"], ["1 battle", "3 battles", "5 battles"], str(saved.get("games", "1")))
+				_add_cycle_row("theme", "Waters", NavalData.ids(), NavalData.names(), str(saved.get("theme", "ocean")))
 			elif _id == "basketball":
 				_add_cycle_row("bbMode", "Mode", BbData.MODES, BbData.MODE_NAMES, str(saved.get("bbMode", "classic")))
 				_add_cycle_row("shots", "Shots each", ["5", "10", "15", "20"], ["5 shots", "10 shots", "15 shots", "20 shots"], str(saved.get("shots", "10")))

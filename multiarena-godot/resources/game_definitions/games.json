@@ -382,25 +382,26 @@
     "scene": "res://games/dots_boxes/dots_game.tscn"
   },
  {
-  "id": "navalBattle",
-  "title": "Naval Battle",
-  "category": "strategy",
-  "short": "Hide your fleet and sink your rival\\",
-  "accent": "#FFC93C",
-  "bg": [
-   "#0E3A6B",
-   "#0A2D55"
-  ],
-  "playable": false,
-  "timing": "turn-based",
-  "godot_ready": false,
-  "how": [
-   "Place your ships on your grid.",
-   "Take turns firing at coordinates on the enemy grid.",
-   "Hits are shown, ship positions stay hidden."
-  ],
-  "win": "Sink every enemy ship first."
- },
+    "id": "navalBattle",
+    "title": "Naval Battle",
+    "category": "strategy",
+    "short": "Hide your fleet and sink your rival's.",
+    "accent": "#FFC93C",
+    "bg": [
+      "#0E3A6B",
+      "#0A2D55"
+    ],
+    "playable": false,
+    "timing": "turn-based",
+    "godot_ready": true,
+    "how": [
+      "Arrange your fleet: drag a ship to move it, tap it to turn it, or press Shuffle. Then press Ready.",
+      "Tap a square on the enemy waters to aim and press Fire. A hit is shown in flames, a miss as a splash.",
+      "On one device a pass-the-device screen hides the boards between turns."
+    ],
+    "win": "Sink every enemy ship first.",
+    "scene": "res://games/naval_battle/naval_game.tscn"
+  },
  {
   "id": "fiveInARow",
   "title": "Five in a Row",
