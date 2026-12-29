@@ -485,7 +485,8 @@
   ],
   "playable": false,
   "timing": "real-time",
-  "godot_ready": false,
+  "godot_ready": true,
+    "scene": "res://games/triple_match/tm_scene.tscn",
   "how": [
    "Tap three matching objects on the shared board.",
    "Valid groups clear and score.",
