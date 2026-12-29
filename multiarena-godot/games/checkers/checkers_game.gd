@@ -2,7 +2,7 @@ extends GameBase
 ## Checkers scene (American 8x8 or International 10x10). Tap a piece, then a highlighted square (or drag it); for a multi-jump tap each
 ## landing square in turn. Captures are mandatory: pieces that must capture glow. Hints, undo, practice mode, resign.
 
-const SEG := 0.24
+const SEG := 0.3
 
 var game: CkGame
 var variant := "american"
@@ -456,11 +456,6 @@ func _game_step(dt: float) -> void:
 	if _resign_armed > 0.0:
 		_resign_armed -= dt
 	match phase:
-		"anim":
-			_anim["t"] += dt
-			var total: float = SEG * float((_anim["pts"] as Array).size() - 1)
-			if float(_anim["t"]) >= total:
-				_finish_anim()
 		"ai":
 			_ai_wait -= dt
 			if _ai_wait <= 0.0 and _thread == null:
@@ -472,7 +467,7 @@ func _game_step(dt: float) -> void:
 				_thread.start(func() -> Dictionary:
 					var r := RandomNumberGenerator.new()
 					r.seed = seed_
-					return CkAI.choose(snap, lv, r, seen))
+					return CkAI.choose(snap, lv, r, seen), Thread.PRIORITY_LOW)
 			elif _thread != null and not _thread.is_alive():
 				var res: Dictionary = _thread.wait_to_finish()
 				_thread = null
@@ -492,7 +487,12 @@ func _game_round_won(_w: int) -> void:
 func _game_stats_line() -> String:
 	return "Moves %d – %d  ·  Captured %d – %d  ·  Kings %d – %d  ·  Multi-jumps %d – %d" % [stats[0]["moves"], stats[1]["moves"], stats[0]["captures"], stats[1]["captures"], stats[0]["kings"], stats[1]["kings"], stats[0]["multi"], stats[1]["multi"]]
 
-func _game_process(_d: float, _a: float) -> void:
+func _game_process(d: float, _a: float) -> void:
+	if phase == "anim" and life.state == MatchLifecycle.State.PLAYING and not _anim.is_empty():
+		_anim["t"] += minf(d, 0.05)
+		var total: float = SEG * float((_anim["pts"] as Array).size() - 1)
+		if float(_anim["t"]) >= total:
+			_finish_anim()
 	_gv.queue_redraw()
 
 # ================================================================ drawing

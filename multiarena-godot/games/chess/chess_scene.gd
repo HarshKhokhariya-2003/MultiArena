@@ -2,7 +2,7 @@ extends GameBase
 ## Chess scene. Tap a piece to see its legal moves, then tap a highlighted square (or drag the piece). Promotion chooser, check glow,
 ## captured pieces, optional clock with increment, hints, undo, draw claim, resign, practice mode, six boards and six piece sets.
 
-const DUR := 0.28
+const DUR := 0.5
 const GLYPH := {1: "", 2: "N", 3: "B", 4: "R", 5: "Q", 6: "K"}
 
 var game: ChessGame
@@ -27,6 +27,10 @@ var stats: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
 var _vp := Vector2(1080, 2409)
 var _gv: Control
+var _hv: Control         # HUD layer: cards, buttons, captured pieces, move list, promotion chooser (redrawn only when something changes)
+var _hud_t := 0.0
+var _idle_t := 0.0
+var _sv: Control         # static layer: background, frame, squares, coordinates (redrawn only on layout changes)
 var _time := 0.0
 var _ai_wait := 0.0
 var _thread: Thread
@@ -43,17 +47,28 @@ var _press_sq := -1
 var _press_pos := Vector2.ZERO
 var _dragging := false
 var _drag_pos := Vector2.ZERO
+var _drop_pos := Vector2(-1.0, -1.0)
 
 func _game_setup() -> void:
 	game_id = "chess"
 	sound_pack = "chess"
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
+	_sv = Control.new()
+	_sv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sv.draw.connect(_paint_static)
+	add_child(_sv)
 	_gv = Control.new()
 	_gv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_gv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gv.draw.connect(_paint)
 	add_child(_gv)
+	_hv = Control.new()
+	_hv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hv.draw.connect(_paint_hud_layer)
+	add_child(_hv)
 	_layout()
 	get_viewport().size_changed.connect(_layout)
 	touch.max_per_player = 1
@@ -72,6 +87,8 @@ func _game_reset() -> void:
 
 func _layout() -> void:
 	_vp = get_viewport_rect().size
+	if _sv != null:
+		_sv.queue_redraw()
 
 func _c(hex: String) -> Color:
 	return Color(hex)
@@ -104,6 +121,8 @@ func _new_game() -> void:
 		player_names = ["You", "Computer"]
 	stats = [{"moves": 0, "captures": 0, "checks": 0, "hints": 0, "undos": 0}, {"moves": 0, "captures": 0, "checks": 0, "hints": 0, "undos": 0}]
 	game = ChessGame.new()
+	if _sv != null:
+		_sv.queue_redraw()
 	sel = -1
 	targets = []
 	hint_move = {}
@@ -130,6 +149,7 @@ func _human(p: int) -> bool:
 	return not (mode == "ai" and p == 1)
 
 func _begin_turn() -> void:
+	_dirty()
 	sel = -1
 	targets = []
 	hint_move = {}
@@ -209,6 +229,7 @@ func _movable() -> Dictionary:
 	return d
 
 func _on_began(_p: int, _i: int, pos: Vector2) -> void:
+	_dirty()
 	_press_pos = pos
 	_press_sq = -1
 	_dragging = false
@@ -229,6 +250,7 @@ func _on_moved(_p: int, _i: int, pos: Vector2, _rel: Vector2) -> void:
 		_drag_pos = pos
 
 func _on_ended(_p: int, _i: int, pos: Vector2, _s: Vector2, _h: int, cancelled: bool) -> void:
+	_dirty()
 	var was_drag := _dragging
 	_dragging = false
 	var from_sq := _press_sq
@@ -238,6 +260,7 @@ func _on_ended(_p: int, _i: int, pos: Vector2, _s: Vector2, _h: int, cancelled: 
 	if was_drag and from_sq >= 0:
 		var sq := _sq_at(pos)
 		if targets.has(sq):
+			_drop_pos = pos - Vector2(0, _cs() * 0.3)
 			_choose_target(sq)
 		return
 	_tap(pos)
@@ -325,6 +348,7 @@ func _choose_target(to: int) -> void:
 
 # ---- moves ----------------------------------------------------------------------------------
 func _commit(from: int, to: int, promo: int) -> void:
+	_dirty()
 	var side := game.pos.turn
 	var p := _player_of(side)
 	var before := game.pos
@@ -340,7 +364,8 @@ func _commit(from: int, to: int, promo: int) -> void:
 	hint_move = {}
 	if clock_ms > 0:
 		clocks[side] += float(clock_inc) / 1000.0
-	_anim = {"before": before, "move": m, "t": 0.0, "side": side}
+	_anim = {"before": before, "move": m, "t": 0.0, "side": side, "from_pos": _drop_pos}
+	_drop_pos = Vector2(-1.0, -1.0)
 	phase = "anim"
 	touch.set_zones([])
 	var sound := "move"
@@ -430,7 +455,7 @@ func _hint_pressed() -> void:
 	t.start(func() -> Dictionary:
 		var r := RandomNumberGenerator.new()
 		r.seed = seed_
-		return ChessAI.choose(snap, "hard", r, 0.7))
+		return ChessAI.choose(snap, "hard", r, 0.7), Thread.PRIORITY_LOW)
 	while t.is_alive():
 		await get_tree().process_frame
 		if not is_inside_tree():
@@ -469,10 +494,6 @@ func _game_step(dt: float) -> void:
 			_begin_turn()
 			return
 	match phase:
-		"anim":
-			_anim["t"] += dt
-			if float(_anim["t"]) >= DUR:
-				_finish_anim()
 		"ai":
 			_ai_wait -= dt
 			if _ai_wait <= 0.0 and _thread == null:
@@ -486,7 +507,7 @@ func _game_step(dt: float) -> void:
 				_thread.start(func() -> Dictionary:
 					var r := RandomNumberGenerator.new()
 					r.seed = seed_
-					return ChessAI.choose(snap, lv, r, scale))
+					return ChessAI.choose(snap, lv, r, scale), Thread.PRIORITY_LOW)
 			elif _thread != null and not _thread.is_alive():
 				var res: Dictionary = _thread.wait_to_finish()
 				_thread = null
@@ -506,22 +527,52 @@ func _game_round_won(_w: int) -> void:
 func _game_stats_line() -> String:
 	return "Moves %d – %d  ·  Captures %d – %d  ·  Checks %d – %d" % [stats[0]["moves"], stats[1]["moves"], stats[0]["captures"], stats[1]["captures"], stats[0]["checks"], stats[1]["checks"]]
 
-func _game_process(_d: float, _a: float) -> void:
-	_gv.queue_redraw()
+func _game_process(d: float, _a: float) -> void:
+	if phase == "anim" and life.state == MatchLifecycle.State.PLAYING and not _anim.is_empty():
+		_anim["t"] += minf(d, 0.05)
+		if float(_anim["t"]) >= DUR:
+			_finish_anim()
+	# the board layer redraws every frame only while something moves; otherwise a few times a second
+	_idle_t += d
+	var busy := phase == "anim" or _dragging or _toast_t > 0.0 or _flash_t > 0.0 or not hint_move.is_empty()
+	if busy or _idle_t > 0.12:
+		_idle_t = 0.0
+		_gv.queue_redraw()
+	_hud_t += d
+	if phase != "anim" and _hud_t > 0.2:
+		_hud_t = 0.0
+		_hv.queue_redraw()
 
 # ================================================================ drawing
-func _paint() -> void:
-	var c := _gv
+func _paint_static() -> void:
+	var c := _sv
 	var bg: Array = thm["bg"]
 	c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(_vp.x, 0), _vp, Vector2(0, _vp.y)]), PackedColorArray([_c(bg[0]), _c(bg[0]), _c(bg[1]), _c(bg[1])]))
+	var b := _box()
+	var cs := _cs()
+	var neon := str(thm["id"]) == "neon"
+	ArtLib.rr(c, Rect2(b.position + Vector2(0, 10), b.size).grow(24.0), Color(0, 0, 0, 0.35), 30.0)
+	ArtLib.rr(c, b.grow(24.0), _c(str(thm["frame"])), 30.0)
+	ArtLib.rr(c, b.grow(12.0), _c(str(thm["frame2"])), 24.0)
+	for r in 8:
+		for cc in 8:
+			var sq := r * 8 + cc
+			var rect := _sq_rect(sq)
+			var dark := (r + cc) % 2 == 1
+			c.draw_rect(rect, _c(str(thm["dark"])) if dark else _c(str(thm["light"])))
+			if neon:
+				c.draw_rect(rect.grow(-2.0), Color(_c(str(thm["ink"])), 0.12), false, 2.0)
+	var lab := Color(_c(str(thm["ink"])), 0.8)
+	for i in 8:
+		var file_i := 7 - i if flipped else i
+		var rank_i := i if flipped else 7 - i
+		c.draw_string(Tok.FONT, b.position + Vector2(i * cs + cs * 0.5 - 8.0, 8.0 * cs + 18.0), char(97 + file_i), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, lab)
+		c.draw_string(Tok.FONT, b.position + Vector2(-20.0, i * cs + cs * 0.5 + 8.0), str(rank_i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, lab)
+
+func _paint() -> void:
+	var c := _gv
 	_paint_board(c)
 	_paint_pieces(c)
-	_paint_captured(c)
-	_paint_buttons(c)
-	_paint_hud(c)
-	_paint_info(c)
-	if phase == "promo":
-		_paint_promo(c)
 	if _toast_t > 0.0:
 		var a := clampf(_toast_t * 3.0, 0.0, 1.0)
 		var ts := 64
@@ -529,6 +580,19 @@ func _paint() -> void:
 			ts -= 4
 		c.draw_string_outline(Tok.FONT, Vector2(40.0, 470.0), _toast, HORIZONTAL_ALIGNMENT_CENTER, _vp.x - 80.0, ts, 18, Color(0, 0, 0, a))
 		c.draw_string(Tok.FONT, Vector2(40.0, 470.0), _toast, HORIZONTAL_ALIGNMENT_CENTER, _vp.x - 80.0, ts, Color(_toast_col, a))
+
+func _paint_hud_layer() -> void:
+	var c := _hv
+	_paint_captured(c)
+	_paint_buttons(c)
+	_paint_hud(c)
+	_paint_info(c)
+	if phase == "promo":
+		_paint_promo(c)
+
+func _dirty() -> void:
+	_hud_t = 99.0
+	_idle_t = 99.0
 
 func _status() -> String:
 	if undo_req >= 0:
@@ -566,27 +630,7 @@ func _sq_rect(sq: int) -> Rect2:
 	return Rect2(_center(sq) - Vector2(cs, cs) * 0.5, Vector2(cs, cs))
 
 func _paint_board(c: Control) -> void:
-	var b := _box()
 	var cs := _cs()
-	var neon := str(thm["id"]) == "neon"
-	ArtLib.rr(c, Rect2(b.position + Vector2(0, 10), b.size).grow(24.0), Color(0, 0, 0, 0.35), 30.0)
-	ArtLib.rr(c, b.grow(24.0), _c(str(thm["frame"])), 30.0)
-	ArtLib.rr(c, b.grow(12.0), _c(str(thm["frame2"])), 24.0)
-	for r in 8:
-		for cc in 8:
-			var sq := r * 8 + cc
-			var rect := _sq_rect(sq)
-			var dark := (r + cc) % 2 == 1
-			c.draw_rect(rect, _c(str(thm["dark"])) if dark else _c(str(thm["light"])))
-			if neon:
-				c.draw_rect(rect.grow(-2.0), Color(_c(str(thm["ink"])), 0.12), false, 2.0)
-	# coordinates on the edge squares
-	var lab := Color(_c(str(thm["ink"])), 0.8)
-	for i in 8:
-		var file_i := 7 - i if flipped else i
-		var rank_i := i if flipped else 7 - i
-		c.draw_string(Tok.FONT, _box().position + Vector2(i * cs + cs * 0.5 - 8.0, 8.0 * cs + 18.0 + 0.0), char(97 + file_i), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, lab)
-		c.draw_string(Tok.FONT, _box().position + Vector2(-20.0, i * cs + cs * 0.5 + 8.0), str(rank_i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, lab)
 	var acc := _c(str(thm["accent"]))
 	if game.move_count() > 0 and phase != "anim":
 		var lm := game.last_move()
@@ -631,7 +675,7 @@ func _paint_pieces(c: Control) -> void:
 		elif m["flag"] == ChessPos.F_CQ:
 			skip.append(int(m["to"]) - 2)
 		u = clampf(float(_anim["t"]) / DUR, 0.0, 1.0)
-		u = u * u * (3.0 - 2.0 * u)
+		u = 1.0 - pow(1.0 - u, 3.0) if float((_anim["from_pos"] as Vector2).x) >= 0.0 else u * u * (3.0 - 2.0 * u)
 		if m["cap"] != 0:
 			gone = int(m["to"]) + ((8 if int(_anim["side"]) == 1 else -8) if m["flag"] == ChessPos.F_EP else 0)
 	var drag_from := sel if (_dragging and sel >= 0) else -1
@@ -649,6 +693,9 @@ func _paint_pieces(c: Control) -> void:
 	if not _anim.is_empty():
 		var v2 := pos.board[m["from"]]
 		var p0 := _center(m["from"])
+		var fp: Vector2 = _anim["from_pos"]
+		if fp.x >= 0.0:
+			p0 = fp
 		var p1 := _center(m["to"])
 		var type := absi(v2)
 		var hop := sin(u * PI) * cs * (0.22 if type == 2 else 0.06)
@@ -691,44 +738,24 @@ func _paint_promo(c: Control) -> void:
 func _piece_tone(white: bool, key: String) -> Color:
 	return _c(str(pst[("l" if white else "d") + key]))
 
-func _poly(c: Control, pts: Array, ctr: Vector2, s: float, col: Color) -> void:
-	var v := PackedVector2Array()
-	for p in pts:
-		v.append(ctr + (p as Vector2) * s)
-	if Geometry2D.triangulate_polygon(v).is_empty():
-		return
-	c.draw_colored_polygon(v, col)
+static var _pdata := {}
 
-func _outline(c: Control, pts: Array, ctr: Vector2, s: float, col: Color, w: float) -> void:
-	var v := PackedVector2Array()
-	for p in pts:
-		v.append(ctr + (p as Vector2) * s)
-	v.append(v[0])
-	c.draw_polyline(v, col, w, true)
-
-func _rect_pts(x0: float, y0: float, x1: float, y1: float) -> Array:
+static func _rect_pts(x0: float, y0: float, x1: float, y1: float) -> Array:
 	return [Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)]
 
-func _ellipse(cx: float, cy: float, rx: float, ry: float) -> Array:
+static func _ellipse(cx: float, cy: float, rx: float, ry: float) -> Array:
 	var out: Array = []
 	for i in 20:
 		var a := TAU * float(i) / 20.0
 		out.append(Vector2(cx + cos(a) * rx, cy + sin(a) * ry))
 	return out
 
-## One piece: unit coordinates, y down, base near +0.42. `size` is the width of one board square's worth of piece.
-func _piece(c: Control, ctr: Vector2, size: float, type: int, white: bool, a: float) -> void:
-	var base := _piece_tone(white, "b")
-	var hi := _piece_tone(white, "h")
-	var lo := _piece_tone(white, "l")
-	var edge := _piece_tone(white, "e")
-	var fin := str(pst["finish"])
-	var s := size
-	var o := ctr + Vector2(0, -0.02 * s)
-	if fin == "crystal":
-		base = Color(base, 0.8)
-	var shapes: Array = []     # each: polygon points
-	var balls: Array = []      # each: [Vector2 centre, radius]
+## Shapes of one piece in unit coordinates (y down, base near +0.42), built into meshes once and reused every frame.
+static func _piece_data(type: int) -> Dictionary:
+	if _pdata.has(type):
+		return _pdata[type]
+	var shapes: Array = []
+	var balls: Array = []
 	match type:
 		1:
 			shapes = [[Vector2(-0.2, 0.28), Vector2(-0.12, -0.04), Vector2(0.12, -0.04), Vector2(0.2, 0.28)], _ellipse(0.0, -0.2, 0.14, 0.14), _rect_pts(-0.16, -0.1, 0.16, -0.03)]
@@ -744,34 +771,79 @@ func _piece(c: Control, ctr: Vector2, size: float, type: int, white: bool, a: fl
 			balls = [[Vector2(-0.28, -0.38), 0.045], [Vector2(-0.07, -0.44), 0.045], [Vector2(0.07, -0.44), 0.045], [Vector2(0.28, -0.38), 0.045]]
 		6:
 			shapes = [[Vector2(-0.22, 0.28), Vector2(-0.12, -0.06), Vector2(0.12, -0.06), Vector2(0.22, 0.28)], [Vector2(-0.2, -0.05), Vector2(-0.22, -0.24), Vector2(-0.08, -0.32), Vector2(0.08, -0.32), Vector2(0.22, -0.24), Vector2(0.2, -0.05)], _rect_pts(-0.03, -0.54, 0.03, -0.3), _rect_pts(-0.1, -0.48, 0.1, -0.42)]
-	var foot := [_rect_pts(-0.32, 0.3, 0.32, 0.4), _rect_pts(-0.25, 0.26, 0.25, 0.31)]
-	_poly(c, _ellipse(0.03, 0.43, 0.36, 0.06), o, s, Color(0, 0, 0, 0.25 * a))
+	var foot: Array = [_rect_pts(-0.32, 0.3, 0.32, 0.4), _rect_pts(-0.25, 0.26, 0.25, 0.31)]
 	var all: Array = foot + shapes
+	var verts := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var lines: Array[PackedVector2Array] = []
+	var lights: Array[Vector2] = []
 	for sh in all:
-		_poly(c, sh, o + Vector2(0.02, 0.025) * s, s, Color(lo, a))
-	for sh in all:
-		_poly(c, sh, o, s, Color(base, a))
-	for b in balls:
-		c.draw_circle(o + (b[0] as Vector2) * s, float(b[1]) * s, Color(base, a))
-	# light from the upper left
+		var pts := PackedVector2Array()
+		for q in sh:
+			pts.append(q as Vector2)
+		var tri := Geometry2D.triangulate_polygon(pts)
+		if tri.is_empty():
+			continue
+		var base := verts.size()
+		verts.append_array(pts)
+		for t in tri:
+			idx.append(base + t)
+		var closed := pts.duplicate()
+		closed.append(pts[0])
+		lines.append(closed)
 	for sh in shapes:
-		var pts: Array = sh
-		var mini_x := 9.0
-		var maxi_x := -9.0
-		for p in pts:
-			mini_x = minf(mini_x, (p as Vector2).x)
-			maxi_x = maxf(maxi_x, (p as Vector2).x)
-		if maxi_x - mini_x > 0.12:
-			var hx := mini_x + (maxi_x - mini_x) * 0.28
-			var hy := 0.0
-			for p in pts:
-				hy += (p as Vector2).y
-			hy /= float(pts.size())
-			c.draw_circle(o + Vector2(hx, hy - 0.02) * s, 0.045 * s, Color(hi, 0.7 * a))
+		var minx := 9.0
+		var maxx := -9.0
+		var sy := 0.0
+		for q in sh:
+			minx = minf(minx, (q as Vector2).x)
+			maxx = maxf(maxx, (q as Vector2).x)
+			sy += (q as Vector2).y
+		if maxx - minx > 0.12:
+			lights.append(Vector2(minx + (maxx - minx) * 0.28, sy / float(sh.size()) - 0.02))
+	var mesh := ArrayMesh.new()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_INDEX] = idx
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var sp := PackedVector2Array()
+	for q in _ellipse(0.03, 0.43, 0.36, 0.06):
+		sp.append(q as Vector2)
+	var sarr := []
+	sarr.resize(Mesh.ARRAY_MAX)
+	sarr[Mesh.ARRAY_VERTEX] = sp
+	sarr[Mesh.ARRAY_INDEX] = Geometry2D.triangulate_polygon(sp)
+	var smesh := ArrayMesh.new()
+	smesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sarr)
+	var d := {"mesh": mesh, "shadow": smesh, "lines": lines, "balls": balls, "lights": lights}
+	_pdata[type] = d
+	return d
+
+## One piece. `size` is the piece's width in pixels (about one board square).
+func _piece(c: Control, ctr: Vector2, size: float, type: int, white: bool, a: float) -> void:
+	var d := _piece_data(type)
+	var base := _piece_tone(white, "b")
+	var hi := _piece_tone(white, "h")
+	var lo := _piece_tone(white, "l")
+	var edge := _piece_tone(white, "e")
+	var fin := str(pst["finish"])
+	var s := size
+	var o := ctr + Vector2(0, -0.02 * s)
+	if fin == "crystal":
+		base = Color(base, 0.8)
+	var sc := Vector2(s, s)
+	c.draw_mesh(d["shadow"], null, Transform2D(0.0, sc, 0.0, o), Color(0, 0, 0, 0.25 * a))
+	c.draw_mesh(d["mesh"], null, Transform2D(0.0, sc, 0.0, o + Vector2(0.02, 0.025) * s), Color(lo, a))
+	c.draw_mesh(d["mesh"], null, Transform2D(0.0, sc, 0.0, o), Color(base, a))
+	for b in d["balls"]:
+		c.draw_circle(o + (b[0] as Vector2) * s, float(b[1]) * s, Color(base, a))
+	for l in d["lights"]:
+		c.draw_circle(o + (l as Vector2) * s, 0.045 * s, Color(hi, 0.7 * a))
 	match fin:
 		"wood":
 			for k in 3:
-				c.draw_arc(o + Vector2(0, 0.1) * s, (0.08 + 0.05 * k) * s, 0.2, 2.9, 12, Color(lo, 0.35 * a), maxf(1.2, 0.012 * s))
+				c.draw_arc(o + Vector2(0, 0.1) * s, (0.08 + 0.05 * k) * s, 0.2, 2.9, 10, Color(lo, 0.35 * a), maxf(1.2, 0.012 * s))
 		"metal":
 			c.draw_line(o + Vector2(-0.3, 0.35) * s, o + Vector2(0.3, 0.35) * s, Color(hi, 0.8 * a), maxf(1.5, 0.014 * s))
 		"marble":
@@ -780,8 +852,11 @@ func _piece(c: Control, ctr: Vector2, size: float, type: int, white: bool, a: fl
 		"carved":
 			c.draw_line(o + Vector2(-0.15, 0.1) * s, o + Vector2(0.15, 0.1) * s, Color(lo, 0.55 * a), maxf(1.5, 0.014 * s))
 			c.draw_line(o + Vector2(-0.12, 0.17) * s, o + Vector2(0.12, 0.17) * s, Color(lo, 0.45 * a), maxf(1.5, 0.012 * s))
-	for sh in all:
-		_outline(c, sh, o, s, Color(edge, 0.85 * a), maxf(1.6, 0.014 * s))
+	c.draw_set_transform(o, 0.0, sc)
+	var lw := maxf(1.6, 0.014 * s) / s
+	for pl in d["lines"]:
+		c.draw_polyline(pl, Color(edge, 0.85 * a), lw)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if type == 2:
 		c.draw_circle(o + Vector2(-0.17, -0.22) * s, 0.025 * s, Color(edge, a))
 	if type == 3:
