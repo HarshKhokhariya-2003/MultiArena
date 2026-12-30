@@ -41,7 +41,10 @@ var _flash_cell := -1
 var _flash_t := 0.0
 var _hint_busy := false
 
+var _quality := "high"
+
 func _game_setup() -> void:
+	_quality = str(Save.setting("quality"))
 	game_id = _pack_id
 	sound_pack = _pack_id
 	life.points_to_win = 9999
@@ -446,6 +449,7 @@ func _paint_board(c: Control) -> void:
 	if not bool(thm["flat"]):
 		ArtLib.rr(c, Rect2(b.position + Vector2(0, 8), b.size).grow(14.0), Color(0, 0, 0, 0.28), 30.0)
 		ArtLib.rr(c, b.grow(14.0), _c(str(thm["edge"])), 30.0)
+		_duel_edge(c, b.grow(14.0))
 		ArtLib.rr(c, b.grow(6.0), _c(str(thm["surface"])), 24.0)
 	for i in range(1, bw):
 		var o := cs * i
@@ -457,6 +461,13 @@ func _paint_board(c: Control) -> void:
 		c.draw_line(b.position + Vector2(16, o), b.position + Vector2(b.size.x - 16, o), grid, wdt)
 	if _flash_t > 0.0 and _flash_cell >= 0:
 		ArtLib.rr(c, Rect2(b.position + Vector2(_flash_cell % bw, _flash_cell / bw) * cs, Vector2(cs, cs)).grow(-8.0), Color(1, 0.3, 0.3, 0.4 * _flash_t / 0.4), 16.0)
+
+## Thin red (player one, bottom) and blue (player two, top) accent along the board border.
+func _duel_edge(c: Control, r: Rect2) -> void:
+	if _quality == "low":
+		return
+	c.draw_line(Vector2(r.position.x + 30.0, r.end.y - 3.0), Vector2(r.end.x - 30.0, r.end.y - 3.0), Color(Tok.RED, 0.9), 6.0)
+	c.draw_line(Vector2(r.position.x + 30.0, r.position.y + 3.0), Vector2(r.end.x - 30.0, r.position.y + 3.0), Color(Tok.BLUE, 0.9), 6.0)
 
 func _paint_marks(c: Control) -> void:
 	var cs := _cs()
@@ -609,6 +620,10 @@ func _paint_hud(c: Control) -> void:
 	var w := _vp.x - 300.0
 	var label := _title_label()
 	ArtLib.rr(c, Rect2(Vector2(150.0, top_y + card_h + 12.0), Vector2(w, 56.0)), Color(0, 0, 0, 0.55), 28.0)
+	if _quality != "low":
+		var sy := top_y + card_h + 12.0 + 28.0
+		ArtLib.spark(c, Vector2(150.0 + 34.0, sy), 14.0, Color(Tok.GOLD, 0.8))
+		ArtLib.spark(c, Vector2(150.0 + w - 34.0, sy), 14.0, Color(Tok.GOLD, 0.8))
 	c.draw_string(Tok.FONT, Vector2(150.0, top_y + card_h + 12.0 + 40.0), label, HORIZONTAL_ALIGNMENT_CENTER, w, 28, Tok.IVORY)
 
 func _title_label() -> String:
@@ -622,12 +637,21 @@ func _title_label() -> String:
 func _card(c: Control, p: int, r: Rect2) -> void:
 	var mark := _mark_of_player(p)
 	var active := _cur_player() == p and phase in ["play", "ai", "gap"] and board.outcome == 0
-	ArtLib.rr(c, r, Color(0, 0, 0, 0.62), 28.0, Tok.GOLD if active else Color(1, 1, 1, 0.25), 5.0)
+	var pcol := Tok.RED if p == 0 else Tok.BLUE
+	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 28.0)
+	ArtLib.rr(c, r, pcol.lightened(0.08) if active else pcol.darkened(0.25), 28.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
+	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 22)), Color(1, 1, 1, 0.2 if active else 0.12), 14.0)
 	_mark(c, r.position + Vector2(48.0, 52.0), 20.0, mark, 1.0, 1.0)
-	c.draw_string(Tok.FONT, r.position + Vector2(86.0, 60.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 30, Tok.IVORY)
+	var nmw := r.size.x - 86.0 - (150.0 if games > 1 else 20.0)
+	var nm := player_names[p].to_upper()
+	var nfs := 30
+	while nfs > 18 and Tok.FONT.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > nmw:
+		nfs -= 2
+	c.draw_string(Tok.FONT, r.position + Vector2(86.0, 60.0), nm, HORIZONTAL_ALIGNMENT_LEFT, nmw, nfs, Tok.IVORY)
 	var sub := "YOUR TURN" if active else ""
 	if active and timer_limit > 0 and phase == "play":
 		sub = "%d s" % maxi(0, ceili(_turn_left))
 	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 112.0), sub, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 26, Tok.GOLD)
 	if games > 1:
+		ArtLib.rr(c, Rect2(r.end - Vector2(136.0, 128.0), Vector2(122.0, 84.0)), Tok.INK_DEEP, 24.0, Tok.GOLD if active else Color(1, 1, 1, 0.0), 4.0)
 		c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 120.0, 108.0), str(game_wins[p]), HORIZONTAL_ALIGNMENT_RIGHT, 96.0, 72, Tok.IVORY)

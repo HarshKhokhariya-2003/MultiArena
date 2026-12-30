@@ -1,0 +1,403 @@
+{
+ "frame_size": [
+  160,
+  160
+ ],
+ "pivot": [
+  80,
+  104
+ ],
+ "camera": "orthographic, 52 deg pitch (38 deg tilt from vertical), ~33 px per world unit at frame scale",
+ "directions": [
+  "front",
+  "frontright",
+  "right",
+  "backright",
+  "back"
+ ],
+ "mirror_rule": "Render headings front, frontright, right, backright, back (screen-relative, facing: front=down-screen, back=up-screen). For left-side headings flip the sprite horizontally about the pivot x (x=80 of the 160 frame): draw with scale.x = -1 and region offset mirrored: off_x_mirrored = 160 - (off_x + w).",
+ "strip_layout": "Each PNG is a horizontal strip of N cropped frames of size crop.w x crop.h. crop.x/crop.y is the top-left of the crop inside the 160x160 frame; the pivot stays (80,104) in frame coordinates, so draw the strip frame at (-80 + crop.x, -104 + crop.y) relative to the ground contact point.",
+ "variants": {
+  "p1": "coral belt #F16A55",
+  "p2": "blue belt #548EFF"
+ },
+ "files": "{p1|p2}_{anim}_{dir}.png",
+ "animations": {
+  "idle": {
+   "frames": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "walk": {
+   "frames": 6,
+   "fps": 12,
+   "loop": true
+  },
+  "run": {
+   "frames": 3,
+   "fps": 12,
+   "loop": true
+  },
+  "push": {
+   "frames": 3,
+   "fps": 10,
+   "loop": true
+  },
+  "guard": {
+   "frames": 2,
+   "fps": 6,
+   "loop": true
+  },
+  "knockback": {
+   "frames": 3,
+   "fps": 12,
+   "loop": false
+  },
+  "stumble": {
+   "frames": 2,
+   "fps": 8,
+   "loop": true
+  },
+  "fall": {
+   "frames": 3,
+   "fps": 8,
+   "loop": false
+  },
+  "victory": {
+   "frames": 3,
+   "fps": 7,
+   "loop": true
+  },
+  "defeat": {
+   "frames": 2,
+   "fps": 4,
+   "loop": false
+  }
+ },
+ "crops": {
+  "idle": {
+   "front": {
+    "x": 24,
+    "y": 34,
+    "w": 112,
+    "h": 79
+   },
+   "frontright": {
+    "x": 41,
+    "y": 27,
+    "w": 97,
+    "h": 104
+   },
+   "right": {
+    "x": 46,
+    "y": 20,
+    "w": 80,
+    "h": 116
+   },
+   "backright": {
+    "x": 41,
+    "y": 9,
+    "w": 97,
+    "h": 123
+   },
+   "back": {
+    "x": 24,
+    "y": 5,
+    "w": 112,
+    "h": 110
+   }
+  },
+  "walk": {
+   "front": {
+    "x": 29,
+    "y": 34,
+    "w": 102,
+    "h": 88
+   },
+   "frontright": {
+    "x": 32,
+    "y": 24,
+    "w": 104,
+    "h": 109
+   },
+   "right": {
+    "x": 46,
+    "y": 17,
+    "w": 83,
+    "h": 116
+   },
+   "backright": {
+    "x": 32,
+    "y": 5,
+    "w": 104,
+    "h": 129
+   },
+   "back": {
+    "x": 29,
+    "y": 1,
+    "w": 102,
+    "h": 120
+   }
+  },
+  "run": {
+   "front": {
+    "x": 33,
+    "y": 38,
+    "w": 94,
+    "h": 83
+   },
+   "frontright": {
+    "x": 28,
+    "y": 30,
+    "w": 111,
+    "h": 102
+   },
+   "right": {
+    "x": 32,
+    "y": 19,
+    "w": 111,
+    "h": 114
+   },
+   "backright": {
+    "x": 25,
+    "y": 5,
+    "w": 114,
+    "h": 132
+   },
+   "back": {
+    "x": 33,
+    "y": 0,
+    "w": 94,
+    "h": 131
+   }
+  },
+  "push": {
+   "front": {
+    "x": 37,
+    "y": 37,
+    "w": 86,
+    "h": 74
+   },
+   "frontright": {
+    "x": 39,
+    "y": 31,
+    "w": 103,
+    "h": 94
+   },
+   "right": {
+    "x": 28,
+    "y": 24,
+    "w": 118,
+    "h": 110
+   },
+   "backright": {
+    "x": 23,
+    "y": 11,
+    "w": 121,
+    "h": 124
+   },
+   "back": {
+    "x": 37,
+    "y": 0,
+    "w": 86,
+    "h": 135
+   }
+  },
+  "guard": {
+   "front": {
+    "x": 32,
+    "y": 39,
+    "w": 96,
+    "h": 76
+   },
+   "frontright": {
+    "x": 37,
+    "y": 33,
+    "w": 89,
+    "h": 98
+   },
+   "right": {
+    "x": 46,
+    "y": 21,
+    "w": 80,
+    "h": 118
+   },
+   "backright": {
+    "x": 37,
+    "y": 15,
+    "w": 89,
+    "h": 120
+   },
+   "back": {
+    "x": 32,
+    "y": 10,
+    "w": 96,
+    "h": 106
+   }
+  },
+  "knockback": {
+   "front": {
+    "x": 20,
+    "y": 3,
+    "w": 123,
+    "h": 128
+   },
+   "frontright": {
+    "x": 23,
+    "y": 12,
+    "w": 111,
+    "h": 127
+   },
+   "right": {
+    "x": 28,
+    "y": 7,
+    "w": 95,
+    "h": 127
+   },
+   "backright": {
+    "x": 26,
+    "y": 17,
+    "w": 107,
+    "h": 104
+   },
+   "back": {
+    "x": 17,
+    "y": 25,
+    "w": 123,
+    "h": 100
+   }
+  },
+  "stumble": {
+   "front": {
+    "x": 27,
+    "y": 37,
+    "w": 106,
+    "h": 93
+   },
+   "frontright": {
+    "x": 32,
+    "y": 28,
+    "w": 118,
+    "h": 110
+   },
+   "right": {
+    "x": 39,
+    "y": 18,
+    "w": 104,
+    "h": 113
+   },
+   "backright": {
+    "x": 30,
+    "y": 3,
+    "w": 119,
+    "h": 125
+   },
+   "back": {
+    "x": 27,
+    "y": 0,
+    "w": 106,
+    "h": 123
+   }
+  },
+  "fall": {
+   "front": {
+    "x": 21,
+    "y": 2,
+    "w": 115,
+    "h": 128
+   },
+   "frontright": {
+    "x": 17,
+    "y": 12,
+    "w": 121,
+    "h": 125
+   },
+   "right": {
+    "x": 7,
+    "y": 9,
+    "w": 122,
+    "h": 118
+   },
+   "backright": {
+    "x": 27,
+    "y": 22,
+    "w": 111,
+    "h": 110
+   },
+   "back": {
+    "x": 24,
+    "y": 26,
+    "w": 115,
+    "h": 109
+   }
+  },
+  "victory": {
+   "front": {
+    "x": 13,
+    "y": 25,
+    "w": 134,
+    "h": 98
+   },
+   "frontright": {
+    "x": 37,
+    "y": 2,
+    "w": 100,
+    "h": 135
+   },
+   "right": {
+    "x": 47,
+    "y": 0,
+    "w": 74,
+    "h": 138
+   },
+   "backright": {
+    "x": 37,
+    "y": 0,
+    "w": 100,
+    "h": 131
+   },
+   "back": {
+    "x": 13,
+    "y": 10,
+    "w": 134,
+    "h": 102
+   }
+  },
+  "defeat": {
+   "front": {
+    "x": 30,
+    "y": 44,
+    "w": 100,
+    "h": 67
+   },
+   "frontright": {
+    "x": 38,
+    "y": 37,
+    "w": 95,
+    "h": 90
+   },
+   "right": {
+    "x": 47,
+    "y": 26,
+    "w": 105,
+    "h": 108
+   },
+   "backright": {
+    "x": 35,
+    "y": 11,
+    "w": 104,
+    "h": 125
+   },
+   "back": {
+    "x": 30,
+    "y": 0,
+    "w": 100,
+    "h": 123
+   }
+  }
+ },
+ "baked_shadow": false,
+ "memory_bytes_uncompressed_rgba": 14423952,
+ "memory_mb": 13.76,
+ "memory_mb_uncropped_equivalent": 30.27
+}

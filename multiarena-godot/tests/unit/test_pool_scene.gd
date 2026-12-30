@@ -114,3 +114,30 @@ func test_winning_the_only_rack_finishes_the_match() -> void:
 	ok(life.state == MatchLifecycle.State.MATCH_COMPLETE or life.state == MatchLifecycle.State.PLAYING, "lifecycle moved on")
 	g.queue_free()
 	await wait_ms(30)
+
+func test_rolling_balls_use_sphere_nodes_with_orientation() -> void:
+	var g: Control = await _boot(_args())
+	await wait_ms(120)
+	var nodes: Array = g.get("_ball_nodes")
+	var draws: Array = g.get("_ball_draws")
+	ok(draws.size() >= 15, "balls are collected for drawing (%d)" % draws.size())
+	var visible_n := 0
+	for n in nodes:
+		if (n as Control).visible:
+			visible_n += 1
+	eq(visible_n, draws.size(), "one visible sphere node per ball")
+	var m := (nodes[0] as ColorRect).material as ShaderMaterial
+	ok(m != null and m.shader != null, "sphere shader assigned")
+	# the visual orientation is the physics orientation: change it and the shader parameter follows
+	var balls: Array = g.get("balls")
+	var b: PoolSim.Ball = balls[1]
+	b.rot = Basis(Vector3.RIGHT, 1.0) * b.rot
+	await wait_ms(80)
+	var seen := false
+	for i in nodes.size():
+		var mm := (nodes[i] as ColorRect).material as ShaderMaterial
+		if (mm.get_shader_parameter("rot") as Basis).is_equal_approx(b.rot):
+			seen = true
+	ok(seen, "orientation basis reaches the shader")
+	g.queue_free()
+	await wait_ms(30)

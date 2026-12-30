@@ -125,6 +125,7 @@ func _paint_board(c: Control) -> void:
 		c.draw_rect(Rect2(b.position + Vector2(preview_col * cs, -cs * 0.2), Vector2(cs, b.size.y + cs * 0.2)), Color(1, 1, 1, 0.1))
 	ArtLib.rr(c, Rect2(b.position + Vector2(0, 10), b.size).grow(16.0), Color(0, 0, 0, 0.3), 28.0)
 	ArtLib.rr(c, b.grow(14.0), edge, 28.0)
+	_duel_edge(c, b.grow(14.0))
 	ArtLib.rr(c, b.grow(6.0), surf, 22.0)
 	for i in bw * bh:
 		var ctr := _center(i)

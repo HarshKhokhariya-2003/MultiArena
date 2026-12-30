@@ -696,19 +696,24 @@ func _draw_hud(v: CanvasItem) -> void:
 
 func _tag(v: CanvasItem, c: Vector2, text: String, col: Color, _rot: bool) -> void:
 	var w := 460.0
-	ArtLib.rr(v, Rect2(c - Vector2(w / 2.0, 24.0), Vector2(w, 48.0)), Color(Tok.INK_DEEP, 0.85), 22.0)
+	ArtLib.rr(v, Rect2(c - Vector2(w / 2.0, 24.0), Vector2(w, 48.0)), Color(Tok.INK_DEEP, 0.85), 22.0, Color(Tok.GOLD, 0.45), 3.0)
 	v.draw_string(Tok.FONT, c + Vector2(-w / 2.0, 14.0), text, HORIZONTAL_ALIGNMENT_CENTER, w, 34, col)
 
 func _draw_card(v: CanvasItem, p: int, r: Rect2, right_side: bool) -> void:
 	var col := _pcol(p)
-	ArtLib.rr(v, r, Color(Tok.INK_DEEP, 0.92), 30.0, col, 5.0)
 	var nm := player_names[p]
 	var active := p == eng.shooter and not eng.finished
+	ArtLib.rr(v, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30.0)
+	ArtLib.rr(v, r, col.lightened(0.1) if active else col, 30.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
+	ArtLib.rr(v, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, r.size.y * 0.26)), Color(1, 1, 1, 0.16), 18.0)
+	ArtLib.rr(v, Rect2(r.position + Vector2(r.size.x - 170.0, 12.0), Vector2(158.0, 104.0)), Tok.INK_DEEP, 28.0)
+	ArtLib.rr(v, Rect2(r.position + Vector2(14.0, r.size.y - 46.0), Vector2(r.size.x - 200.0, 34.0)), Color(Tok.INK_DEEP, 0.55), 17.0)
+	v.draw_string_outline(Tok.FONT, r.position + Vector2(24.0, 50.0), nm.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.5, 36, 12, Tok.INK_DEEP)
 	v.draw_string(Tok.FONT, r.position + Vector2(24.0, 50.0), nm.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.5, 36, Tok.IVORY)
 	var role := _role_text(p)
-	v.draw_string(Tok.FONT, r.position + Vector2(24.0, 94.0), role, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 28, Tok.GOLD if active else Tok.MUTED)
+	v.draw_string(Tok.FONT, r.position + Vector2(24.0, 94.0), role, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 28, Tok.GOLD if active else Color(Tok.IVORY, 0.85))
 	var big := str(eng.points[p])
-	v.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 150.0, 100.0), big, HORIZONTAL_ALIGNMENT_RIGHT, 126.0, 84, Tok.IVORY)
+	v.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 150.0, 100.0), big, HORIZONTAL_ALIGNMENT_RIGHT, 126.0, 84, Tok.GOLD if active else Tok.IVORY)
 	# kick dots
 	var total := maxi(eng.attempts, maxi(eng.taken[0], eng.taken[1]))
 	var hist: Array[String] = []

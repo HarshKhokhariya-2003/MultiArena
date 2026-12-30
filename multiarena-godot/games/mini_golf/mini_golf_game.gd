@@ -767,7 +767,7 @@ func _paint_hud(c: Control) -> void:
 	var size := 36
 	while Tok.FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, size).x > w - 30.0 and size > 22:
 		size -= 2
-	ArtLib.rr(c, Rect2(Vector2(150.0, top_y + card_h + 14.0), Vector2(w, 66.0)), Color(Tok.INK_DEEP, 0.82), 30.0)
+	ArtLib.rr(c, Rect2(Vector2(150.0, top_y + card_h + 14.0), Vector2(w, 66.0)), Color(Tok.INK_DEEP, 0.82), 30.0, Color(Tok.GOLD, 0.45), 3.0)
 	c.draw_string(Tok.FONT, Vector2(150.0, top_y + card_h + 14.0 + 45.0), label, HORIZONTAL_ALIGNMENT_CENTER, w, size, Tok.IVORY)
 	var sub := "%s  ·  %s" % [str(course["name"]).to_upper(), "MATCH PLAY" if fmt == "match" else "STROKE PLAY"]
 	c.draw_string(Tok.FONT, Vector2(150.0, top_y + card_h + 14.0 + 66.0 + 34.0), sub, HORIZONTAL_ALIGNMENT_CENTER, w, 28, Color(Tok.INK_DEEP, 0.85))
@@ -796,17 +796,21 @@ func _paint_hud(c: Control) -> void:
 
 func _card(c: Control, p: int, r: Rect2) -> void:
 	var col := Tok.RED if p == 0 else Tok.BLUE
-	ArtLib.rr(c, r, Color(Tok.INK_DEEP, 0.92), 30.0, col, 5.0)
-	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 50.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 34, Tok.IVORY)
 	var active := cur == p and phase != "over"
+	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30.0)
+	ArtLib.rr(c, r, col.lightened(0.1) if active else col, 30.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
+	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, r.size.y * 0.26)), Color(1, 1, 1, 0.16), 18.0)
+	ArtLib.rr(c, Rect2(r.position + Vector2(r.size.x - 170.0, 12.0), Vector2(158.0, 104.0)), Tok.INK_DEEP, 28.0)
+	c.draw_string_outline(Tok.FONT, r.position + Vector2(24.0, 50.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 34, 12, Tok.INK_DEEP)
+	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 50.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 34, Tok.IVORY)
 	var role := "NEXT" if not active else "PLAYING"
 	if active and hole != null:
 		role = "STROKES %d" % (strokes + pens * hole.penalty)
 	elif (scores[p] as Array).size() > 0 and fmt != "match":
 		var lastv: int = (scores[p] as Array)[(scores[p] as Array).size() - 1]
 		role = "LAST HOLE %d" % lastv
-	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 92.0), role, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 27, Tok.GOLD if active else Tok.MUTED)
-	c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 150.0, 100.0), str(_card_value(p)), HORIZONTAL_ALIGNMENT_RIGHT, 126.0, 84, Tok.IVORY)
+	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 92.0), role, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 27, Tok.GOLD if active else Color(Tok.IVORY, 0.85))
+	c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 150.0, 100.0), str(_card_value(p)), HORIZONTAL_ALIGNMENT_RIGHT, 126.0, 84, Tok.GOLD if active else Tok.IVORY)
 	var line := ""
 	if fmt == "match":
 		line = "HOLES WON"
@@ -816,4 +820,4 @@ func _card(c: Control, p: int, r: Rect2) -> void:
 			pars.append(GolfData.hole(course_id, holes[i]).par)
 		var vp := GolfRules.vs_par(scores[p], pars)
 		line = "TOTAL  %s" % ("E" if vp == 0 else ("%+d" % vp))
-	c.draw_string(Tok.FONT, r.position + Vector2(24.0, r.size.y - 18.0), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 26, Tok.MUTED)
+	c.draw_string(Tok.FONT, r.position + Vector2(24.0, r.size.y - 18.0), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 26, Color(Tok.IVORY, 0.85))

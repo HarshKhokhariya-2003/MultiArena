@@ -16,6 +16,7 @@ var _rd_btns: Dictionary = {}
 const OPTION_GAMES := ["pingPong", "spinnerBattle", "airHockey", "sumoBattle", "swordDuel", "snakeBattle", "racingCars", "penaltyShootout", "basketball", "miniGolf", "pool", "dotsAndBoxes", "navalBattle", "barrierBattle", "ticTacToe", "connectFour", "fiveInARow", "checkers", "chess", "rockPaperScissors", "quickTap", "memoryMatch", "hungryHippos", "tripleMatch", "numberClash", "lineThemUp", "tugOfWar"]
 var _cycle: Dictionary = {}      # key -> {"values": Array, "names": Array, "index": int, "button": Button}
 var _p2_row: Control
+var _col: VBoxContainer
 
 func _ready() -> void:
 	_id = str(Router.args.get("game", "pingPong"))
@@ -24,15 +25,20 @@ func _ready() -> void:
 	_diff = str(Save.data["last_match"]["difficulty"])
 	build_base()
 	# scrollable: games with many option rows are taller than the screen
+	var root_box := VBoxContainer.new()
+	root_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_box.add_theme_constant_override("separation", 18)
+	content.add_child(root_box)
 	var scroll := ScrollContainer.new()
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	content.add_child(scroll)
+	root_box.add_child(scroll)
 	TouchScroll.attach(scroll)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 14 if OPTION_GAMES.has(_id) else 26)
+	col.add_theme_constant_override("separation", 16)
 	scroll.add_child(col)
+	_col = col
 
 	var top := HBoxContainer.new()
 	col.add_child(top)
@@ -42,37 +48,45 @@ func _ready() -> void:
 
 	var banner := Banner.new()
 	banner.game = _g
-	banner.custom_minimum_size = Vector2(0, 300 if OPTION_GAMES.has(_id) else 600)   # games with option rows need the room for the START button
+	banner.custom_minimum_size = Vector2(0, 430 if OPTION_GAMES.has(_id) else 640)
 	col.add_child(banner)
 
 	var info := Label.new()
 	info.text = _g["short"]
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info.add_theme_font_size_override("font_size", 42)
+	info.theme_type_variation = "Body"
+	info.add_theme_font_size_override("font_size", 32)
+	info.add_theme_color_override("font_color", Tok.MUTED)
 	col.add_child(info)
 
+	var mode_track := PanelContainer.new()
+	mode_track.theme_type_variation = "Track"
+	col.add_child(mode_track)
 	var modes := HBoxContainer.new()
-	modes.add_theme_constant_override("separation", 20)
-	col.add_child(modes)
-	for m in [["ai", "ONE PLAYER", "ButtonRed"], ["local", "TWO PLAYERS", "ButtonBlue"]]:
+	modes.add_theme_constant_override("separation", 8)
+	mode_track.add_child(modes)
+	for m in [["ai", "ONE PLAYER", "Seg"], ["local", "TWO PLAYERS", "Seg"]]:
 		var b := Button.new()
 		b.text = m[1]
+		b.toggle_mode = true
 		b.theme_type_variation = m[2]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 130)
-		b.add_theme_font_size_override("font_size", 40)
+		b.custom_minimum_size = Vector2(0, 112)
 		var key: String = m[0]
 		b.pressed.connect(func() -> void: _set_mode(key))
 		modes.add_child(b)
 		_mode_btns[key] = b
 
+	var diff_track := PanelContainer.new()
+	diff_track.theme_type_variation = "Track"
+	col.add_child(diff_track)
 	_diff_row = HBoxContainer.new()
-	_diff_row.add_theme_constant_override("separation", 16)
-	col.add_child(_diff_row)
+	_diff_row.add_theme_constant_override("separation", 8)
+	diff_track.add_child(_diff_row)
 	for d in ["easy", "medium", "hard"]:
 		var b := Button.new()
-		b.theme_type_variation = "Chip"
+		b.theme_type_variation = "Seg"
 		b.toggle_mode = true
 		b.text = d.capitalize()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -408,77 +422,110 @@ func _ready() -> void:
 					snames.append(a["name"])
 				_add_cycle_row("arena", "Ring", sids, snames, str(saved.get("arena", "dojo")))
 
+	var how_btn := Button.new()
+	how_btn.theme_type_variation = "Row"
+	how_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	how_btn.custom_minimum_size = Vector2(0, 92)
+	how_btn.text = "Show  ›"
+	var hbl := Label.new()
+	hbl.text = "HOW TO PLAY"
+	hbl.add_theme_font_override("font", Tok.FONT_BOLD)
+	hbl.add_theme_font_size_override("font_size", 38)
+	hbl.add_theme_color_override("font_color", Tok.IVORY)
+	hbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hbl.offset_left = 28
+	hbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	how_btn.add_child(hbl)
+	col.add_child(how_btn)
 	var how := PanelContainer.new()
-	how.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	how.visible = false
 	col.add_child(how)
+	how_btn.pressed.connect(func() -> void:
+		how.visible = not how.visible
+		how_btn.text = "Hide  ›" if how.visible else "Show  ›")
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 12)
 	how.add_child(hv)
-	var hl := Label.new()
-	hl.text = "HOW TO PLAY"
-	hl.add_theme_color_override("font_color", Tok.GOLD)
-	hv.add_child(hl)
 	var n := 1
 	for line in _g.get("how", []):
 		var t := Label.new()
-		t.text = "%d  %s" % [n, line]
+		t.text = "%d   %s" % [n, line]
+		t.theme_type_variation = "Body"
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.add_theme_font_size_override("font_size", 32)
+		t.add_theme_font_size_override("font_size", 30)
 		hv.add_child(t)
 		n += 1
 	var wl := Label.new()
 	wl.text = str(_g.get("win", ""))
+	wl.theme_type_variation = "Caption"
 	wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	wl.add_theme_font_size_override("font_size", 30)
-	wl.add_theme_color_override("font_color", Tok.MUTED)
 	hv.add_child(wl)
 	var status := Games.status(_g)
-	_start = make_button("START", "ButtonGold", 180)
+	_start = make_button("START", "ButtonGold", 160)
 	if status != "ready":
 		_start.disabled = true
 		_start.text = "REBUILDING IN GODOT" if status == "rebuilding" else "COMING SOON"
 		_start.add_theme_font_size_override("font_size", 44)
 	_start.pressed.connect(_on_start)
-	col.add_child(_start)
+	root_box.add_child(_start)
 	_refresh()
 
 func _add_option_row(title: String, values: Array, store: Dictionary, on_pick: Callable) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	var outer := HBoxContainer.new()
+	outer.add_theme_constant_override("separation", 16)
 	var lab := Label.new()
 	lab.text = title
-	lab.custom_minimum_size = Vector2(230, 0)
+	lab.theme_type_variation = "Body"
+	lab.custom_minimum_size = Vector2(240, 0)
 	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lab.add_theme_font_size_override("font_size", 38)
+	lab.add_theme_font_size_override("font_size", 30)
 	lab.add_theme_color_override("font_color", Tok.MUTED)
-	row.add_child(lab)
+	outer.add_child(lab)
+	var tr := PanelContainer.new()
+	tr.theme_type_variation = "Track"
+	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer.add_child(tr)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	tr.add_child(row)
 	for v in values:
 		var b := Button.new()
-		b.theme_type_variation = "Chip"
+		b.theme_type_variation = "Seg"
 		b.toggle_mode = true
 		b.text = str(v)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 90)
-		b.add_theme_font_size_override("font_size", 40)
+		b.custom_minimum_size = Vector2(0, 84)
+		b.add_theme_font_size_override("font_size", 38)
 		var val: int = v
 		b.pressed.connect(func() -> void: on_pick.call(val))
 		row.add_child(b)
 		store[v] = b
-	_diff_row.get_parent().add_child(row)
+	_col.add_child(outer)
 
 func _add_cycle_row(key: String, title: String, values: Array, names: Array, current: String) -> Control:
 	var b := Button.new()
-	b.theme_type_variation = "Chip"
+	b.theme_type_variation = "Row"
+	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(0, 90)
-	b.add_theme_font_size_override("font_size", 38)
+	b.custom_minimum_size = Vector2(0, 92)
+	var tl := Label.new()
+	tl.text = title
+	tl.theme_type_variation = "Body"
+	tl.add_theme_font_size_override("font_size", 30)
+	tl.add_theme_color_override("font_color", Tok.MUTED)
+	tl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tl.offset_left = 28
+	tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(tl)
 	var idx := maxi(0, values.find(current))
 	_cycle[key] = {"values": values, "names": names, "index": idx, "button": b, "title": title}
 	b.pressed.connect(func() -> void:
 		var c: Dictionary = _cycle[key]
 		c["index"] = (int(c["index"]) + 1) % (c["values"] as Array).size()
 		_refresh())
-	_diff_row.get_parent().add_child(b)
+	_col.add_child(b)
 	return b
 
 func _set_mode(m: String) -> void:
@@ -492,13 +539,13 @@ func _set_diff(d: String) -> void:
 func _refresh() -> void:
 	for k in _mode_btns:
 		var b: Button = _mode_btns[k]
-		b.modulate = Color.WHITE if k == _mode else Color(1, 1, 1, 0.45)
-	_diff_row.visible = _mode == "ai"
+		b.button_pressed = k == _mode
+	_diff_row.get_parent().visible = _mode == "ai"
 	for k in _diff_btns:
 		(_diff_btns[k] as Button).button_pressed = k == _diff
 	for k in _cycle:
 		var c: Dictionary = _cycle[k]
-		(c["button"] as Button).text = "%s:  %s  ▸" % [c["title"], (c["names"] as Array)[int(c["index"])]]
+		(c["button"] as Button).text = "%s  ›" % (c["names"] as Array)[int(c["index"])]
 	if _p2_row != null:
 		_p2_row.visible = _mode == "local"
 	for k in _pt_btns:
@@ -530,15 +577,22 @@ func _on_start() -> void:
 
 class Banner extends Control:
 	var game: Dictionary
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size - Vector2(0, 14))
-		ArtLib.rr(self, Rect2(Vector2(0, 14), r.size), Tok.INK_DEEP, 48)
-		ArtLib.rr(self, r, Tok.hex(game["bg"][0]), 48, Tok.INK_DEEP, 6)
-		ArtLib.rr(self, Rect2(r.position + Vector2(16, 16), r.size - Vector2(32, 32)), Tok.hex(game["bg"][1]), 34)
-		ArtLib.rr(self, Rect2(r.position + Vector2(16, 16), Vector2(r.size.x - 32, r.size.y * 0.4)), Color(1, 1, 1, 0.1), 34)
-		ArtLib.game(self, game["id"], Rect2(r.position + Vector2(40, 130), r.size - Vector2(80, 150)))
-		var f := 78
-		while Tok.FONT.get_string_size(game["title"], HORIZONTAL_ALIGNMENT_LEFT, -1, f).x > r.size.x - 80 and f > 40:
-			f -= 4
-		draw_string_outline(Tok.FONT, Vector2(0, 88), game["title"], HORIZONTAL_ALIGNMENT_CENTER, size.x, f, 16, Tok.INK_DEEP)
-		draw_string(Tok.FONT, Vector2(0, 88), game["title"], HORIZONTAL_ALIGNMENT_CENTER, size.x, f, Tok.IVORY)
+	func _ready() -> void:
+		var c := ThumbCard.new().setup(game["id"], 40.0)
+		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(c)
+		var ov := _Over.new()
+		ov.game = game
+		ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(ov)
+	class _Over extends Control:
+		var game: Dictionary
+		func _draw() -> void:
+			draw_polygon(PackedVector2Array([Vector2(0, size.y * 0.5), Vector2(size.x, size.y * 0.5), Vector2(size.x, size.y), Vector2(0, size.y)]),
+					PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.04, 0.07, 0.12, 0.88), Color(0.04, 0.07, 0.12, 0.88)]))
+			var f := 104
+			while Tok.FONT.get_string_size(game["title"], HORIZONTAL_ALIGNMENT_LEFT, -1, f).x > size.x - 80 and f > 48:
+				f -= 4
+			draw_string(Tok.FONT, Vector2(40, size.y - 62), str(game["title"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 80, f, Tok.IVORY)
+			draw_string(Tok.BODY, Vector2(42, size.y - 22), str(game["category"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 80, 26, Tok.GOLD)

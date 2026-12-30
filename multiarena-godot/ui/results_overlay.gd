@@ -30,28 +30,28 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 24)
 	panel.add_child(v)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 84)
-	_title.add_theme_constant_override("outline_size", 14)
+	_title.add_theme_font_size_override("font_size", 110)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_title)
 	_score = Label.new()
-	_score.add_theme_font_size_override("font_size", 130)
+	_score.add_theme_font_size_override("font_size", 170)
+	_score.add_theme_color_override("font_color", Tok.GOLD)
 	_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_score)
 	_stats = Label.new()
-	_stats.add_theme_font_size_override("font_size", 34)
-	_stats.add_theme_color_override("font_color", Tok.MUTED)
+	_stats.theme_type_variation = "Caption"
+	_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_stats)
 	var again := Button.new()
 	again.text = "PLAY AGAIN"
 	again.theme_type_variation = "ButtonGold"
-	again.custom_minimum_size = Vector2(0, 140)
+	again.custom_minimum_size = Vector2(0, 150)
 	again.pressed.connect(func() -> void: again_pressed.emit())
 	v.add_child(again)
 	var home := Button.new()
 	home.text = "HOME"
-	home.theme_type_variation = "ButtonPurple"
+	home.theme_type_variation = "ButtonGhost"
 	home.custom_minimum_size = Vector2(0, 120)
 	home.pressed.connect(func() -> void: home_pressed.emit())
 	v.add_child(home)
@@ -67,3 +67,33 @@ func show_result(winner: int, scores: Array, names: Array, stats_line: String, t
 		_score.text = score_override
 	_stats.text = stats_line
 	visible = true
+	_burst_t = 0.0
+	_confetti.clear()
+	if winner >= 0 and not bool(Save.setting("reduce_motion")):
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var base := Tok.RED if winner == 0 else Tok.BLUE
+		for i in (46 if Save.setting("quality") != "low" else 16):
+			_confetti.append({"p": Vector2(rng.randf() * size.x, -rng.randf() * 500.0), "v": Vector2(rng.randf_range(-60.0, 60.0), rng.randf_range(260.0, 620.0)), "r": rng.randf() * TAU, "w": rng.randf_range(-6.0, 6.0), "c": [base, Tok.GOLD, Tok.IVORY, base.lightened(0.3)][i % 4], "s": rng.randf_range(12.0, 26.0)})
+	set_process(not _confetti.is_empty())
+
+var _confetti: Array[Dictionary] = []
+var _burst_t := 0.0
+
+func _process(delta: float) -> void:
+	_burst_t += delta
+	for c in _confetti:
+		c["p"] = (c["p"] as Vector2) + (c["v"] as Vector2) * delta
+		c["r"] = float(c["r"]) + float(c["w"]) * delta
+	queue_redraw()
+	if _burst_t > 4.0:
+		_confetti.clear()
+		set_process(false)
+
+func _draw() -> void:
+	for c in _confetti:
+		var p: Vector2 = c["p"]
+		var s: float = c["s"]
+		draw_set_transform(p, float(c["r"]), Vector2.ONE)
+		draw_rect(Rect2(Vector2(-s, -s * 0.5), Vector2(s * 2.0, s)), Color(c["c"], clampf(1.0 - (_burst_t - 3.0), 0.0, 1.0)))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

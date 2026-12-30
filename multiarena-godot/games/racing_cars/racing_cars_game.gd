@@ -629,7 +629,11 @@ func _draw_chip(v: Control, p: int) -> void:
 	v.draw_set_transform(pos, rot, Vector2.ONE)
 	var col := _pcol(p)
 	var chip := Rect2(Vector2(-_vp.x * 0.46, -60.0), Vector2(_vp.x * 0.92, 120.0))
-	ArtLib.rr(v, chip, Tok.INK_SOFT, 36.0, col, 5.0)
+	ArtLib.rr(v, Rect2(chip.position + Vector2(0, 8), chip.size), Color(0, 0, 0, 0.4), 36.0)
+	ArtLib.rr(v, chip, col, 36.0, Tok.INK_DEEP, 6.0)
+	ArtLib.rr(v, Rect2(chip.position + Vector2(10, 6), Vector2(chip.size.x - 20, 28)), Color(1, 1, 1, 0.16), 14.0)
+	ArtLib.rr(v, chip.grow(-12.0), Color(Tok.INK_DEEP, 0.78), 26.0)
+	ArtLib.spark(v, Vector2(chip.end.x - 30.0, chip.position.y + 12.0), 14.0, Color(Tok.GOLD, 0.8))
 	var place := "%d%s" % [c.position, "st" if c.position == 1 else "nd"]
 	if _trial:
 		place = "TRIAL"
@@ -694,7 +698,10 @@ func _draw_opp_tag(v: Control) -> void:
 		return
 	var o := eng.cars[1]
 	var rect := Rect2(Vector2(_vp.x * 0.5 - 250.0, 28.0), Vector2(500.0, 84.0))
-	ArtLib.rr(v, rect, Color(Tok.INK_SOFT, 0.92), 30.0, Tok.BLUE, 4.0)
+	ArtLib.rr(v, Rect2(rect.position + Vector2(0, 7), rect.size), Color(0, 0, 0, 0.4), 30.0)
+	ArtLib.rr(v, rect, Tok.BLUE, 30.0, Tok.INK_DEEP, 6.0)
+	ArtLib.rr(v, Rect2(rect.position + Vector2(8, 5), Vector2(rect.size.x - 16, 22)), Color(1, 1, 1, 0.16), 11.0)
+	ArtLib.rr(v, rect.grow(-10.0), Color(Tok.INK_DEEP, 0.78), 22.0)
 	var place := "%d%s" % [o.position, "st" if o.position == 1 else "nd"]
 	v.draw_string(Tok.FONT, rect.position + Vector2(24.0, 56.0), place.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 90, 40, Tok.GOLD)
 	v.draw_string(Tok.FONT, rect.position + Vector2(130.0, 36.0), "COMPUTER", HORIZONTAL_ALIGNMENT_LEFT, 200, 26, Tok.IVORY)

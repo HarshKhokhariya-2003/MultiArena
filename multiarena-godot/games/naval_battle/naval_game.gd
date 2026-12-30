@@ -500,6 +500,9 @@ func _paint() -> void:
 		_paint_hud(c)
 		_paint_pass(c)
 		return
+	if _quality != "low":
+		ArtLib.duel_wash(c, Rect2(0.0, 0.0, _vp.x, _vp.y * 0.5), Rect2(0.0, _vp.y * 0.5, _vp.x, _vp.y * 0.5), 0.0, 0.07)
+		ArtLib.spark(c, _vp * 0.5, 120.0, Color(Tok.GOLD, 0.2))
 	if phase == "place":
 		_paint_place(c)
 	else:
@@ -650,7 +653,11 @@ func _paint_battle(c: Control) -> void:
 	# message strip
 	var st := _status()
 	if st != "":
-		ArtLib.rr(c, Rect2(Vector2(40.0, 2200.0), Vector2(_vp.x - 80.0, 80.0)), Color(_c(str(thm["panel"])), 0.88), 40.0)
+		var sr := Rect2(Vector2(40.0, 2200.0), Vector2(_vp.x - 80.0, 80.0))
+		var scol := Tok.RED if (placer if phase == "place" else cur) == 0 else Tok.BLUE
+		ArtLib.rr(c, Rect2(sr.position + Vector2(0, 6), sr.size), Tok.INK_DEEP, 40.0)
+		ArtLib.rr(c, sr, Color(_c(str(thm["panel"])), 0.96), 40.0, scol, 6.0)
+		ArtLib.rr(c, Rect2(sr.position + Vector2(10, 6), Vector2(sr.size.x - 20, 14)), Color(1, 1, 1, 0.08), 7.0)
 		c.draw_string(Tok.FONT, Vector2(40.0, 2252.0), st, HORIZONTAL_ALIGNMENT_CENTER, _vp.x - 80.0, 34, Tok.IVORY)
 	if _toast_t > 0.0:
 		var a := clampf(_toast_t * 3.0, 0.0, 1.0)
@@ -750,10 +757,15 @@ func _paint_hud(c: Control) -> void:
 
 func _card(c: Control, p: int, r: Rect2) -> void:
 	var active := (phase == "place" and placer == p) or (phase != "place" and phase != "pass" and cur == p and phase != "over")
-	ArtLib.rr(c, r, Color(_c(str(thm["panel"])), 0.94), 28.0, Tok.GOLD if active else PLAYER_COLORS[p], 5.0)
-	c.draw_circle(r.position + Vector2(40.0, 42.0), 13.0, PLAYER_COLORS[p])
+	var col := Tok.RED if p == 0 else Tok.BLUE
+	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 28.0)
+	ArtLib.rr(c, r, col.lightened(0.1) if active else col.darkened(0.12), 28.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
+	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 20)), Color(1, 1, 1, 0.2 if active else 0.12), 12.0)
+	if games > 1:
+		ArtLib.rr(c, Rect2(r.position + Vector2(r.size.x - 130.0, 36.0), Vector2(108.0, 96.0)), Tok.INK_DEEP, 24.0, Tok.GOLD if active else Color(1, 1, 1, 0.0), 4.0)
+	c.draw_circle(r.position + Vector2(40.0, 42.0), 13.0, Tok.IVORY)
 	c.draw_string(Tok.FONT, r.position + Vector2(66.0, 52.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 30, Tok.IVORY)
 	var left := boards[p].ships_left() if boards.size() > 1 else 0
-	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 98.0), "SHIPS AFLOAT  %d" % left, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.75, 25, Tok.GOLD if active else Tok.MUTED)
+	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 98.0), "SHIPS AFLOAT  %d" % left, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.75, 25, Tok.GOLD if active else Color(Tok.IVORY, 0.75))
 	if games > 1:
-		c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 120.0, 100.0), str(game_wins[p]), HORIZONTAL_ALIGNMENT_RIGHT, 96.0, 72, Tok.IVORY)
+		c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 120.0, 100.0), str(game_wins[p]), HORIZONTAL_ALIGNMENT_RIGHT, 96.0, 72, Tok.GOLD if active else Tok.IVORY)

@@ -5,7 +5,7 @@ extends GameBase
 const HEADER_Y := 36.0
 const BOARD_TOP := 300.0
 const CARD_RATIO := 1.22
-const P_COL := [Color("3A82F0"), Color("F0524D")]
+const P_COL := [Tok.RED, Tok.BLUE]
 const CREAM := Color("F5EFE0")
 
 var mode_id := "versus"
@@ -26,6 +26,7 @@ var _sv: Control
 var _gv: Control
 var _rects: Array[Rect2] = []
 var _panel := Rect2()
+var _quality := "high"
 var _flip: Array = []
 var _shake: Array = []
 var _pop: Array = []
@@ -41,6 +42,7 @@ var _title_note := ""
 
 func _game_setup() -> void:
 	game_id = "memoryMatch"
+	_quality = str(Save.setting("quality"))
 	sound_pack = "memory"
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
@@ -389,6 +391,10 @@ func _paint_static() -> void:
 		var pc := _c(str(env["panel"]))
 		ArtLib.rr(c, Rect2(_panel.position + Vector2(0, 10), _panel.size), Color(0, 0, 0, 0.35), 48)
 		ArtLib.rr(c, _panel, pc, 48, Color(1, 1, 1, 0.14), 4.0)
+		if _quality != "low":
+			var ph := Rect2(_panel.position, Vector2(_panel.size.x, _panel.size.y * 0.5))
+			ArtLib.duel_wash(c, ph, Rect2(ph.position + Vector2(0, ph.size.y), ph.size), 48, 0.07 if _two_players() else 0.0)
+			ArtLib.spark(c, _panel.get_center(), 110.0, Color(Tok.GOLD, 0.2))
 
 func _ltxt(c: CanvasItem, s: String, left: Vector2, size: int, col: Color, w: float = 360.0, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	c.draw_string(Tok.FONT, left + Vector2(0.0, size * 0.36), s, align, w, size, col)
@@ -419,16 +425,20 @@ func _paint_header(c: Control) -> void:
 			var x := 150.0 + p * 466.0
 			var r := Rect2(x, HEADER_Y, 440.0, 144.0)
 			var active := engine.current == p and engine.phase == "playing"
-			ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.35), 30)
-			ArtLib.rr(c, r, Tok.INK_DEEP, 30, Tok.GOLD if active else Tok.INK_SOFT, 8.0 if active else 5.0)
-			c.draw_circle(Vector2(x + 34.0, r.position.y + 46.0), 12.0, P_COL[p])
+			var pcol: Color = P_COL[p]
+			ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)
+			ArtLib.rr(c, r, pcol.lightened(0.1) if active else pcol.darkened(0.1), 30, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
+			ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 22)), Color(1, 1, 1, 0.2 if active else 0.12), 14)
+			ArtLib.rr(c, Rect2(r.end.x - 190.0, r.position.y + 22.0, 160.0, 100.0), Tok.INK_DEEP, 26, Tok.GOLD if active else Color(1, 1, 1, 0.0), 4.0)
+			c.draw_circle(Vector2(x + 34.0, r.position.y + 46.0), 12.0, Tok.IVORY)
 			_ltxt(c, str(player_names[p]).to_upper(), Vector2(x + 56.0, r.position.y + 46.0), 38, Tok.IVORY, 220.0)
-			_ltxt(c, "Streak %d" % int(engine.streak[p]) if int(engine.streak[p]) > 1 else "Tries %d" % int(engine.attempts_by[p]), Vector2(x + 30.0, r.position.y + 106.0), 30, Tok.GOLD, 250.0)
-			_num(c, str(int(engine.scores[p])), r.end.x - 40.0, r.position.y + 104.0, 96)
+			_ltxt(c, "Streak %d" % int(engine.streak[p]) if int(engine.streak[p]) > 1 else "Tries %d" % int(engine.attempts_by[p]), Vector2(x + 30.0, r.position.y + 106.0), 30, Tok.GOLD if active else Tok.IVORY, 250.0)
+			_num(c, str(int(engine.scores[p])), r.end.x - 40.0, r.position.y + 104.0, 96, 220.0, Tok.GOLD if active else Tok.IVORY)
 	else:
 		var r := Rect2(150.0, HEADER_Y, 906.0, 144.0)
-		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.35), 30)
-		ArtLib.rr(c, r, Tok.INK_DEEP, 30, Tok.INK_SOFT, 5.0)
+		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)
+		ArtLib.rr(c, r, Tok.INK_DEEP, 30, Tok.RED, 6.0)
+		ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 18)), Color(Tok.RED, 0.35), 12)
 		var pairs_s := "%d/%d" % [engine.scores[0], engine.pairs()]
 		var moves_s := str(engine.attempts)
 		if int(engine.cfg["move_limit"]) >= 0:
@@ -443,7 +453,7 @@ func _paint_header(c: Control) -> void:
 			var urgent := k == 2 and int(engine.cfg["time_limit_ms"]) >= 0 and engine.time_left_ms() < 10000.0
 			_ltxt(c, str(cols[k][1]), Vector2(cx - 140.0, r.position.y + 90.0), 64, Tok.RED if urgent else Tok.IVORY, 280.0, HORIZONTAL_ALIGNMENT_CENTER)
 	var pill := Rect2(150.0, 196.0, _vp.x - 150.0 - 24.0, 54.0)
-	ArtLib.rr(c, pill, Color(0, 0, 0, 0.45), 27)
+	ArtLib.rr(c, pill, Color(0, 0, 0, 0.55), 27, Color(Tok.GOLD, 0.45), 3.0)
 	_ltxt(c, _info_text(), pill.position + Vector2(0, 27), 28, Tok.IVORY, pill.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _info_text() -> String:

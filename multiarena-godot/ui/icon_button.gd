@@ -30,8 +30,10 @@ func _draw() -> void:
 	var c := size * 0.5
 	var r := minf(size.x, size.y) * 0.5 - 6.0
 	var dy := 8.0 if _down else 0.0
-	draw_circle(c + Vector2(0, 8), r, Tok.INK_DEEP)
-	draw_circle(c + Vector2(0, dy), r, Tok.INK_SOFT.lightened(0.06 if _down else 0.0))
+	draw_circle(c + Vector2(0, 9), r, Color(0, 0, 0, 0.35))
+	draw_circle(c + Vector2(0, dy), r, Tok.INK_SOFT.lightened(0.08 if _down else 0.0))
+	draw_arc(c + Vector2(0, dy), r - 2.0, 0.0, TAU, 48, Color(Tok.IVORY, 0.16), 3.0, true)
+	draw_arc(c + Vector2(0, dy), r - 5.0, PI * 1.12, PI * 1.88, 24, Color(Tok.IVORY, 0.14), 4.0, true)
 	var p := c + Vector2(0, dy)
 	var col := Tok.IVORY
 	match kind:

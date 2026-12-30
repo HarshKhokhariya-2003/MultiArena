@@ -292,6 +292,12 @@ func _paint() -> void:
 	while gy < _vp.y:
 		c.draw_line(Vector2(0, gy), Vector2(_vp.x, gy), Color(gc, 0.25), 1.5)
 		gy += 60.0
+	if _quality != "low":
+		var bw := _cell * n
+		var fr := Rect2(_org, Vector2(bw, bw)).grow(14.0)
+		var half := Rect2(fr.position, Vector2(fr.size.x, fr.size.y * 0.5))
+		ArtLib.duel_wash(c, half, Rect2(fr.position + Vector2(0, half.size.y), half.size), 22.0, 0.08)
+		ArtLib.spark(c, fr.get_center(), minf(bw * 0.14, 90.0), Color(Tok.GOLD, 0.2))
 	_paint_board(c)
 	_paint_hud(c)
 
@@ -377,7 +383,10 @@ func _paint_hud(c: Control) -> void:
 	var st := _status()
 	if st != "":
 		var sy := top_y + card_h + 12.0 + 56.0 + 12.0
-		ArtLib.rr(c, Rect2(Vector2(150.0, sy), Vector2(w, 60.0)), Color(PLAYER_COLORS[board.current], 0.92), 30.0)
+		var sr := Rect2(Vector2(150.0, sy), Vector2(w, 60.0))
+		ArtLib.rr(c, Rect2(sr.position + Vector2(0, 6), sr.size), Tok.INK_DEEP, 30.0)
+		ArtLib.rr(c, sr, Tok.RED if board.current == 0 else Tok.BLUE, 30.0, Tok.INK_DEEP, 6.0)
+		ArtLib.rr(c, Rect2(sr.position + Vector2(8, 5), Vector2(sr.size.x - 16, 16)), Color(1, 1, 1, 0.18), 8.0)
 		c.draw_string(Tok.FONT, Vector2(150.0, sy + 42.0), st, HORIZONTAL_ALIGNMENT_CENTER, w, 34, Color.WHITE)
 	# bottom hint and boxes left
 	var by := _org.y + _cell * n + 150.0
@@ -401,12 +410,17 @@ func _paint_hud(c: Control) -> void:
 func _card(c: Control, p: int, r: Rect2) -> void:
 	var active := board.current == p and phase != "over" and phase != "gameover"
 	var panel := _c(str(thm["panel"]))
-	ArtLib.rr(c, r, Color(panel, 0.94), 30.0, Tok.GOLD if active else PLAYER_COLORS[p], 5.0)
-	c.draw_circle(r.position + Vector2(40.0, 44.0), 14.0, PLAYER_COLORS[p])
+	var col := Tok.RED if p == 0 else Tok.BLUE
+	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30.0)
+	ArtLib.rr(c, r, col.lightened(0.1) if active else col.darkened(0.12), 30.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
+	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 22)), Color(1, 1, 1, 0.2 if active else 0.12), 14.0)
+	var plate := Rect2(r.position + Vector2(r.size.x - 160.0, 40.0), Vector2(142.0, 100.0))
+	ArtLib.rr(c, plate, Tok.INK_DEEP, 26.0, Tok.GOLD if active else Color(1, 1, 1, 0.0), 4.0)
+	c.draw_circle(r.position + Vector2(40.0, 44.0), 14.0, Tok.IVORY)
 	c.draw_string(Tok.FONT, r.position + Vector2(68.0, 54.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 32, Tok.IVORY)
-	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 100.0), "YOUR TURN" if active and _human(p) and mode == "ai" else ("PLAYING" if active else "WAITING"), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 26, Tok.GOLD if active else Tok.MUTED)
-	c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 150.0, 108.0), str(board.scores[p]), HORIZONTAL_ALIGNMENT_RIGHT, 126.0, 88, Tok.IVORY)
+	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 100.0), "YOUR TURN" if active and _human(p) and mode == "ai" else ("PLAYING" if active else "WAITING"), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 26, Tok.GOLD if active else Color(Tok.IVORY, 0.75))
+	c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 150.0, 118.0), str(board.scores[p]), HORIZONTAL_ALIGNMENT_RIGHT, 126.0, 84, Tok.GOLD if active else Tok.IVORY)
 	if games > 1:
-		c.draw_string(Tok.FONT, r.position + Vector2(24.0, r.size.y - 18.0), "GAMES WON  %d" % game_wins[p], HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.7, 26, Tok.MUTED)
+		c.draw_string(Tok.FONT, r.position + Vector2(24.0, r.size.y - 18.0), "GAMES WON  %d" % game_wins[p], HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.7, 26, Color(Tok.IVORY, 0.75))
 	else:
-		c.draw_string(Tok.FONT, r.position + Vector2(24.0, r.size.y - 18.0), "BOXES", HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.7, 26, Tok.MUTED)
+		c.draw_string(Tok.FONT, r.position + Vector2(24.0, r.size.y - 18.0), "BOXES", HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.7, 26, Color(Tok.IVORY, 0.75))

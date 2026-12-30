@@ -19,6 +19,8 @@ var sound_pack := ""
 ## Games whose action is not screen-centred move the 3-2-1 text here (pixels from the screen centre).
 var countdown_offset := Vector2.ZERO
 
+## Safe-area insets (left, top, right, bottom) in viewport units, refreshed on resize. HUD and buttons stay inside.
+var safe := Vector4.ZERO
 var _hud: CanvasLayer
 var _pause: PauseOverlay
 var _results: ResultsOverlay
@@ -84,7 +86,8 @@ func _build_hud() -> void:
 	root.add_child(_count_label)
 	_pause_btn = IconButton.new("pause")
 	_pause_btn.custom_minimum_size = Vector2(100, 100)
-	_pause_btn.position = Vector2(24, 24)
+	safe = SafeArea.insets(get_viewport_rect().size)
+	_pause_btn.position = Vector2(safe.x + 16.0, safe.y + 12.0)
 	_pause_btn.pressed.connect(pause_game)
 	root.add_child(_pause_btn)
 	_pause = PauseOverlay.new()

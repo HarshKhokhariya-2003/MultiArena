@@ -52,6 +52,7 @@ func _game_setup() -> void:
 	for i in 90:
 		_crowd.append(Vector3(rs.randf(), rs.randf(), rs.randf()))
 	add_child(Backdrop.new())
+	_load_sprites()
 	_view = Control.new()
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,6 +64,76 @@ func _game_setup() -> void:
 	touch.touch_began.connect(_on_began)
 	touch.touch_moved.connect(_on_moved)
 	touch.touch_ended.connect(_on_ended)
+
+# ---- Blender-rendered directional sprites (assets/sprites/sumo2) ---------------------
+const _DIRS := ["front", "frontright", "right", "backright", "back"]
+const _ANIM_NAMES := ["idle", "walk", "run", "push", "guard", "knockback", "stumble", "fall", "victory", "defeat"]
+var _spr: Dictionary = {}          # "p1_walk_right" -> Texture2D strip
+var _fdata: Dictionary = {}        # frames.json
+var _anim_state: Array[Dictionary] = [{"n": "idle", "t": 0.0}, {"n": "idle", "t": 0.0}]
+var _arena_tex: Texture2D
+var _shadow_tex: Texture2D
+var _ring_tex: Texture2D
+var _dust_tex: Array[Texture2D] = []
+
+func _load_sprites() -> void:
+	var f := FileAccess.open("res://assets/sprites/sumo2/frames.json", FileAccess.READ)
+	_fdata = JSON.parse_string(f.get_as_text())
+	for who in ["p1", "p2"]:
+		for a in _ANIM_NAMES:
+			for d in _DIRS:
+				_spr["%s_%s_%s" % [who, a, d]] = load("res://assets/sprites/sumo2/%s_%s_%s.png" % [who, a, d])
+	_arena_tex = load("res://assets/sprites/sumo2/dohyo.png")
+	_shadow_tex = load("res://assets/sprites/sumo2/shadow.png")
+	_ring_tex = load("res://assets/sprites/sumo2/impact_ring.png")
+	for n in 4:
+		_dust_tex.append(load("res://assets/sprites/sumo2/dust_puff_%02d.png" % n))
+
+## Which animation a wrestler plays, from engine state only (visual; the simulation is untouched).
+func _anim_name(u: SumoEngine.Unit, i: int) -> String:
+	if u.falling:
+		return "fall"
+	if not eng.result.is_empty() or eng.resolution.size() > 0:
+		var w := int((eng.result if not eng.result.is_empty() else eng.resolution).get("winner", -1))
+		if w == i:
+			return "victory"
+		if w >= 0:
+			return "defeat"
+	match u.action:
+		"stagger":
+			return "knockback" if u.action_t < 0.16 else "stumble"
+		"charge":
+			return "run"
+		"recover":
+			return "push"
+		"guard":
+			return "guard"
+		"winded":
+			return "stumble"
+		"walk":
+			return "run" if u.vel.length() > 105.0 else "walk"
+	return "idle"
+
+## Screen-relative heading bucket plus mirror flag. front = facing down the screen, back = facing up.
+func _dir_for(face: float) -> Array:
+	var h := Vector2(cos(face), sin(face))
+	var th := atan2(h.x, h.y)                  # 0 = down-screen, +90 deg = right
+	var k := clampi(roundi(absf(th) / (PI * 0.25)), 0, 4)
+	return [_DIRS[k], th < 0.0 and k > 0 and k < 4]
+
+func _update_anims(delta: float) -> void:
+	for i in 2:
+		var u := eng.units[i]
+		var n := _anim_name(u, i)
+		var st: Dictionary = _anim_state[i]
+		if st["n"] != n:
+			st["n"] = n
+			st["t"] = 0.0
+		else:
+			var spd := 1.0
+			if n == "walk" or n == "run":
+				spd = clampf(u.vel.length() / 70.0, 0.5, 1.6)
+			st["t"] = float(st["t"]) + delta * spd
 
 func _layout() -> void:
 	_vp = get_viewport_rect().size
@@ -79,8 +150,8 @@ func _layout() -> void:
 	zones.append({"player": 2, "rect": Rect2(_vp.x * 0.56, y0, _vp.x * 0.24, h)})
 	zones.append({"player": 0, "rect": Rect2(0.0, y0, _vp.x * 0.56, h)})
 	_stick_home[0] = Vector2(_vp.x * 0.25, bottom + band_h * 0.52)
-	_charge_btn[0] = Vector2(_vp.x * 0.64, bottom + band_h * 0.52)
-	_guard_btn[0] = Vector2(_vp.x * 0.88, bottom + band_h * 0.52)
+	_charge_btn[0] = Vector2(_vp.x * 0.62, bottom + band_h * 0.52)
+	_guard_btn[0] = Vector2(_vp.x * 0.85, bottom + band_h * 0.52)
 	if mode == "local":
 		var top := cy - (SumoData.RING_RADIUS + 30.0) * _s
 		zones.append({"player": 5, "rect": Rect2(0.0, 0.0, _vp.x * 0.20, top + 60.0)})
@@ -171,7 +242,7 @@ func _on_event(ev: Dictionary) -> void:
 			_rings.append({"pos": ev["pos"], "age": 0.0, "strength": 0.5, "blue": true})
 			_puff(ev["pos"], 4, 70.0)
 		"step":
-			Audio.play("sumoBattle/step", "Gameplay", -16.0, 0.12)
+			Audio.play("sumoBattle/step" + ["", "2", "3"][randi() % 3], "Gameplay", -15.0, 0.1)
 		"ringout":
 			Audio.play("common/ringOut", "Gameplay", -2.0, 0.03)
 			Save.haptic(26)
@@ -186,6 +257,7 @@ func _puff(pos: Vector2, count: int, speed: float) -> void:
 		_dust = _dust.slice(_dust.size() - 90)
 
 func _game_round_won(_w: int) -> void:
+	Audio.play("sumoBattle/win", "Gameplay", -6.0)
 	var g := life.generation
 	await get_tree().create_timer(1.3).timeout
 	if g == life.generation:
@@ -196,6 +268,7 @@ func _game_stats_line() -> String:
 
 func _game_process(delta: float, _a: float) -> void:
 	_clock += delta
+	_update_anims(delta)
 	for r in _rings:
 		r["age"] = float(r["age"]) + delta
 	_rings = _rings.filter(func(r: Dictionary) -> bool: return float(r["age"]) < 0.4)
@@ -241,9 +314,7 @@ func _paint() -> void:
 func _draw_bg(v: Control, a: Dictionary) -> void:
 	var top := _col(a["bg_top"])
 	var bot := _col(a["bg_bottom"])
-	var n := 10
-	for i in n:
-		v.draw_rect(Rect2(0.0, _vp.y * i / n, _vp.x, _vp.y / n + 1.0), top.lerp(bot, float(i) / (n - 1)))
+	v.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(_vp.x, 0.0), _vp, Vector2(0.0, _vp.y)]), PackedColorArray([top, top, bot, bot]))
 	var id := str(a["id"])
 	var deco := _col(a["deco"])
 	if _quality == "low":
@@ -271,49 +342,11 @@ func _draw_bg(v: Control, a: Dictionary) -> void:
 				v.draw_circle(Vector2(cx, cyy), 6.0 + st.z * 6.0, Color(deco, 0.35 + 0.25 * (0.5 + 0.5 * sin(_clock * 3.0 + st.x * 40.0))))
 
 func _draw_ring(v: Control, a: Dictionary) -> void:
-	var c := SumoData.CENTRE
-	var R := SumoData.RING_RADIUS
-	var floor_c := _col(a["floor"])
-	var ring_c := _col(a["ring"])
-	var rope := _col(a["rope"])
-	if _quality != "low":
-		for k in 3:
-			v.draw_circle(c + Vector2(0.0, 14.0 + k * 3.0), R + 26.0 + k * 5.0, Color(0, 0, 0, 0.14))
-	v.draw_circle(c + Vector2(0.0, 12.0), R + 22.0, floor_c.darkened(0.55))     # raised platform side
-	v.draw_circle(c, R + 22.0, floor_c)
-	v.draw_arc(c, R + 15.0, 0.0, TAU, 64, floor_c.lightened(0.18), 2.0, true)
-	v.draw_circle(c, R + 6.0, ring_c.darkened(0.12))
-	v.draw_circle(c, R + 2.0, ring_c)
-	if _quality == "high":
-		var rs := RandomNumberGenerator.new()
-		rs.seed = 21
-		for i in 150:
-			var ang := rs.randf() * TAU
-			var rad := sqrt(rs.randf()) * (R - 6.0)
-			v.draw_circle(c + Vector2(cos(ang), sin(ang)) * rad, rs.randf_range(0.6, 1.4), Color(0, 0, 0, 0.07))
-	if str(a["id"]) == "ice" and _quality != "low":
-		for k in 6:
-			var ang := k * 1.047 + 0.4
-			v.draw_line(c + Vector2(cos(ang), sin(ang)) * 20.0, c + Vector2(cos(ang + 0.2), sin(ang + 0.2)) * (R * 0.8), Color(1, 1, 1, 0.35), 1.2)
-	# straw rope with twist marks and four bale posts
-	v.draw_arc(c, R, 0.0, TAU, 96, rope.darkened(0.25), 9.0, true)
-	v.draw_arc(c, R, 0.0, TAU, 96, rope, 6.0, true)
-	var n := 40
-	for k in n:
-		var ang := TAU * k / n
-		var p0 := c + Vector2(cos(ang), sin(ang)) * (R - 3.0)
-		var p1 := c + Vector2(cos(ang + 0.07), sin(ang + 0.07)) * (R + 3.0)
-		v.draw_line(p0, p1, Color(0, 0, 0, 0.25), 1.2)
-	for k in 4:
-		var ang := PI * 0.25 + k * PI * 0.5
-		var bp := c + Vector2(cos(ang), sin(ang)) * (R + 8.0)
-		v.draw_circle(bp + Vector2(0, 3), 9.0, Color(0, 0, 0, 0.3))
-		v.draw_circle(bp, 9.0, _col(a["accent"]).darkened(0.2))
-		v.draw_circle(bp - Vector2(2, 2), 4.0, Color(1, 1, 1, 0.4))
-	# start lines
-	var sl := Color(1, 1, 1, 0.9)
-	v.draw_rect(Rect2(c.x - 22.0, c.y - 15.0, 44.0, 4.0), sl)
-	v.draw_rect(Rect2(c.x - 22.0, c.y + 11.0, 44.0, 4.0), sl)
+	# The dohyo sprite: playable inner radius is 386 px of a 1024 px image, mapped onto RING_RADIUS game units.
+	var k := SumoData.RING_RADIUS / 386.0
+	var sz := 1024.0 * k
+	var tint := Color.WHITE.lerp(_col(a["ring"]).lightened(0.35), 0.18)
+	v.draw_texture_rect(_arena_tex, Rect2(SumoData.CENTRE - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false, tint)
 
 func _skin(u: SumoEngine.Unit, i: int) -> Color:
 	var ch := SumoData.character(_chars[i])
@@ -325,9 +358,10 @@ func _skin(u: SumoEngine.Unit, i: int) -> Color:
 func _draw_shadow(v: Control, u: SumoEngine.Unit) -> void:
 	var k := _fall_k(u)
 	var r := float(u.spec["radius"]) * k
-	v.draw_circle(u.pos + Vector2(2.0, 5.0 + (1.0 - k) * 10.0), r * 1.05, Color(0, 0, 0, 0.26 * k))
+	var sz := r * 3.4
+	v.draw_texture_rect(_shadow_tex, Rect2(u.pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false, Color(1, 1, 1, 0.9 * k))
 	var pc: Color = Tok.RED if units_index(u) == 0 else Tok.BLUE
-	v.draw_arc(u.pos, r * 1.18, 0.0, TAU, 32, Color(pc, 0.55 * k), 2.2, true)
+	v.draw_arc(u.pos, r * 1.18, 0.0, TAU, 32, Color(pc, 0.5 * k), 2.2, true)
 
 func units_index(u: SumoEngine.Unit) -> int:
 	return 0 if eng.units[0] == u else 1
@@ -345,75 +379,40 @@ func _ellipse(rx: float, ry: float, n: int = 28) -> PackedVector2Array:
 func _draw_wrestler(v: Control, i: int) -> void:
 	var u := eng.units[i]
 	var k := _fall_k(u)
-	if k <= 0.0:
+	if k <= 0.0 and not u.falling:
 		return
 	var r := float(u.spec["radius"])
-	var ch := SumoData.character(_chars[i])
-	var skin := _skin(u, i)
-	var dark := skin.darkened(0.28)
-	var accent := Color(ch["belt"] as String)
-	var belt: Color = Tok.RED if i == 0 else Tok.BLUE     # the belt shows who is who
-	var sp := u.vel.length()
-	var walking := u.action == "walk" or u.action == "charge"
-	var amt := clampf(sp / 70.0, 0.0, 1.0) if walking else 0.0
-	var sw := sin(u.phase) * amt
-	var lean := 1.0 + (0.1 if u.action == "charge" else 0.0)
-	var bob := 1.0 + 0.025 * sin(u.phase * 2.0) * amt + (0.03 * sin(_clock * 3.0) if u.action == "idle" else 0.0)
-	var wobble := 0.0
-	if u.action == "stagger":
-		wobble = sin(_clock * 40.0) * 0.12
-	elif u.action == "winded":
-		wobble = sin(_clock * 9.0) * 0.06
-	var rot := u.face + wobble + (u.fall_t * 5.0 if u.falling else 0.0)
+	var an: String = _anim_state[i]["n"]
+	var info: Dictionary = (_fdata["animations"] as Dictionary)[an]
+	var dm := _dir_for(u.face)
+	var dname: String = dm[0]
+	var mirror: bool = dm[1]
+	var tex: Texture2D = _spr["%s_%s_%s" % ["p1" if i == 0 else "p2", an, dname]]
+	var crop: Dictionary = ((_fdata["crops"] as Dictionary)[an] as Dictionary)[dname]
+	var nf := int(info["frames"])
+	var t := float(_anim_state[i]["t"])
+	var fi: int
+	if bool(info["loop"]):
+		fi = int(t * float(info["fps"])) % nf
+	else:
+		fi = mini(int(t * float(info["fps"])), nf - 1)
+	var cw := float(crop["w"])
+	var ch := float(crop["h"])
+	var cx := float(crop["x"])
+	var px := r / 39.0 * 1.3                      # sprite pixels -> game units (body ~ the collision circle)
 	var base := _org + u.pos * _s
 	var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake if _shake > 0.0 else Vector2.ZERO
-	v.draw_set_transform(base + off, rot, Vector2(_s, _s) * k * bob)
-	# feet: they step opposite to each other
-	for side: float in [-1.0, 1.0]:
-		var fx := r * 0.05 + sw * side * r * 0.5
-		var fy := side * r * 0.52
-		_draw_oval(v, Vector2(fx, fy), r * 0.3, r * 0.2, dark)
-	# arms (behind the body for side swing, in front for guard)
-	var guard := u.action == "guard"
-	var charging := u.action == "charge"
-	var hand_l := Vector2(r * 0.35 - sw * r * 0.3, -r * 0.98)
-	var hand_r := Vector2(r * 0.35 + sw * r * 0.3, r * 0.98)
-	if guard:
-		hand_l = Vector2(r * 1.0, -r * 0.3)
-		hand_r = Vector2(r * 1.0, r * 0.3)
-	elif charging:
-		hand_l = Vector2(r * 1.15, -r * 0.5)
-		hand_r = Vector2(r * 1.15, r * 0.5)
-	elif u.action == "stagger":
-		hand_l = Vector2(-r * 0.25, -r * 1.1)
-		hand_r = Vector2(-r * 0.25, r * 1.1)
-	elif u.action == "winded":
-		hand_l = Vector2(r * 0.1, -r * 0.8)
-		hand_r = Vector2(r * 0.1, r * 0.8)
-	for hd: Array in [[Vector2(0, -r * 0.68), hand_l], [Vector2(0, r * 0.68), hand_r]]:
-		v.draw_line(hd[0], hd[1], dark, r * 0.5, true)
-		v.draw_line(hd[0], hd[1], skin, r * 0.42, true)
-		v.draw_circle(hd[1], r * 0.27, skin)
-		v.draw_circle(hd[1] - Vector2(r * 0.07, r * 0.07), r * 0.09, Color(1, 1, 1, 0.3))
-	# torso
-	var body := _ellipse(r * 0.82 * lean, r * 1.0)
-	v.draw_colored_polygon(_shift(body, Vector2(-r * 0.04, 0.0)), dark)
-	v.draw_colored_polygon(body, skin)
-	v.draw_colored_polygon(_scale_pts(_ellipse(r * 0.55, r * 0.7), 1.0, Vector2(r * 0.12, 0.0)), skin.lightened(0.1))
-	# mawashi belt around the waist with a knot at the back
-	var ring_pts := _ellipse(r * 0.7, r * 0.84, 36)
-	ring_pts.append(ring_pts[0])
-	v.draw_polyline(ring_pts, belt.darkened(0.3), r * 0.34, true)
-	v.draw_polyline(ring_pts, belt, r * 0.26, true)
-	v.draw_circle(Vector2(-r * 0.72, 0.0), r * 0.2, accent)
-	v.draw_colored_polygon(PackedVector2Array([Vector2(-r * 0.8, -r * 0.1), Vector2(-r * 1.15, -r * 0.28), Vector2(-r * 1.1, -r * 0.02)]), accent)
-	v.draw_colored_polygon(PackedVector2Array([Vector2(-r * 0.8, r * 0.1), Vector2(-r * 1.15, r * 0.28), Vector2(-r * 1.1, r * 0.02)]), accent.darkened(0.15))
-	# head: hair at the back with a topknot, face toward the front
-	v.draw_circle(Vector2(r * 0.18, 0.0), r * 0.46, Color("1B1B24"))
-	v.draw_circle(Vector2(-r * 0.4, 0.0), r * 0.2, Color("1B1B24"))
-	v.draw_circle(Vector2(-r * 0.42, -r * 0.05), r * 0.07, Color(1, 1, 1, 0.25))
-	v.draw_circle(Vector2(r * 0.3, 0.0), r * 0.37, skin)
-	_draw_face(v, u, r)
+	var sc := 1.0 if not u.falling else lerpf(1.0, 0.5, clampf(u.fall_t / 0.6, 0.0, 1.0))
+	v.draw_set_transform(base + off, 0.0, Vector2(-_s if mirror else _s, _s) * sc)
+	var pivot := Vector2(0.0, 34.0 * px)           # ground contact sits below the body centre
+	var dst_pos := pivot + Vector2(-80.0 + cx, -104.0 + float(crop["y"])) * px
+	var dst := Rect2(dst_pos, Vector2(cw, ch) * px)
+	var flash := clampf(u.hit_flash / 0.25, 0.0, 1.0) * 0.5
+	var mod := Color(1, 1, 1).lerp(Color(1.0, 0.72, 0.62), flash)
+	if u.action == "winded":
+		mod = mod.lerp(Color(0.8, 0.85, 1.0), 0.3)
+	var src := Rect2(fi * cw, 0.0, cw, ch)
+	v.draw_texture_rect_region(tex, dst, src, mod)
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_oval(v: Control, c: Vector2, rx: float, ry: float, col: Color) -> void:
@@ -467,9 +466,20 @@ func _draw_effects(v: Control) -> void:
 		var t := float(r["age"]) / 0.4
 		var col := Color(0.55, 0.8, 1.0) if r.get("blue", false) else Color(1, 0.95, 0.75)
 		v.draw_arc(r["pos"], 10.0 + 30.0 * t, 0.0, TAU, 28, Color(col, (1.0 - t) * 0.85 * float(r["strength"])), 2.4, true)
-	for d in _dust:
+	for di in _dust.size():
+		var d: Dictionary = _dust[di]
 		var t := float(d["life"]) / float(d["max"])
-		v.draw_circle(d["p"], float(d["r"]) * (0.8 + t), Color(0.93, 0.86, 0.72, 0.5 * (1.0 - t)))
+		var ds := float(d["r"]) * 5.5 * (0.8 + t * 1.4)
+		v.draw_texture_rect(_dust_tex[di % 4], Rect2(d["p"] - Vector2(ds, ds) * 0.5, Vector2(ds, ds)), false, Color(1, 1, 1, 0.75 * (1.0 - t)))
+
+## Half disc (top = blue side, bottom = red side) used for the duel tint on round arenas.
+func _half_disc(v: Control, c: Vector2, r: float, top: bool, col: Color) -> void:
+	var pts := PackedVector2Array()
+	var a0 := PI if top else 0.0
+	for k in 25:
+		var an := a0 + PI * k / 24.0
+		pts.append(c + Vector2(cos(an), sin(an)) * r)
+	v.draw_colored_polygon(pts, col)
 
 func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 	var u := eng.units[i]
@@ -477,8 +487,10 @@ func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 	v.draw_set_transform(c, rot, Vector2.ONE)
 	var chip := Rect2(Vector2(-300.0, -66.0), Vector2(600.0, 132.0))
 	ArtLib.rr(v, Rect2(chip.position + Vector2(0, 8), chip.size), Tok.INK_DEEP, 40.0)
-	ArtLib.rr(v, chip, Tok.INK_SOFT, 40.0, col, 6.0)
-	v.draw_circle(Vector2(-246.0, -8.0), 26.0, col)
+	ArtLib.rr(v, chip, col, 40.0, Tok.INK_DEEP, 6.0)
+	ArtLib.rr(v, Rect2(chip.position + Vector2(10, 7), Vector2(chip.size.x - 20, 34)), Color(1, 1, 1, 0.16), 17.0)
+	ArtLib.rr(v, Rect2(Vector2(-218.0, -6.0), Vector2(520.0, 50.0)), Color(Tok.INK_DEEP, 0.4), 24.0)
+	ArtLib.spark(v, Vector2(-250.0, -6.0), 28.0, Tok.GOLD, Tok.INK_DEEP, 4.0)
 	v.draw_string(Tok.FONT, Vector2(-206.0, -14.0), player_names[i].to_upper() + "  ·  " + str(SumoData.character(_chars[i])["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 440, 32, Tok.IVORY)
 	var f := clampf(u.stamina / float(u.spec["max_stamina"]), 0.0, 1.0)
 	var tired := u.action == "winded" or f < 0.2
@@ -491,6 +503,8 @@ func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 		ArtLib.rr(v, Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), fc, 15.0)
 	for k in life.rounds_to_win:
 		v.draw_circle(Vector2(170.0 + k * 38.0, 17.0), 13.0, Tok.GOLD if k < life.round_wins[i] else Tok.INK_DEEP)
+		if k >= life.round_wins[i]:
+			v.draw_arc(Vector2(170.0 + k * 38.0, 17.0), 13.0, 0.0, TAU, 16, Color(1, 1, 1, 0.35), 2.0, true)
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_hud(v: Control) -> void:
@@ -498,62 +512,31 @@ func _draw_hud(v: Control) -> void:
 	var top := cy - (SumoData.RING_RADIUS + 30.0) * _s
 	var bottom := cy + (SumoData.RING_RADIUS + 30.0) * _s
 	_hud_chip(v, 0, Vector2(_vp.x * 0.5, bottom + 70.0), 0.0)
-	_hud_chip(v, 1, Vector2(_vp.x * 0.5, maxf(top - 70.0, 110.0)), PI if mode == "local" else 0.0)
-
-func _round_button(v: Control, c: Vector2, col: Color, enabled: bool, pressed: bool, ring_prog: float) -> float:
-	var rad := 118.0 * (0.94 if pressed else 1.0)
-	v.draw_circle(c + Vector2(0.0, 10.0), rad, Color(0, 0, 0, 0.35))
-	v.draw_circle(c, rad, (col if enabled else col.darkened(0.6)).darkened(0.35))
-	v.draw_circle(c - Vector2(0.0, 6.0), rad * 0.9, col if enabled else col.darkened(0.55))
-	v.draw_arc(c - Vector2(0, 6.0), rad * 0.72, PI * 1.1, PI * 1.6, 12, Color(1, 1, 1, 0.35 if enabled else 0.12), 8.0, true)
-	if ring_prog >= 0.0:
-		v.draw_arc(c, rad + 13.0, -PI * 0.5, -PI * 0.5 + TAU * ring_prog, 48, Tok.GOLD if ring_prog >= 1.0 else Color(Tok.IVORY, 0.6), 8.0, true)
-	return rad
+	_hud_chip(v, 1, Vector2(_vp.x * 0.5, maxf(top - 70.0, safe.y + 82.0)), PI if mode == "local" else 0.0)
 
 func _draw_charge_button(v: Control, i: int, rot: float) -> void:
 	var u := eng.units[i]
 	var ready := u.charge_cd <= 0.0 and u.stamina >= SumoData.CHARGE_COST and not u.falling
 	var col: Color = Tok.RED if i == 0 else Tok.BLUE
-	var c := _charge_btn[i]
-	var prog := 1.0 if u.charge_cd <= 0.0 else 1.0 - u.charge_cd / SumoData.CHARGE_COOLDOWN
-	_round_button(v, c, col, ready, _charge_down[i] > 0.0, prog)
-	v.draw_set_transform(c, rot, Vector2.ONE)
-	var cc := Tok.IVORY if ready else Color(Tok.IVORY, 0.4)
-	# two stacked chevrons pointing "forward" (up on the screen for the bottom player)
-	for k in 2:
-		var y := -22.0 + k * 40.0
-		v.draw_colored_polygon(PackedVector2Array([Vector2(0, y - 36), Vector2(46, y + 6), Vector2(26, y + 18), Vector2(0, y - 14), Vector2(-26, y + 18), Vector2(-46, y + 6)]), cc)
+	var cd := 0.0 if u.charge_cd <= 0.0 else u.charge_cd / SumoData.CHARGE_COOLDOWN
+	v.draw_set_transform(_charge_btn[i], rot, Vector2.ONE)
+	ControlArt.round_button(v, Vector2.ZERO, 104.0, col, "charge", {"down": _charge_down[i] > 0.0, "disabled": not ready and cd <= 0.0, "cooldown": cd})
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_guard_button(v: Control, i: int, rot: float) -> void:
 	var u := eng.units[i]
 	var ready := u.stamina > SumoData.MIN_GUARD_STAMINA and not u.falling
-	var c := _guard_btn[i]
-	_round_button(v, c, Color("4DA3FF") if i == 1 else Color("3E7BD8"), ready, _guard_down[i], -1.0)
-	v.draw_set_transform(c, rot, Vector2.ONE)
-	var cc := Tok.IVORY if ready else Color(Tok.IVORY, 0.4)
-	var shield := PackedVector2Array([Vector2(-48, -50), Vector2(48, -50), Vector2(48, 6), Vector2(0, 58), Vector2(-48, 6)])
-	v.draw_colored_polygon(shield, cc)
-	v.draw_colored_polygon(PackedVector2Array([Vector2(-30, -34), Vector2(30, -34), Vector2(30, 0), Vector2(0, 36), Vector2(-30, 0)]), Color(0.18, 0.4, 0.8, 0.9))
+	v.draw_set_transform(_guard_btn[i], rot, Vector2.ONE)
+	ControlArt.round_button(v, Vector2.ZERO, 104.0, Tok.SLATE_HI, "guard", {"down": _guard_down[i], "disabled": not ready, "active": _guard_down[i]})
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_stick(v: Control, i: int) -> void:
 	var col: Color = Tok.RED if i == 0 else Tok.BLUE
 	var vis: Dictionary = _stick_vis[i]
-	var base: Vector2 = _stick_home[i]
-	var knob: Vector2 = base
 	var active := not vis.is_empty()
-	if active:
-		base = vis["center"]
-		knob = vis["pos"]
-	var a := 0.9 if active else 0.45
-	v.draw_circle(base, 150.0, Color(0, 0, 0, 0.28 * a))
-	v.draw_arc(base, 150.0, 0.0, TAU, 56, Color(col, a), 8.0, true)
-	v.draw_arc(base, 106.0, 0.0, TAU, 48, Color(Tok.IVORY, 0.12 * a), 3.0, true)
-	v.draw_circle(knob + Vector2(0.0, 7.0), 70.0, Color(0, 0, 0, 0.35 * a))
-	v.draw_circle(knob, 70.0, Color(col.darkened(0.3), a))
-	v.draw_circle(knob - Vector2(0, 5.0), 62.0, Color(col, a))
-	v.draw_arc(knob - Vector2(0, 5.0), 44.0, PI * 1.1, PI * 1.6, 10, Color(1, 1, 1, 0.4 * a), 6.0, true)
+	var base: Vector2 = vis["center"] if active else _stick_home[i]
+	var knob: Vector2 = vis["pos"] if active else base
+	ControlArt.joystick(v, base, 140.0, knob, active, col)
 
 func _draw_controls(v: Control) -> void:
 	_draw_stick(v, 0)

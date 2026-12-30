@@ -1,0 +1,17 @@
+Tasks: 296 total,   1 running, 295 sleeping,   0 stopped,   0 zombie
+  Mem:  4008512K total,  3774620K used,   233892K free,    34948K buffers
+ Swap:  3006380K total,   655156K used,  2351224K free,  2018204K cached
+400%cpu  15%user  19%nice  65%sys 273%idle   8%iow  15%irq   4%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 2176 u0_a158      20   0  17G 200M 150M S 53.8   5.1   0:04.87 com.google.android.apps.messaging
+15493 u0_a238      10 -10  16G 322M 143M S 26.9   8.2   0:37.45 com.multiarena.godot
+  451 system       -3  -8  10G 8.1M 7.4M S  7.6   0.2   8:09.47 android.hardware.graphics.composer3-service.ranchu
+  650 system       18  -2  22G 364M 220M S  3.8   9.2   2:20.33 system_server
+  475 system       -3   0  11G  29M  17M S  3.8   0.7   3:24.78 surfaceflinger
+  437 audioserver  20   0  11G 6.8M 6.1M S  3.8   0.1   0:32.32 android.hardware.audio.service
+  341 root         20   0    0    0    0 D  3.8   0.0   0:01.13 [jbd2/dm-5-8]
+15649 shell        20   0  10G 5.3M 4.5M R  0.0   0.1   0:00.01 top -b -n 1 -m 12
+15306 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u17:4-fscrypt_read_queue]
+15303 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/u17:1-fscrypt_read_queue]
+15293 root         20   0    0    0    0 I  0.0   0.0   0:00.01 [kworker/3:2-events]
+15161 root         20   0    0    0    0 I  0.0   0.0   0:00.09 [kworker/0:4-events]

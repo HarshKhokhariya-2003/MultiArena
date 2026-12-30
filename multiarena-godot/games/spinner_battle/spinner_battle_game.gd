@@ -276,6 +276,10 @@ func _draw_arena(v: Control, pal: Dictionary) -> void:
 		for k in 24:   # radial brushed-metal spokes
 			var a := TAU * k / 24.0
 			v.draw_line(c + Vector2(cos(a), sin(a)) * r * 0.2, c + Vector2(cos(a), sin(a)) * r * 0.97, Color(1, 1, 1, 0.045) if k % 2 == 0 else Color(0, 0, 0, 0.05), 3.0)
+	_half_disc(v, c, r * 0.99, true, Color(Tok.BLUE, 0.12))
+	_half_disc(v, c, r * 0.99, false, Color(Tok.RED, 0.12))
+	if _quality != "low":
+		ArtLib.spark(v, c, r * 0.2, Color(Tok.GOLD, 0.22))
 	v.draw_arc(c, r * 0.62, 0.0, TAU, 64, Color(accent, 0.55), 2.2, true)
 	v.draw_arc(c, r * 0.30, 0.0, TAU, 48, Color(accent, 0.4), 1.6, true)
 	v.draw_circle(c, r * 0.07, Color(accent, 0.8))
@@ -348,14 +352,26 @@ func _draw_effects(v: Control) -> void:
 		var vel: Vector2 = p["v"]
 		v.draw_line(pos, pos - vel * 0.025, Color(1, 0.85, 0.45, 1.0 - t), 2.2)
 
+## Half disc (top = blue side, bottom = red side) used for the duel tint on round arenas.
+func _half_disc(v: Control, c: Vector2, r: float, top: bool, col: Color) -> void:
+	var pts := PackedVector2Array()
+	var a0 := PI if top else 0.0
+	for k in 25:
+		var an := a0 + PI * k / 24.0
+		pts.append(c + Vector2(cos(an), sin(an)) * r)
+	v.draw_colored_polygon(pts, col)
+
 func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 	var u := eng.units[i]
 	var col: Color = Tok.RED if i == 0 else Tok.BLUE
 	v.draw_set_transform(c, rot, Vector2.ONE)
 	var chip := Rect2(Vector2(-300.0, -66.0), Vector2(600.0, 132.0))
 	ArtLib.rr(v, Rect2(chip.position + Vector2(0, 8), chip.size), Tok.INK_DEEP, 40.0)
-	ArtLib.rr(v, chip, Tok.INK_SOFT, 40.0, col, 6.0)
-	v.draw_circle(Vector2(-246.0, -8.0), 26.0, col)
+	ArtLib.rr(v, chip, col, 40.0, Tok.INK_DEEP, 6.0)
+	ArtLib.rr(v, Rect2(chip.position + Vector2(10, 7), Vector2(chip.size.x - 20, 34)), Color(1, 1, 1, 0.16), 17.0)
+	ArtLib.rr(v, Rect2(Vector2(-218.0, -6.0), Vector2(520.0, 50.0)), Color(Tok.INK_DEEP, 0.4), 24.0)
+	ArtLib.spark(v, Vector2(-250.0, -6.0), 28.0, Tok.GOLD, Tok.INK_DEEP, 4.0)
+	v.draw_string_outline(Tok.FONT, Vector2(-206.0, -14.0), player_names[i].to_upper() + "  ·  " + str(SBData.character(_chars[i])["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 440, 32, 10, Tok.INK_DEEP)
 	v.draw_string(Tok.FONT, Vector2(-206.0, -14.0), player_names[i].to_upper() + "  ·  " + str(SBData.character(_chars[i])["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 440, 32, Tok.IVORY)
 	# spin energy bar
 	var f := clampf(u.energy / 100.0, 0.0, 1.0)
@@ -372,6 +388,8 @@ func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 	for k in need:
 		var on := k < life.round_wins[i]
 		v.draw_circle(Vector2(170.0 + k * 38.0, 17.0), 13.0, Tok.GOLD if on else Tok.INK_DEEP)
+		if not on:
+			v.draw_arc(Vector2(170.0 + k * 38.0, 17.0), 13.0, 0.0, TAU, 16, Color(1, 1, 1, 0.35), 2.0, true)
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_hud(v: Control) -> void:

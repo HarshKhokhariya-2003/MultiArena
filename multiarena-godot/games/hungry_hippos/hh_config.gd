@@ -21,8 +21,8 @@ const ARENAS := {
 }
 const MARBLE_COLORS := ["F0524D", "3A82F0", "39B87F", "9B5BE0", "F58A3C", "35C9D6", "F0629F"]
 const HIPPOS := [
+	{"body": "F27A7A", "dark": "C94F4F", "belly": "FAC0C0"},
 	{"body": "7AA8F0", "dark": "4F7FCB", "belly": "B5D0FA"},
-	{"body": "F08AA8", "dark": "C75F7E", "belly": "F9C3D3"},
 ]
 
 static func level_for(difficulty: String, strength: String) -> String:

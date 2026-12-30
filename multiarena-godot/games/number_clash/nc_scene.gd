@@ -10,7 +10,7 @@ const CY := 1270.0
 const TILE_Y := 150.0
 const TILE_H := 220.0
 const CLAIM_RECT := Rect2(0.0, 830.0, 960.0, 120.0)
-const P_COL := [Color("3A82F0"), Color("F0524D")]
+const P_COL := [Tok.RED, Tok.BLUE]
 const BAND := ["F5C34D", "F58A3C", "F0524D", "E05CB0", "9B5BE0", "397FE8", "35C9D6", "39B87F"]
 
 var world: NcWorld
@@ -26,10 +26,12 @@ var _fx: Array = []
 var _end_t := -1.0
 var _shake := [0.0, 0.0]
 var _flash := ""
+var _quality := "high"
 var _flash_t := 0.0
 
 func _game_setup() -> void:
 	game_id = "numberClash"
+	_quality = str(Save.setting("quality"))
 	sound_pack = "numberClash"
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
@@ -189,6 +191,9 @@ func _paint_static() -> void:
 	r.seed = 12
 	for k in 26:
 		c.draw_circle(Vector2(r.randf() * _vp.x, r.randf() * _vp.y), r.randf_range(14.0, 50.0), Color(1, 1, 1, 0.06))
+	if _quality != "low":
+		ArtLib.duel_wash(c, Rect2(0.0, 0.0, _vp.x, _vp.y * 0.5), Rect2(0.0, _vp.y * 0.5, _vp.x, _vp.y * 0.5), 0.0, 0.09)
+		ArtLib.spark(c, _vp * 0.5, 130.0, Color(Tok.GOLD, 0.2))
 
 func _paint() -> void:
 	if world == null:
@@ -211,17 +216,20 @@ func _paint_header(c: Control) -> void:
 		var x := 150.0 + p * 466.0
 		var r := Rect2(x, 36.0, 440.0, 144.0)
 		var lead: bool = int(world.score[p]) > int(world.score[1 - p])
-		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.3), 30)
-		ArtLib.rr(c, r, Tok.INK_DEEP, 30, Tok.GOLD if lead else Tok.INK_SOFT, 7.0 if lead else 5.0)
-		c.draw_circle(Vector2(x + 34.0, r.position.y + 46.0), 12.0, P_COL[p])
+		var pcol: Color = P_COL[p]
+		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)
+		ArtLib.rr(c, r, pcol.lightened(0.1) if lead else pcol.darkened(0.1), 30, Tok.GOLD if lead else Tok.INK_DEEP, 6.0)
+		ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 22)), Color(1, 1, 1, 0.2 if lead else 0.12), 14)
+		ArtLib.rr(c, Rect2(r.end.x - 240.0, r.position.y + 22.0, 210.0, 100.0), Tok.INK_DEEP, 26, Tok.GOLD if lead else Color(1, 1, 1, 0.0), 4.0)
+		c.draw_circle(Vector2(x + 34.0, r.position.y + 46.0), 12.0, Tok.IVORY)
 		_ltxt(c, _who(p), Vector2(x + 56.0, r.position.y + 46.0), 38, Tok.IVORY, 220.0)
-		_ltxt(c, "Rounds won %d" % int(world.round_wins[p]), Vector2(x + 30.0, r.position.y + 106.0), 28, Tok.GOLD, 250.0)
+		_ltxt(c, "Rounds won %d" % int(world.round_wins[p]), Vector2(x + 30.0, r.position.y + 106.0), 28, Tok.GOLD if lead else Tok.IVORY, 250.0)
 		var txt := str(int(world.score[p]))
 		var fs := 96 if txt.length() < 3 else 70
 		c.draw_string_outline(Tok.FONT, Vector2(r.end.x - 230.0, r.position.y + 104.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, fs, 12, Color(0, 0, 0, 0.6))
-		c.draw_string(Tok.FONT, Vector2(r.end.x - 230.0, r.position.y + 104.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, fs, Tok.IVORY)
+		c.draw_string(Tok.FONT, Vector2(r.end.x - 230.0, r.position.y + 104.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, fs, Tok.GOLD if lead else Tok.IVORY)
 	var pill := Rect2(150.0, 196.0, _vp.x - 174.0, 54.0)
-	ArtLib.rr(c, pill, Color(0, 0, 0, 0.4), 27)
+	ArtLib.rr(c, pill, Color(0, 0, 0, 0.5), 27, Color(Tok.GOLD, 0.45), 3.0)
 	var left := maxf(0.0, NcWorld.ROUND_T - world.t) if world.phase == "play" else 0.0
 	var bar := Rect2(pill.position + Vector2(10, 40), Vector2(pill.size.x - 20.0, 7.0))
 	c.draw_rect(bar, Color(1, 1, 1, 0.15))
@@ -233,7 +241,7 @@ func _paint_board(c: Control, p: int) -> void:
 	var off := Vector2(sin(sh * 40.0) * 14.0 * sh, 0.0)
 	c.draw_set_transform_matrix(_xf(p) * Transform2D(0.0, off))
 	ArtLib.rr(c, Rect2(-14, -6, BW + 28, BH + 28), Color(0, 0, 0, 0.3), 36)
-	ArtLib.rr(c, Rect2(-14, -14, BW + 28, BH + 28), Color(Color(str(look["edge"])), 0.92), 36, Color(1, 1, 1, 0.4), 4.0)
+	ArtLib.rr(c, Rect2(-14, -14, BW + 28, BH + 28), Color(Color(str(look["edge"])), 0.92), 36, Color(P_COL[p], 0.85), 5.0)
 	var sum: int = world.sum_of(p)
 	var tcol := Color(str(look["tile"]))
 	# Target and running sum.

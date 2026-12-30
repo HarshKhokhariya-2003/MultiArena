@@ -1,0 +1,357 @@
+{
+  "assets": [
+    {
+      "source_script": "art-src/blender/sumo_render.py + sumo_char.py + sumo_post.py",
+      "runtime": "multiarena-godot/(superseded by assets/sprites/sumo2)",
+      "size_px": [
+        256,
+        256
+      ],
+      "license": "original, generated in Blender, project-owned",
+      "description": "sumo wrestler animation frames (P1 coral / P2 blue mawashi)"
+    },
+    {
+      "source_script": "art-src/blender/sumo_post.py",
+      "runtime": "multiarena-godot/assets/sprites/sumo/{p1,p2}_{anim}_sheet.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "license": "original, generated in Blender, project-owned",
+      "description": "horizontal sprite sheets per animation"
+    },
+    {
+      "source_script": "art-src/blender/sumo_render.py",
+      "runtime": "multiarena-godot/assets/sprites/sumo/{p1,p2}_face_{neutral,strain,shocked}.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "license": "original, generated in Blender, project-owned",
+      "description": "idle pose with alternate facial expressions"
+    },
+    {
+      "source_script": "art-src/blender/sumo_post.py",
+      "runtime": "multiarena-godot/assets/sprites/sumo/shadow.png",
+      "size_px": [
+        256,
+        256
+      ],
+      "license": "original, generated in Blender, project-owned",
+      "description": "soft contact shadow"
+    },
+    {
+      "source_script": "art-src/blender/sumo_post.py",
+      "runtime": "multiarena-godot/assets/sprites/sumo/dust_{00,01,02}.png",
+      "size_px": [
+        128,
+        128
+      ],
+      "license": "original, generated in Blender, project-owned",
+      "description": "dust puff frames (procedural, Pillow)"
+    },
+    {
+      "source_script": "art-src/blender/sumo_arena.py",
+      "runtime": "multiarena-godot/assets/sprites/sumo/dohyo_arena.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "license": "original, generated in Blender, project-owned",
+      "description": "top-down dohyo; centre (512,512), playable inner radius 386px"
+    },
+    {
+      "source_script": "art-src/blender/sumo_post.py",
+      "runtime": "multiarena-godot/assets/sprites/sumo/sumo_frames.json",
+      "size_px": null,
+      "license": "original, generated in Blender, project-owned",
+      "description": "frame counts, fps, arena radii"
+    },
+    {
+      "source_script": "art-src/blender/pool_table.py",
+      "runtime": "multiarena-godot/assets/sprites/pool/table.png",
+      "size_px": [
+        1024,
+        2048
+      ],
+      "description": "Top-down pool table; table body occupies y 96..1952 (transparent padding above/below). Pixel coords, origin top-left.",
+      "layout_px": {
+        "cloth_playing_rect": {
+          "x": 96,
+          "y": 192,
+          "w": 832,
+          "h": 1664,
+          "note": "exactly 1:2; cushion nose (inner cushion edge) == this rect"
+        },
+        "cushion_inner_edge_rect": {
+          "x": 96,
+          "y": 192,
+          "w": 832,
+          "h": 1664
+        },
+        "cushion_back_rect": {
+          "x": 52,
+          "y": 148,
+          "w": 920,
+          "h": 1752
+        },
+        "outer_table_rect": {
+          "x": 0,
+          "y": 96,
+          "w": 1024,
+          "h": 1856
+        },
+        "rail_wood_width": 52,
+        "cushion_width": 44,
+        "pockets": [
+          {
+            "name": "top_left",
+            "cx": 88,
+            "cy": 184,
+            "r": 46
+          },
+          {
+            "name": "top_right",
+            "cx": 936,
+            "cy": 184,
+            "r": 46
+          },
+          {
+            "name": "bottom_left",
+            "cx": 88,
+            "cy": 1864,
+            "r": 46
+          },
+          {
+            "name": "bottom_right",
+            "cx": 936,
+            "cy": 1864,
+            "r": 46
+          },
+          {
+            "name": "side_left",
+            "cx": 84,
+            "cy": 1024,
+            "r": 42
+          },
+          {
+            "name": "side_right",
+            "cx": 940,
+            "cy": 1024,
+            "r": 42
+          }
+        ],
+        "pocket_note": "r = hole radius in the sprite; corner centres sit 8px outside the cloth corner, side centres 12px outside the cushion nose",
+        "diamond_sights": "3 per half long rail, 3 per short rail (rail centre lines x=26/998, y=122/1926)"
+      },
+      "license": "original, generated procedurally in Blender, project-owned"
+    },
+    {
+      "source_script": "art-src/blender/pool_balls.py + gen_ball_textures.py",
+      "runtime": "multiarena-godot/assets/sprites/pool/ball{01..15}.png, multiarena-godot/assets/sprites/pool/cue_ball.png",
+      "size_px": [
+        128,
+        128
+      ],
+      "description": "Glossy pool balls (1-7 solid, 8 black, 9-15 stripes), number decals facing camera; ball body diameter ~117px of 128 (centre 64,64)",
+      "license": "original, generated procedurally in Blender, project-owned"
+    },
+    {
+      "source_script": "art-src/blender/pool_balls.py",
+      "runtime": "multiarena-godot/assets/sprites/pool/ball_shadow.png",
+      "size_px": [
+        192,
+        192
+      ],
+      "description": "Soft black sun-shadow, same world scale as ball sprites; centre the sprite on the ball centre (shadow is offset toward bottom-right inside the image); alpha<=0.6",
+      "license": "original, generated procedurally in Blender, project-owned"
+    },
+    {
+      "source_script": "art-src/blender/pool_cue.py",
+      "runtime": "multiarena-godot/assets/sprites/pool/cue_stick.png",
+      "size_px": [
+        1200,
+        48
+      ],
+      "description": "Pool cue, horizontal; butt at left, tip at right (+X = shot direction); axis at y=24; tip end x~1183, butt end x~2",
+      "license": "original, generated procedurally in Blender, project-owned"
+    },
+    {
+      "source_script": "art-src/blender/pingpong_assets.py",
+      "runtime": "multiarena-godot/assets/sprites/pingpong/table.png",
+      "size_px": [
+        1024,
+        1792
+      ],
+      "description": "Top-down table tennis table, portrait; bevelled dark-navy side edge, raised white lip, painted lines",
+      "layout_px": {
+        "outer": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 1792
+        },
+        "playing_surface_inside_lip": {
+          "x": 56,
+          "y": 56,
+          "w": 912,
+          "h": 1680
+        },
+        "painted_boundary_lines_outer": {
+          "x": 70,
+          "y": 70,
+          "w": 884,
+          "h": 1652
+        },
+        "line_width": 12,
+        "centre_line_x": [
+          509,
+          515
+        ],
+        "centre_line_note": "runs along the length (vertical in portrait); no centre circle"
+      },
+      "license": "original, generated procedurally in Blender, project-owned"
+    },
+    {
+      "source_script": "art-src/blender/pingpong_assets.py",
+      "runtime": "multiarena-godot/assets/sprites/pingpong/net.png",
+      "size_px": [
+        1024,
+        96
+      ],
+      "description": "Net: mesh, white top tape, end posts/clamps; viewed from a ~52deg tilted orthographic camera; spans full table width",
+      "license": "original, generated procedurally in Blender, project-owned"
+    },
+    {
+      "source_script": "art-src/blender/pingpong_assets.py",
+      "runtime": "multiarena-godot/assets/sprites/pingpong/paddle_red.png, multiarena-godot/assets/sprites/pingpong/paddle_blue.png",
+      "size_px": [
+        256,
+        384
+      ],
+      "description": "Paddles top-down, handle pointing down; blade centre (128,118) radius ~97x101px, handle y 205..357",
+      "license": "original, generated procedurally in Blender, project-owned"
+    },
+    {
+      "source_script": "art-src/blender/pingpong_assets.py",
+      "runtime": "multiarena-godot/assets/sprites/pingpong/paddle_shadow.png",
+      "size_px": [
+        256,
+        384
+      ],
+      "description": "Soft shadow matching paddle layout (offset bottom-right), alpha<=0.5; draw under paddle at same position",
+      "license": "original, generated procedurally in Blender, project-owned"
+    },
+    {
+      "source_script": "art-src/blender/pingpong_assets.py",
+      "runtime": "multiarena-godot/assets/sprites/pingpong/ball_white.png, multiarena-godot/assets/sprites/pingpong/ball_orange.png",
+      "size_px": [
+        96,
+        96
+      ],
+      "description": "Celluloid table tennis ball; diameter ~84px of 96",
+      "license": "original, generated procedurally in Blender, project-owned"
+    },
+    {
+      "source_script": "art-src/blender/pingpong_assets.py",
+      "runtime": "multiarena-godot/assets/sprites/pingpong/ball_shadow.png",
+      "size_px": [
+        144,
+        144
+      ],
+      "description": "Soft ball shadow, same scale as ball sprite, centre on ball centre; alpha<=0.5",
+      "license": "original, generated procedurally in Blender, project-owned"
+    },
+    {
+      "source_script": "art-src/blender/sumo2_render.py + sumo_char.py + sumo2_post.py",
+      "source_blend": "art-src/blend/sumo2_{p1,p2}.blend",
+      "runtime": "multiarena-godot/assets/sprites/sumo2/{p1,p2}_{idle,walk,run,push,guard,knockback,stumble,fall,victory,defeat}_{front,frontright,right,backright,back}.png + frames.json",
+      "size_px": [
+        160,
+        160
+      ],
+      "license": "original, generated procedurally in Blender, project-owned",
+      "description": "directional sumo wrestler strips (310 frames, cropped, pivot 80,104, mirror for left headings)"
+    },
+    {
+      "source_script": "art-src/blender/sumo2_dohyo.py + sumo2_post.py",
+      "runtime": "multiarena-godot/assets/sprites/sumo2/dohyo.png",
+      "size_px": [
+        1024,
+        1024
+      ],
+      "license": "original, generated procedurally in Blender, project-owned",
+      "description": "dohyo arena, inner radius 386px, centre 512,512"
+    },
+    {
+      "source_script": "art-src/blender/sumo2_post.py",
+      "runtime": "multiarena-godot/assets/sprites/sumo2/dust_puff_00..03.png, impact_ring.png",
+      "size_px": [
+        96,
+        96
+      ],
+      "license": "original, generated procedurally in Blender, project-owned",
+      "description": "dust puff particles (96) and impact ring (128x128)"
+    },
+    {
+      "source_script": "art-src/blender/thumbs2_racingCars.py + thumbs2_lib.py + thumbs2_post.py",
+      "runtime": "multiarena-godot/assets/thumbs/racingCars.png",
+      "size_px": [
+        640,
+        480
+      ],
+      "license": "original, generated procedurally in Blender (Cycles) and Pillow, project-owned",
+      "description": "Game thumbnail (set 2): two open-wheel race cars on kerbed curved track"
+    },
+    {
+      "source_script": "art-src/blender/thumbs2_penaltyShootout.py + thumbs2_lib.py + thumbs2_post.py",
+      "runtime": "multiarena-godot/assets/thumbs/penaltyShootout.png",
+      "size_px": [
+        640,
+        480
+      ],
+      "license": "original, generated procedurally in Blender (Cycles) and Pillow, project-owned",
+      "description": "Game thumbnail (set 2): night stadium penalty: diving keeper, goal net, crowd, football"
+    },
+    {
+      "source_script": "art-src/blender/thumbs2_rockPaperScissors.py + thumbs2_lib.py + thumbs2_post.py",
+      "runtime": "multiarena-godot/assets/thumbs/rockPaperScissors.png",
+      "size_px": [
+        640,
+        480
+      ],
+      "license": "original, generated procedurally in Blender (Cycles) and Pillow, project-owned",
+      "description": "Game thumbnail (set 2): rock, paper, scissors hands with coral/green/blue sleeves"
+    },
+    {
+      "source_script": "art-src/blender/thumbs2_tugOfWar.py + thumbs2_lib.py + thumbs2_post.py",
+      "runtime": "multiarena-godot/assets/thumbs/tugOfWar.png",
+      "size_px": [
+        640,
+        480
+      ],
+      "license": "original, generated procedurally in Blender (Cycles) and Pillow, project-owned",
+      "description": "Game thumbnail (set 2): two characters in a tug of war over a mud marker"
+    },
+    {
+      "source_script": "art-src/blender/thumbs2_swordDuel.py + thumbs2_lib.py + thumbs2_post.py",
+      "runtime": "multiarena-godot/assets/thumbs/swordDuel.png",
+      "size_px": [
+        640,
+        480
+      ],
+      "license": "original, generated procedurally in Blender (Cycles) and Pillow, project-owned",
+      "description": "Game thumbnail (set 2): two fighters crossing swords with spark burst in torch-lit courtyard"
+    },
+    {
+      "source_script": "art-src/blender/thumbs2_sumoBattle.py + thumbs2_lib.py + thumbs2_post.py",
+      "runtime": "multiarena-godot/assets/thumbs/sumoBattle.png",
+      "size_px": [
+        640,
+        480
+      ],
+      "license": "original, generated procedurally in Blender (Cycles) and Pillow, project-owned",
+      "description": "Game thumbnail (set 2): two sumo wrestlers locked on a dohyo (3D re-render)"
+    }
+  ]
+}

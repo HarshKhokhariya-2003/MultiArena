@@ -18,6 +18,7 @@ var _flash := {"player": -1, "t": 0.0}
 var _clock := 0.0
 var _quality := "high"
 var _reduce := false
+var _tex: Dictionary = {}
 
 func _game_setup() -> void:
 	game_id = "pingPong"
@@ -33,6 +34,11 @@ func _game_setup() -> void:
 		player_names = ["Red", "Blue"]
 	var bd := Backdrop.new()
 	add_child(bd)
+	_tex = {
+		"table": load("res://assets/sprites/pingpong/table.png"), "net": load("res://assets/sprites/pingpong/net.png"),
+		"pad0": load("res://assets/sprites/pingpong/paddle_red.png"), "pad1": load("res://assets/sprites/pingpong/paddle_blue.png"),
+		"padsh": load("res://assets/sprites/pingpong/paddle_shadow.png"), "ball": load("res://assets/sprites/pingpong/ball_white.png"),
+		"ballsh": load("res://assets/sprites/pingpong/ball_shadow.png")}
 	_view = Control.new()
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -173,67 +179,46 @@ func _paint() -> void:
 	_draw_scoreboard(v)
 
 func _draw_table(v: Control) -> void:
+	# Blender top-down table: the 911x1679 px playing surface (inset 56 px) maps onto ARENA.
 	var a := PPParams.ARENA
-	var outer := a.grow(10.0)
-	# soft floor shadow, then the table's visible thickness (we look at it from slightly above)
+	var k := a.size.x / 911.0
 	if _quality != "low":
-		for k in 3:
-			ArtLib.rr(v, _mv(outer.grow(6.0 + k * 5.0), Vector2(0.0, 22.0)), Color(0, 0, 0, 0.12), 26.0)
-	ArtLib.rr(v, _mv(outer, Vector2(0.0, 14.0)), Color("0E3B33"), 22.0)
-	ArtLib.rr(v, outer, Color("EDE7D8"), 22.0)                   # rim
-	ArtLib.rr(v, a, Color("1D8A6B"), 14.0)                        # playing surface
-	ArtLib.rr(v, Rect2(a.position, Vector2(a.size.x, a.size.y * 0.5)), Color(1, 1, 1, 0.045), 14.0)
-	# subtle alternating bands give the felt a printed, lit look
-	if _quality == "high":
-		var bands := 8
-		for i in bands:
-			if i % 2 == 0:
-				v.draw_rect(Rect2(a.position.x + 7.0, a.position.y + a.size.y * i / bands + (7.0 if i == 0 else 0.0), a.size.x - 14.0, a.size.y / bands - (7.0 if i == 0 or i == bands - 1 else 0.0)), Color(0, 0, 0, 0.035))
-	# boundary lines
-	var line := Color("F4F1E8")
-	var inset := a.grow(-5.0)
-	v.draw_rect(inset, line, false, 1.6)
-	v.draw_line(Vector2(a.position.x + a.size.x * 0.5, inset.position.y), Vector2(a.position.x + a.size.x * 0.5, inset.end.y), Color(line, 0.5), 1.0)
+		for i in 3:
+			ArtLib.rr(v, _mv(a.grow(14.0 + i * 6.0), Vector2(0.0, 20.0)), Color(0, 0, 0, 0.12), 26.0)
+	v.draw_texture_rect(_tex["table"], Rect2(a.position - Vector2(56.0, 56.0) * k, Vector2(1024.0, 1792.0) * k), false)
 
 func _draw_net(v: Control) -> void:
 	var a := PPParams.ARENA
 	var y := a.position.y + a.size.y * 0.5
-	var l := a.position.x - 7.0
-	var r := a.end.x + 7.0
-	v.draw_rect(Rect2(l, y - 5.0 + 3.0, r - l, 10.0), Color(0, 0, 0, 0.22))           # net shadow
-	v.draw_rect(Rect2(l, y - 5.0, r - l, 10.0), Color(0.08, 0.1, 0.13, 0.55))         # mesh body
-	var x := l + 4.0
-	while x < r:
-		v.draw_line(Vector2(x, y - 5.0), Vector2(x, y + 5.0), Color(1, 1, 1, 0.22), 0.6)
-		x += 6.0
-	v.draw_rect(Rect2(l, y - 6.0, r - l, 2.4), Color("F4F1E8"))                         # tape
-	for px in [l, r]:
-		v.draw_circle(Vector2(px, y), 5.0, Color(0, 0, 0, 0.3))
-		v.draw_circle(Vector2(px, y - 1.0), 4.4, Color("2D3544"))
-		v.draw_circle(Vector2(px - 1.0, y - 2.0), 1.6, Color(1, 1, 1, 0.55))
+	var w := a.size.x + 36.0
+	var h := w * 96.0 / 1024.0
+	v.draw_texture_rect(_tex["net"], Rect2(a.position.x - 18.0, y - h * 0.5, w, h), false)
 
 func _pad_color(p: int) -> Color:
 	return Tok.RED if p == 0 else Tok.BLUE
 
 func _draw_paddle(v: Control, p: int) -> void:
-	var w := PPParams.PADDLE_WIDTH
-	var h := PPParams.PADDLE_HEIGHT
 	var c := Vector2(eng.pad_x[p], PPParams.paddle_y(p))
 	var back := 1.0 if p == 0 else -1.0       # towards the player's end line
-	ArtLib.rr(v, Rect2(c - Vector2(w * 0.5 - 2.0, h * 0.5 - 6.0), Vector2(w - 4.0, h)), Color(0, 0, 0, 0.25), 7.0)  # contact shadow
-	# grip behind the blade
-	ArtLib.rr(v, Rect2(c + Vector2(-9.0, back * (h * 0.5 - 2.0) - (0.0 if p == 0 else 12.0)), Vector2(18.0, 12.0)), Color("6B4A33"), 4.0)
-	var base := _pad_color(p)
-	ArtLib.rr(v, Rect2(c - Vector2(w * 0.5, h * 0.5), Vector2(w, h)), base.darkened(0.4), 7.0)
-	ArtLib.rr(v, Rect2(c - Vector2(w * 0.5 + 0.0, h * 0.5 + 1.5), Vector2(w, h - 1.5)), base, 7.0)
-	ArtLib.rr(v, Rect2(c - Vector2(w * 0.5 - 6.0, h * 0.5 + 0.5), Vector2(w - 12.0, 3.2)), Color(1, 1, 1, 0.42), 2.0)
+	var k := 0.31                              # 256 px sprite -> ~80 units
+	var sz := Vector2(256.0, 330.0) * k           # handle end trimmed so it stays clear of the scoreboard
+	var blade := c + Vector2(0.0, back * 29.0)  # blade centre sits behind the contact line
+	var rot := 0.0 if p == 0 else PI
+	var anchor := Vector2(sz.x * 0.5, 128.0 * k)  # blade centre inside the sprite
+	v.draw_set_transform(_org + (blade + Vector2(5.0, 10.0)) * _s, rot, Vector2(_s, _s))
+	v.draw_texture_rect_region(_tex["padsh"], Rect2(-anchor, sz), Rect2(0, 0, 256, 330), Color(1, 1, 1, 0.8))
+	v.draw_set_transform(_org + blade * _s, rot, Vector2(_s, _s))
+	v.draw_texture_rect_region(_tex["pad%d" % p], Rect2(-anchor, sz), Rect2(0, 0, 256, 330))
+	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	v.draw_set_transform(_org, 0.0, Vector2(_s, _s))
 	if eng.touching[p]:
-		v.draw_arc(c, w * 0.5 + 8.0, 0.0, TAU, 40, Color(base, 0.55), 1.8, true)
+		v.draw_arc(blade, 46.0, 0.0, TAU, 40, Color(_pad_color(p), 0.55), 2.0, true)
 
 func _draw_ball_shadow(v: Control) -> void:
 	var lift := 1.0 if eng.phase == "live" else 0.4
-	var r := PPParams.BALL_RADIUS
-	v.draw_circle(eng.ball + Vector2(3.0, 6.0) * lift, r * 1.0, Color(0, 0, 0, 0.28))
+	var d := PPParams.BALL_RADIUS * 3.0
+	var c := eng.ball + Vector2(3.0, 7.0) * lift
+	v.draw_texture_rect(_tex["ballsh"], Rect2(c - Vector2(d, d) * 0.5, Vector2(d, d)), false, Color(1, 1, 1, 0.8))
 
 func _draw_trail(v: Control) -> void:
 	if _quality == "low" or _trail.size() < 2:
@@ -249,14 +234,11 @@ func _draw_ball(v: Control) -> void:
 	var b := eng.ball
 	if eng.phase == "serve":
 		var pulse := 1.0 + 0.12 * sin(_clock * 8.0)
-		v.draw_arc(b, r * 1.9 * pulse, 0.0, TAU, 32, Color(1, 1, 1, 0.45), 1.4, true)
-	v.draw_circle(b, r, Color("D9D4C4"))
-	v.draw_circle(b - Vector2(0.8, 1.0), r * 0.88, Color("FFFFFF"))
-	v.draw_circle(b + Vector2(1.6, 1.8), r * 0.5, Color(0, 0, 0, 0.07))
-	v.draw_circle(b - Vector2(2.8, 3.2), r * 0.3, Color(1, 1, 1, 0.95))
-	# a printed mark that spins with the ball so its rotation reads at speed
-	var a := eng.ball_angle
-	v.draw_arc(b, r * 0.62, a, a + 1.4, 8, Color("E58A2E"), 1.6, true)
+		v.draw_arc(b, r * 1.9 * pulse, 0.0, TAU, 32, Color(1, 1, 1, 0.55), 1.6, true)
+	var d := r * 3.0
+	v.draw_set_transform(_org + b * _s, eng.ball_angle, Vector2(_s, _s))
+	v.draw_texture_rect(_tex["ball"], Rect2(Vector2(-d, -d) * 0.5, Vector2(d, d)), false)
+	v.draw_set_transform(_org, 0.0, Vector2(_s, _s))
 
 func _draw_effects(v: Control) -> void:
 	for r in _rings:
@@ -274,17 +256,8 @@ func _draw_scoreboard(v: Control) -> void:
 	for p in 2:
 		var col := _pad_color(p)
 		var lit := int(_flash["player"]) == p and float(_flash["t"]) > 0.0
-		var cy := (bot_y + vp.y) * 0.5 if p == 0 else top_y * 0.5
+		var cy := (bot_y + vp.y) * 0.5 if p == 0 else maxf(top_y * 0.5, safe.y + 64.0)
 		var rot := 0.0 if (p == 0 or mode == "ai") else PI
 		v.draw_set_transform(Vector2(vp.x * 0.5, cy), rot, Vector2.ONE)
-		var chip := Rect2(Vector2(-250.0, -62.0), Vector2(500.0, 124.0))
-		ArtLib.rr(v, _mv(chip, Vector2(0, 8)), Tok.INK_DEEP, 40.0)
-		ArtLib.rr(v, chip, Tok.INK_SOFT, 40.0, col if not lit else Tok.GOLD, 6.0)
-		v.draw_circle(Vector2(-195.0, 0.0), 26.0, col)
-		v.draw_circle(Vector2(-203.0, -8.0), 8.0, Color(1, 1, 1, 0.5))
-		var nm := player_names[p].to_upper()
-		v.draw_string(Tok.FONT, Vector2(-150.0, 18.0 if nm.length() < 7 else 16.0), nm, HORIZONTAL_ALIGNMENT_LEFT, 250, 54 if nm.length() < 7 else 40, Tok.IVORY)
-		var sc := str(life.scores[p])
-		var big := 90 if not lit else 106
-		v.draw_string(Tok.FONT, Vector2(120.0, 34.0 if not lit else 40.0), sc, HORIZONTAL_ALIGNMENT_CENTER, 110, big, Tok.GOLD if lit else Tok.IVORY)
+		ControlArt.score_plate(v, player_names[p].to_upper(), life.scores[p], col, lit)
 		v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

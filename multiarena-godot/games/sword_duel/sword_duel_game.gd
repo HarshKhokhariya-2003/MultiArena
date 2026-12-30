@@ -402,8 +402,12 @@ func _draw_floor(v: Control, a: Dictionary) -> void:
 		if _quality == "high" and id == "desert":
 			for st in _decor:
 				v.draw_line(Vector2(fl.position.x + st.x * fl.size.x, fl.position.y + st.y * fl.size.y), Vector2(fl.position.x + st.x * fl.size.x + 14.0 * st.z, fl.position.y + st.y * fl.size.y + 8.0), Color(0, 0, 0, 0.18), 0.8)
+	var hh := fl.size.y * 0.5
+	ArtLib.duel_wash(v, Rect2(fl.position, Vector2(fl.size.x, hh)), Rect2(fl.position + Vector2(0.0, hh), Vector2(fl.size.x, hh)), 4.0, 0.1)
 	# centre emblem and start marks
 	var c0 := fl.get_center()
+	if _quality != "low":
+		ArtLib.spark(v, c0, 52.0, Color(Tok.GOLD, 0.22))
 	var glow := 0.5 + 0.5 * sin(_clock * 1.6) if id == "moonlight" else 0.0
 	v.draw_arc(c0, 34.0, 0.0, TAU, 48, Color(accent, 0.45 + 0.25 * glow), 2.2, true)
 	v.draw_arc(c0, 22.0, 0.0, TAU, 40, Color(accent, 0.3), 1.2, true)
@@ -683,8 +687,11 @@ func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 	v.draw_set_transform(c, rot, Vector2.ONE)
 	var chip := Rect2(Vector2(-330.0, -80.0), Vector2(660.0, 160.0))
 	ArtLib.rr(v, Rect2(chip.position + Vector2(0, 8), chip.size), Tok.INK_DEEP, 42.0)
-	ArtLib.rr(v, chip, Tok.INK_SOFT, 42.0, col, 6.0)
-	v.draw_circle(Vector2(-278.0, -34.0), 24.0, col)
+	ArtLib.rr(v, chip, col, 42.0, Tok.INK_DEEP, 6.0)
+	ArtLib.rr(v, Rect2(chip.position + Vector2(10, 7), Vector2(chip.size.x - 20, 38)), Color(1, 1, 1, 0.16), 19.0)
+	ArtLib.rr(v, Rect2(Vector2(-306.0, -12.0), Vector2(612.0, 82.0)), Color(Tok.INK_DEEP, 0.55), 28.0)
+	ArtLib.spark(v, Vector2(-278.0, -34.0), 30.0, Tok.GOLD, Tok.INK_DEEP, 4.0)
+	v.draw_string_outline(Tok.FONT, Vector2(-240.0, -24.0), player_names[i].to_upper() + "  ·  " + str(SwordData.character(_chars[i])["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 420, 30, 10, Tok.INK_DEEP)
 	v.draw_string(Tok.FONT, Vector2(-240.0, -24.0), player_names[i].to_upper() + "  ·  " + str(SwordData.character(_chars[i])["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 420, 30, Tok.IVORY)
 	var hf := f.health / SwordData.MAX_HEALTH
 	var hc: Color = Tok.GREEN if hf > 0.5 else (Tok.GOLD if hf > 0.25 else Tok.RED)
@@ -693,9 +700,12 @@ func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 	_bar(v, Rect2(Vector2(-290.0, 34.0), Vector2(400.0, 16.0)), sf, Color("4DA3FF") if sf > 0.2 else Tok.GOLD)
 	for k in life.rounds_to_win:
 		v.draw_circle(Vector2(170.0 + k * 38.0, 30.0), 13.0, Tok.GOLD if k < life.round_wins[i] else Tok.INK_DEEP)
+		if k >= life.round_wins[i]:
+			v.draw_arc(Vector2(170.0 + k * 38.0, 30.0), 13.0, 0.0, TAU, 16, Color(1, 1, 1, 0.35), 2.0, true)
 	if eng.time_limit > 0.0:
 		var left := maxf(0.0, eng.time_limit - eng.clock)
 		var txt := "OT" if eng.sudden_death else "%d" % ceili(left)
+		v.draw_string_outline(Tok.FONT, Vector2(130.0, -14.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 180, 44, 10, Tok.INK_DEEP)
 		v.draw_string(Tok.FONT, Vector2(130.0, -14.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 180, 44, Tok.GOLD if (left < 10.0 or eng.sudden_death) else Tok.IVORY)
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

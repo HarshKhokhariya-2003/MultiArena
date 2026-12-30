@@ -226,9 +226,13 @@ func _paint_header(c: Control) -> void:
 		var x := 150.0 + p * 466.0
 		var r := Rect2(x, 36.0, 440.0, 144.0)
 		var active: bool = world.current == p and not world.over
-		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.3), 30)
-		ArtLib.rr(c, r, Tok.INK_DEEP, 30, Tok.GOLD if active else Tok.INK_SOFT, 7.0 if active else 5.0)
-		c.draw_circle(Vector2(x + 34.0, r.position.y + 46.0), 12.0, P_COL[p])
+		var pc: Color = P_COL[p]
+		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)
+		ArtLib.rr(c, r, pc.lightened(0.05) if active else pc.darkened(0.3), 30, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
+		ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 24)), Color(1, 1, 1, 0.2 if active else 0.12), 14.0)
+		ArtLib.rr(c, Rect2(r.end - Vector2(150.0, 126.0), Vector2(126.0, 108.0)), Tok.INK_DEEP, 28.0, Tok.GOLD if active else Color(1, 1, 1, 0.0), 4.0)
+		c.draw_circle(Vector2(x + 34.0, r.position.y + 46.0), 12.0, Tok.IVORY)
+		c.draw_arc(Vector2(x + 34.0, r.position.y + 46.0), 12.0, 0.0, TAU, 20, Tok.INK_DEEP, 3.0)
 		_ltxt(c, str(player_names[p]).to_upper(), Vector2(x + 56.0, r.position.y + 46.0), 38, Tok.IVORY, 220.0)
 		_ltxt(c, "First to %d" % world.goal, Vector2(x + 30.0, r.position.y + 106.0), 28, Tok.GOLD, 250.0)
 		var txt := str(int(world.score[p]))
@@ -240,6 +244,10 @@ func _paint_board(c: Control) -> void:
 	var o := _origin()
 	ArtLib.rr(c, Rect2(o - Vector2(34, 28), Vector2(BOARD_W + 68, BOARD_W + 68)), Color(0, 0, 0, 0.3), 44)
 	ArtLib.rr(c, Rect2(o - Vector2(34, 34), Vector2(BOARD_W + 68, BOARD_W + 68)), Color(str(look["board"])), 44, Color(str(look["edge"])), 10.0)
+	if str(Save.setting("quality")) != "low":
+		var fr := Rect2(o - Vector2(34, 34), Vector2(BOARD_W + 68, BOARD_W + 68))
+		c.draw_line(Vector2(fr.position.x + 44.0, fr.end.y - 5.0), Vector2(fr.end.x - 44.0, fr.end.y - 5.0), Color(Tok.RED, 0.9), 6.0)
+		c.draw_line(Vector2(fr.position.x + 44.0, fr.position.y + 5.0), Vector2(fr.end.x - 44.0, fr.position.y + 5.0), Color(Tok.BLUE, 0.9), 6.0)
 	var cell_col := Color(str(look["cell"]))
 	for i in world.cells.size():
 		var ctr := _cell_centre(i)

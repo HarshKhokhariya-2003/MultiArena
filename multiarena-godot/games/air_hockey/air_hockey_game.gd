@@ -212,6 +212,9 @@ func _draw_table(v: Control) -> void:
 		ArtLib.rr(v, a.grow(4.0), Color(0, 0, 0, 0), 18.0, _c("rail_hi", 0.55), 1.6)
 	# surface: soft vertical gradient made of a few bands
 	ArtLib.rr(v, a, _c("surface"), 14.0)
+	var my := AHParams.MID_Y
+	ArtLib.duel_wash(v, Rect2(a.position, Vector2(a.size.x, my - a.position.y)), Rect2(Vector2(a.position.x, my), Vector2(a.size.x, a.end.y - my)), 14.0, 0.13)
+	ArtLib.spark(v, Vector2(a.position.x + a.size.x * 0.5, my), 70.0, Color(Tok.GOLD, 0.3))
 	if _quality != "low" and _theme_id == "classic":
 		ArtLib.rr(v, Rect2(a.position, Vector2(a.size.x, a.size.y * 0.5)), Color(1, 1, 1, 0.05), 14.0)
 	# air holes
@@ -318,12 +321,5 @@ func _draw_scoreboard(v: Control) -> void:
 		var cy := (bot_y + vp.y) * 0.5 if p == 0 else top_y * 0.5
 		var rot := 0.0 if (p == 0 or mode == "ai") else PI
 		v.draw_set_transform(Vector2(vp.x * 0.5, cy), rot, Vector2.ONE)
-		var chip := Rect2(Vector2(-230.0, -46.0), Vector2(460.0, 92.0))
-		ArtLib.rr(v, _mv(chip, Vector2(0, 7)), Tok.INK_DEEP, 32.0)
-		ArtLib.rr(v, chip, Tok.INK_SOFT, 32.0, Tok.GOLD if lit else col, 5.0)
-		v.draw_circle(Vector2(-182.0, 0.0), 20.0, col)
-		v.draw_circle(Vector2(-188.0, -6.0), 6.0, Color(1, 1, 1, 0.5))
-		var nm := player_names[p].to_upper()
-		v.draw_string(Tok.FONT, Vector2(-146.0, 15.0), nm, HORIZONTAL_ALIGNMENT_LEFT, 230, 44 if nm.length() < 7 else 34, Tok.IVORY)
-		v.draw_string(Tok.FONT, Vector2(95.0, 28.0), str(life.scores[p]), HORIZONTAL_ALIGNMENT_CENTER, 110, 76 if not lit else 88, Tok.GOLD if lit else Tok.IVORY)
+		ArtLib.score_badge(v, player_names[p].to_upper(), str(life.scores[p]), col, lit, 480.0, 104.0)
 		v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

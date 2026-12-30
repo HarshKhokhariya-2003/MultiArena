@@ -47,6 +47,37 @@ static func logo(ci: CanvasItem, c: Vector2, r: float, slide: float = 1.0, pop: 
 		star.append(star[0])
 		ci.draw_polyline(star, Tok.INK_DEEP, 4.0, true)
 
+## Gold four-point spark used as the brand accent (logo shape).
+static func spark(ci: CanvasItem, c: Vector2, r: float, col: Color, edge: Color = Color(0, 0, 0, 0), edge_w: float = 0.0) -> void:
+	var star := PackedVector2Array()
+	for i in 8:
+		var rad := r if i % 2 == 0 else r * 0.34
+		var an := -PI / 2.0 + TAU * i / 8.0
+		star.append(c + Vector2(cos(an), sin(an)) * rad)
+	ci.draw_colored_polygon(star, col)
+	if edge_w > 0.0:
+		star.append(star[0])
+		ci.draw_polyline(star, edge, edge_w, true)
+
+## Red half (bottom, player one) and blue half (top, player two) wash over an arena, with the logo spark at the centre.
+static func duel_wash(ci: CanvasItem, top: Rect2, bottom: Rect2, radius: float, strength: float = 0.2) -> void:
+	rr(ci, top, Color(Tok.BLUE, strength), radius)
+	rr(ci, bottom, Color(Tok.RED, strength), radius)
+
+## Player scoreboard badge, drawn around the origin (caller sets the transform): player colour slab, name, dark score plate.
+static func score_badge(ci: CanvasItem, nm: String, score: String, col: Color, lit: bool, w: float = 520.0, h: float = 128.0) -> void:
+	var chip := Rect2(Vector2(-w * 0.5, -h * 0.5), Vector2(w, h))
+	rr(ci, Rect2(chip.position + Vector2(0, 9), chip.size), Tok.INK_DEEP, h * 0.34)
+	rr(ci, chip, col.lightened(0.12) if lit else col, h * 0.34, Tok.INK_DEEP, 6.0)
+	rr(ci, Rect2(chip.position + Vector2(8, 6), Vector2(chip.size.x - 16, h * 0.36)), Color(1, 1, 1, 0.16), h * 0.2)
+	var plate := Rect2(Vector2(w * 0.5 - h * 1.08, -h * 0.5 + 10), Vector2(h * 1.0, h - 20))
+	rr(ci, plate, Tok.INK_DEEP, (h - 20) * 0.34, Tok.GOLD if lit else Color(1, 1, 1, 0.0), 4.0)
+	var nf := 52 if nm.length() < 8 else 40
+	var nx := -w * 0.5 + 34.0
+	ci.draw_string_outline(Tok.FONT, Vector2(nx, 18.0), nm, HORIZONTAL_ALIGNMENT_LEFT, w - h * 1.3, nf, 14, Tok.INK_DEEP)
+	ci.draw_string(Tok.FONT, Vector2(nx, 18.0), nm, HORIZONTAL_ALIGNMENT_LEFT, w - h * 1.3, nf, Tok.IVORY)
+	ci.draw_string(Tok.FONT, Vector2(plate.position.x, 34.0 if not lit else 40.0), score, HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 88 if not lit else 100, Tok.GOLD if lit else Tok.IVORY)
+
 static func wordmark(ci: CanvasItem, c: Vector2, size: int, alpha: float = 1.0) -> void:
 	var f := Tok.FONT
 	var m := f.get_string_size("MULTI", HORIZONTAL_ALIGNMENT_LEFT, -1, size)

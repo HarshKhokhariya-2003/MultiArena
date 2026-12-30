@@ -1,0 +1,128 @@
+{
+  "frame_size": [
+    256,
+    256
+  ],
+  "facing": "up (north) in image space; rotate sprite in game",
+  "variants": [
+    "p1",
+    "p2"
+  ],
+  "file_pattern": "{variant}_{anim}_{NN}.png",
+  "sheet_pattern": "{variant}_{anim}_sheet.png (horizontal strip)",
+  "expressions": "baked per animation (neutral/strain/shocked); also separate full-pose face frames {variant}_face_{neutral|strain|shocked}.png",
+  "animations": {
+    "idle": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "expression": "neutral",
+      "sheet_size": [
+        1024,
+        256
+      ]
+    },
+    "walk": {
+      "frames": 6,
+      "fps": 12,
+      "loop": true,
+      "expression": "neutral",
+      "sheet_size": [
+        1536,
+        256
+      ]
+    },
+    "charge": {
+      "frames": 4,
+      "fps": 10,
+      "loop": false,
+      "expression": "strain",
+      "sheet_size": [
+        1024,
+        256
+      ]
+    },
+    "push": {
+      "frames": 4,
+      "fps": 10,
+      "loop": true,
+      "expression": "strain",
+      "sheet_size": [
+        1024,
+        256
+      ]
+    },
+    "defend": {
+      "frames": 3,
+      "fps": 8,
+      "loop": true,
+      "expression": "strain",
+      "sheet_size": [
+        768,
+        256
+      ]
+    },
+    "knockback": {
+      "frames": 3,
+      "fps": 8,
+      "loop": false,
+      "expression": "shocked",
+      "sheet_size": [
+        768,
+        256
+      ]
+    },
+    "fall": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "expression": "shocked",
+      "sheet_size": [
+        1024,
+        256
+      ]
+    }
+  },
+  "shadow": {
+    "file": "shadow.png",
+    "size": [
+      256,
+      256
+    ],
+    "note": "separate soft contact shadow, offset toward bottom-right; do not rotate with body"
+  },
+  "dust": {
+    "files": [
+      "dust_00.png",
+      "dust_01.png",
+      "dust_02.png"
+    ],
+    "frame_size": [
+      128,
+      128
+    ],
+    "fps": 12
+  },
+  "character_body_center_px": [
+    128,
+    128
+  ],
+  "suggested_display_px": 128,
+  "arena": {
+    "file": "dohyo_arena.png",
+    "size": [
+      1024,
+      1024
+    ],
+    "center_px": [
+      512,
+      512
+    ],
+    "playable_inner_radius_px": 386,
+    "rope_outer_radius_px": 440,
+    "rope_centerline_radius_px": 412,
+    "clay_mound_radius_px": 472,
+    "outer_base_radius_px": 505,
+    "note": "playable_inner_radius_px = inside edge of straw rope; four bales protrude ~12px at N/E/S/W"
+  }
+}

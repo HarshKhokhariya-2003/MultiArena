@@ -8,18 +8,9 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = ArenaTheme.get_theme()
 
-## Safe-area insets in viewport units (zero on desktop).
+## Safe-area insets in viewport units (see SafeArea).
 func safe_insets() -> Vector4:
-	if not OS.has_feature("mobile"):
-		return Vector4.ZERO
-	var vp := get_viewport_rect().size
-	var win := Vector2(DisplayServer.window_get_size())
-	var scr := Vector2(DisplayServer.screen_get_size())
-	var sa := DisplayServer.get_display_safe_area()
-	if win.x <= 0.0 or scr.x <= 0.0:
-		return Vector4.ZERO
-	var k := Vector2(vp.x / win.x, vp.y / win.y)
-	return Vector4(sa.position.x * k.x, sa.position.y * k.y, (scr.x - sa.end.x) * k.x, (scr.y - sa.end.y) * k.y)
+	return SafeArea.insets(get_viewport_rect().size)
 
 func build_base(animate_backdrop: bool = false) -> void:
 	var bd := Backdrop.new()

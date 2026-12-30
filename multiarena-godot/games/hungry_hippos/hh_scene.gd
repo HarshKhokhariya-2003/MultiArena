@@ -3,7 +3,7 @@ extends GameBase
 ## worth three. Against the computer the whole screen is your tap zone; with two players each takes one half.
 
 const HEADER_Y := 36.0
-const P_COL := [Color("3A82F0"), Color("F0524D")]
+const P_COL := [Tok.RED, Tok.BLUE]
 
 var world: HhWorld
 var level := "medium"
@@ -179,6 +179,13 @@ func _paint_static() -> void:
 		c.draw_circle(_c, lerpf(R, 40.0, t), floor_top.lerp(floor_bottom, t))
 	c.draw_arc(_c, R * 0.5, 0.0, TAU, 72, Color(1, 1, 1, 0.08), 5.0, true)
 	c.draw_arc(_c, R * 0.22, 0.0, TAU, 48, Color(1, 1, 1, 0.1), 5.0, true)
+	# Duel identity: red half under player one (bottom), blue half under player two (top).
+	for p in 2:
+		var half := PackedVector2Array()
+		for k in 33:
+			var a := PI * float(k) / 32.0 * (1.0 if p == 0 else -1.0)
+			half.append(_c + Vector2(cos(a), sin(a)) * R)
+		c.draw_colored_polygon(half, Color(P_COL[p], 0.12))
 	var floor_c := _col(str(arena["floor"]))
 	c.draw_circle(_c, 16.0, Color(floor_c, 0.5))
 
@@ -205,21 +212,23 @@ func _paint_header(c: Control) -> void:
 		var x := 150.0 + p * 466.0
 		var r := Rect2(x, HEADER_Y, 440.0, 144.0)
 		var lead: bool = int(world.hip[p]["score"]) > int(world.hip[1 - p]["score"])
-		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.35), 30)
-		ArtLib.rr(c, r, Tok.INK_DEEP, 30, Tok.GOLD if lead else Tok.INK_SOFT, 7.0 if lead else 5.0)
-		c.draw_circle(Vector2(x + 34.0, r.position.y + 46.0), 12.0, P_COL[p])
-		_ltxt(c, str(player_names[p]).to_upper(), Vector2(x + 56.0, r.position.y + 46.0), 38, Tok.IVORY, 220.0)
-		_ltxt(c, "Marbles %d" % int(world.hip[p]["caught"]), Vector2(x + 30.0, r.position.y + 106.0), 30, Tok.GOLD, 250.0)
+		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)
+		ArtLib.rr(c, r, P_COL[p].lightened(0.1) if lead else P_COL[p], 30, Tok.GOLD if lead else Tok.INK_DEEP, 6.0)
+		ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 36.0)), Color(1, 1, 1, 0.16), 18)
+		ArtLib.rr(c, Rect2(r.end.x - 40.0 - 200.0, r.position.y + 14.0, 214.0, 116.0), Tok.INK_DEEP, 30)
+		c.draw_string_outline(Tok.FONT, Vector2(x + 30.0, r.position.y + 46.0 + 38 * 0.36), str(player_names[p]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 190.0, 38, 12, Tok.INK_DEEP)
+		_ltxt(c, str(player_names[p]).to_upper(), Vector2(x + 30.0, r.position.y + 46.0), 38, Tok.IVORY, 190.0)
+		c.draw_string_outline(Tok.FONT, Vector2(x + 30.0, r.position.y + 106.0 + 30 * 0.36), "Marbles %d" % int(world.hip[p]["caught"]), HORIZONTAL_ALIGNMENT_LEFT, 190.0, 30, 10, Tok.INK_DEEP)
+		_ltxt(c, "Marbles %d" % int(world.hip[p]["caught"]), Vector2(x + 30.0, r.position.y + 106.0), 30, Tok.IVORY, 190.0)
 		var txt := str(int(world.hip[p]["score"]))
 		var fs := 96 if txt.length() < 4 else 64
-		c.draw_string_outline(Tok.FONT, Vector2(r.end.x - 40.0 - 190.0, r.position.y + 104.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, fs, 12, Color(0, 0, 0, 0.6))
-		c.draw_string(Tok.FONT, Vector2(r.end.x - 40.0 - 190.0, r.position.y + 104.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, fs, Tok.IVORY)
+		c.draw_string(Tok.FONT, Vector2(r.end.x - 40.0 - 190.0, r.position.y + 104.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, fs, Tok.GOLD if lead else Tok.IVORY)
 	var left := world.time_left()
 	var info := "%d:%02d LEFT" % [int(ceil(left)) / 60, int(ceil(left)) % 60]
 	if speedup:
 		info += "  ·  SPEED x%.1f" % world.speed_factor()
 	var pill := Rect2(150.0, 196.0, _vp.x - 150.0 - 24.0, 54.0)
-	ArtLib.rr(c, pill, Color(0, 0, 0, 0.45), 27)
+	ArtLib.rr(c, pill, Color(Tok.INK_DEEP, 0.7), 27, Color(Tok.GOLD, 0.4), 3.0)
 	_ltxt(c, info, pill.position + Vector2(0, 27), 28, Tok.RED if left < 10.0 else Tok.IVORY, pill.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _paint_marble(c: CanvasItem, pos: Vector2, gold: bool, col_i: int, s: float) -> void:

@@ -321,6 +321,7 @@ func _paint() -> void:
 	_base = Transform2D.IDENTITY
 	c.draw_set_transform_matrix(_base)
 	c.draw_line(Vector2(40, _mid()), Vector2(_vp.x - 40, _mid()), Color(1, 1, 1, 0.15), 4.0)
+	ArtLib.spark(c, Vector2(_vp.x * 0.5, _mid()), 38.0, Color(Tok.GOLD, 0.3))
 
 func _score(p: int) -> int:
 	if mode_id == "duel" or mode_id == "color":
@@ -331,15 +332,22 @@ func _paint_header(c: Control) -> void:
 	for p in 2:
 		var x := 150.0 + p * 466.0
 		var r := Rect2(x, HEADER_Y, 440.0, 144.0)
-		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.35), 30)
-		ArtLib.rr(c, r, Tok.INK_DEEP, 30, Tok.INK_SOFT, 5.0)
-		_ltxt(c, player_names[p].to_upper(), Vector2(x + 30.0, r.position.y + 52.0), 40, Tok.IVORY, 250.0)
-		_ltxt(c, str(_last_react[p]), Vector2(x + 30.0, r.position.y + 106.0), 30, Tok.GOLD, 250.0)
+		var pc: Color = Tok.RED if p == 0 else Tok.BLUE
+		var lead := _score(p) > _score(1 - p)
+		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)
+		ArtLib.rr(c, r, pc.lightened(0.1) if lead else pc, 30, Tok.GOLD if lead else Tok.INK_DEEP, 6.0)
+		ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 36.0)), Color(1, 1, 1, 0.16), 18)
+		ArtLib.rr(c, Rect2(r.end.x - 48.0 - 200.0, r.position.y + 14.0, 214.0, 116.0), Tok.INK_DEEP, 30)
+		var nm := player_names[p].to_upper()
+		c.draw_string_outline(Tok.FONT, Vector2(x + 30.0, r.position.y + 52.0 + 40 * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, 190.0, 40, 12, Tok.INK_DEEP)
+		_ltxt(c, nm, Vector2(x + 30.0, r.position.y + 52.0), 40, Tok.IVORY, 190.0)
+		var lr := str(_last_react[p])
+		c.draw_string_outline(Tok.FONT, Vector2(x + 30.0, r.position.y + 106.0 + 30 * 0.36), lr, HORIZONTAL_ALIGNMENT_LEFT, 190.0, 30, 10, Tok.INK_DEEP)
+		_ltxt(c, lr, Vector2(x + 30.0, r.position.y + 106.0), 30, Tok.GOLD if lead else Tok.IVORY, 190.0)
 		c.draw_set_transform(Vector2(r.end.x - 48.0, r.position.y + 100.0), 0.0, Vector2.ONE)
 		var txt := str(_score(p))
 		var fs := 96 if txt.length() < 4 else 64
-		c.draw_string_outline(Tok.FONT, Vector2(-190.0, 0.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, fs, 12, Color(0, 0, 0, 0.6))
-		c.draw_string(Tok.FONT, Vector2(-190.0, 0.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, fs, Tok.IVORY)
+		c.draw_string(Tok.FONT, Vector2(-190.0, 0.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, fs, Tok.GOLD if lead else Tok.IVORY)
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var info: String = str(QtConfig.MODE_NAMES[mode_id]).to_upper()
 	if mode_id == "speed" or mode_id == "target":
@@ -352,7 +360,7 @@ func _paint_header(c: Control) -> void:
 	else:
 		info += "  ·  ROUND %d OF %d" % [maxi(1, m.round_no), rounds]
 	var pill := Rect2(150.0, 196.0, _vp.x - 150.0 - 210.0, 54.0)
-	ArtLib.rr(c, pill, Color(0, 0, 0, 0.45), 27)
+	ArtLib.rr(c, pill, Color(Tok.INK_DEEP, 0.7), 27, Color(Tok.GOLD, 0.4), 3.0)
 	c.draw_set_transform(pill.get_center(), 0.0, Vector2.ONE)
 	c.draw_string(Tok.FONT, Vector2(-pill.size.x * 0.5, 10.0), info, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 28, Tok.IVORY)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -362,7 +370,9 @@ func _paint_area(c: Control, p: int) -> void:
 	var panel := Rect2(20.0, 10.0, _vp.x - 40.0, h - 20.0)
 	var flash: float = float(_flash[p]) if signal_kind == "visual" and (mode_id == "duel" or mode_id == "color") else 0.0
 	ArtLib.rr(c, Rect2(panel.position + Vector2(0, 8), panel.size), Color(0, 0, 0, 0.3), 44)
-	ArtLib.rr(c, panel, _c(stage["panel"]).lerp(Tok.GREEN, flash * 0.35), 44, Color(1, 1, 1, 0.12), 4.0)
+	var pcol: Color = Tok.RED if p == 0 else Tok.BLUE
+	ArtLib.rr(c, panel, _c(stage["panel"]).lerp(Tok.GREEN, flash * 0.35), 44, Color(pcol, 0.55), 5.0)
+	ArtLib.rr(c, panel, Color(pcol, 0.1), 44)
 	var label := "YOU" if mode == "ai" and p == 0 else player_names[p].to_upper()
 	_txt(c, label, Vector2(130.0, h - 34.0), 28, Color(1, 1, 1, 0.45), 0, 220.0)
 	match mode_id:
@@ -537,7 +547,7 @@ func _paint_speed(c: Control, p: int) -> void:
 	for f in _fx:
 		if int(f["p"]) == p and f["kind"] == "ring":
 			pulse = maxf(pulse, 1.0 - float(f["t"]) / float(f["life"]))
-	var col: Color = Tok.BLUE if p == 0 else Tok.RED
+	var col: Color = Tok.RED if p == 0 else Tok.BLUE
 	ArtLib.rr(c, Rect2(pad.position + Vector2(0, 12), pad.size), Color(0, 0, 0, 0.4), 80)
 	ArtLib.rr(c, Rect2(pad.position + Vector2(0, 12 * (1.0 - pulse)), pad.size - Vector2(0, 12 * (1.0 - pulse) - 0.0)).grow(pulse * 6.0), col.lightened(pulse * 0.2), 80, Tok.INK_DEEP, 8.0)
 	ArtLib.rr(c, Rect2(pad.position + Vector2(24, 24), Vector2(pad.size.x - 48, pad.size.y * 0.22)), Color(1, 1, 1, 0.14), 50)

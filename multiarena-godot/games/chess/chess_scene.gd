@@ -49,7 +49,10 @@ var _dragging := false
 var _drag_pos := Vector2.ZERO
 var _drop_pos := Vector2(-1.0, -1.0)
 
+var _quality := "high"
+
 func _game_setup() -> void:
+	_quality = str(Save.setting("quality"))
 	game_id = "chess"
 	sound_pack = "chess"
 	life.points_to_win = 9999
@@ -553,6 +556,7 @@ func _paint_static() -> void:
 	var neon := str(thm["id"]) == "neon"
 	ArtLib.rr(c, Rect2(b.position + Vector2(0, 10), b.size).grow(24.0), Color(0, 0, 0, 0.35), 30.0)
 	ArtLib.rr(c, b.grow(24.0), _c(str(thm["frame"])), 30.0)
+	_duel_edge(c, b.grow(24.0))
 	ArtLib.rr(c, b.grow(12.0), _c(str(thm["frame2"])), 24.0)
 	for r in 8:
 		for cc in 8:
@@ -717,6 +721,8 @@ func _paint_captured(c: Control) -> void:
 		var taken: Array = lost[-side]     # opponent pieces this player has captured
 		var x := 70.0
 		var y := y0 + p * 60.0
+		c.draw_circle(Vector2(52.0, y + 2.0), 10.0, Tok.RED if p == 0 else Tok.BLUE)
+		c.draw_arc(Vector2(52.0, y + 2.0), 10.0, 0.0, TAU, 20, Tok.INK_DEEP, 3.0)
 		c.draw_string(Tok.FONT, Vector2(x, y + 10.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 170.0, 22, Color(_c(str(thm["ink"])), 0.7))
 		x += 190.0
 		for t in taken:
@@ -890,6 +896,13 @@ func _btn(c: Control, r: Rect2, text: String, primary: bool, enabled: bool) -> v
 		fs -= 2
 	c.draw_string(Tok.FONT, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + fs * 0.35), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, tc)
 
+## Thin red (player one, bottom) and blue (player two, top) accent along the board frame.
+func _duel_edge(c: Control, r: Rect2) -> void:
+	if _quality == "low":
+		return
+	c.draw_line(Vector2(r.position.x + 34.0, r.end.y - 3.0), Vector2(r.end.x - 34.0, r.end.y - 3.0), Color(Tok.RED, 0.9), 6.0)
+	c.draw_line(Vector2(r.position.x + 34.0, r.position.y + 3.0), Vector2(r.end.x - 34.0, r.position.y + 3.0), Color(Tok.BLUE, 0.9), 6.0)
+
 func _paint_hud(c: Control) -> void:
 	var top_y := 36.0
 	var card_h := 150.0
@@ -901,6 +914,10 @@ func _paint_hud(c: Control) -> void:
 	if clock_ms > 0:
 		label += "  ·  %s" % ChessData.find(ChessData.CLOCKS, str(Router.args.get("clock", "none")))["name"]
 	ArtLib.rr(c, Rect2(Vector2(150.0, top_y + card_h + 12.0), Vector2(w, 56.0)), Color(0, 0, 0, 0.55), 28.0)
+	if _quality != "low":
+		var sy := top_y + card_h + 12.0 + 28.0
+		ArtLib.spark(c, Vector2(150.0 + 34.0, sy), 14.0, Color(Tok.GOLD, 0.8))
+		ArtLib.spark(c, Vector2(150.0 + w - 34.0, sy), 14.0, Color(Tok.GOLD, 0.8))
 	c.draw_string(Tok.FONT, Vector2(150.0, top_y + card_h + 12.0 + 40.0), label, HORIZONTAL_ALIGNMENT_CENTER, w, 28, Tok.IVORY)
 
 func _fmt(sec: float) -> String:
@@ -912,11 +929,15 @@ func _fmt(sec: float) -> String:
 func _card(c: Control, p: int, r: Rect2) -> void:
 	var side := _side_of(p)
 	var active := _cur() == p and phase in ["play", "ai", "anim", "promo"] and not bool(game.status()["over"])
-	ArtLib.rr(c, r, Color(0, 0, 0, 0.62), 28.0, Tok.GOLD if active else Color(1, 1, 1, 0.25), 5.0)
+	var pcol := Tok.RED if p == 0 else Tok.BLUE
+	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 28.0)
+	ArtLib.rr(c, r, pcol.lightened(0.08) if active else pcol.darkened(0.25), 28.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
+	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 22)), Color(1, 1, 1, 0.2 if active else 0.12), 14.0)
 	_piece(c, r.position + Vector2(48.0, 54.0), 70.0, 6, side == 1, 1.0)
 	c.draw_string(Tok.FONT, r.position + Vector2(92.0, 60.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 30, Tok.IVORY)
 	var sub := "YOUR TURN" if active else ""
 	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 112.0), sub, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.5, 26, Tok.GOLD)
 	if clock_ms > 0:
 		var low := float(clocks[side]) < 20.0
+		ArtLib.rr(c, Rect2(r.end - Vector2(206.0, 90.0), Vector2(192.0, 64.0)), Tok.INK_DEEP, 24.0, Tok.GOLD if active else Color(1, 1, 1, 0.0), 4.0)
 		c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 200.0, 108.0), _fmt(float(clocks[side])), HORIZONTAL_ALIGNMENT_RIGHT, 176.0, 56, Tok.RED if low else Tok.IVORY)

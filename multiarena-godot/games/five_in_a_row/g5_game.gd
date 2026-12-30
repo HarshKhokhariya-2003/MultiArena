@@ -259,6 +259,7 @@ func _paint_board(c: Control) -> void:
 	var b := _box()
 	ArtLib.rr(c, Rect2(b.position + Vector2(0, 8), b.size).grow(12.0), Color(0, 0, 0, 0.3), 24.0)
 	ArtLib.rr(c, b.grow(14.0), _c(str(thm["edge"])), 24.0)
+	_duel_edge(c, b.grow(14.0))
 
 func _paint_marks(c: Control) -> void:
 	# the board itself is drawn by the clipped view; this adds the zoom label and the confirm button on the main canvas

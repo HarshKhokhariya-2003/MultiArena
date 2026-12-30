@@ -360,8 +360,11 @@ func _draw_field(v: Control) -> void:
 			v.draw_line(Vector2(fl.position.x + c * step, fl.position.y), Vector2(fl.position.x + c * step, fl.end.y), Color(line, 0.55), 0.6)
 		for r in rows + 1:
 			v.draw_line(Vector2(fl.position.x, fl.position.y + r * step), Vector2(fl.end.x, fl.position.y + r * step), Color(line, 0.55), 0.6)
+	var hh := fl.size.y * 0.5
+	ArtLib.duel_wash(v, Rect2(fl.position, Vector2(fl.size.x, hh)), Rect2(fl.position + Vector2(0.0, hh), Vector2(fl.size.x, hh)), 4.0, 0.1)
 	if _quality == "low":
 		return
+	ArtLib.spark(v, fl.get_center(), 70.0, Color(Tok.GOLD, 0.2))
 	for st in _decor:
 		var p := fl.position + Vector2(st.x * fl.size.x, st.y * fl.size.y)
 		match id:
@@ -769,9 +772,13 @@ func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 	v.draw_set_transform(c, rot, Vector2.ONE)
 	var chip := Rect2(Vector2(-330.0, -80.0), Vector2(660.0, 160.0))
 	ArtLib.rr(v, Rect2(chip.position + Vector2(0, 8), chip.size), Tok.INK_DEEP, 42.0)
-	ArtLib.rr(v, chip, Tok.INK_SOFT, 42.0, col, 6.0)
-	v.draw_circle(Vector2(-278.0, -34.0), 24.0, col)
-	v.draw_circle(Vector2(-278.0, -34.0), 12.0, Color(str(sk["primary"])))
+	ArtLib.rr(v, chip, col, 42.0, Tok.INK_DEEP, 6.0)
+	ArtLib.rr(v, Rect2(chip.position + Vector2(10, 7), Vector2(chip.size.x - 20, 38)), Color(1, 1, 1, 0.16), 19.0)
+	ArtLib.rr(v, Rect2(Vector2(-306.0, -12.0), Vector2(612.0, 82.0)), Color(Tok.INK_DEEP, 0.55), 28.0)
+	ArtLib.spark(v, Vector2(-278.0, -34.0), 30.0, Tok.GOLD, Tok.INK_DEEP, 4.0)
+	v.draw_circle(Vector2(-278.0, -34.0), 8.0, Color(str(sk["primary"])))
+	v.draw_arc(Vector2(-278.0, -34.0), 8.0, 0.0, TAU, 16, Tok.INK_DEEP, 2.0, true)
+	v.draw_string_outline(Tok.FONT, Vector2(-240.0, -24.0), player_names[i].to_upper() + "  ·  " + str(sk["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 440, 28, 10, Tok.INK_DEEP)
 	v.draw_string(Tok.FONT, Vector2(-240.0, -24.0), player_names[i].to_upper() + "  ·  " + str(sk["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 440, 28, Tok.IVORY)
 	v.draw_string(Tok.FONT, Vector2(-290.0, 34.0), "%d" % u.score, HORIZONTAL_ALIGNMENT_LEFT, 120, 44, Tok.GOLD)
 	v.draw_string(Tok.FONT, Vector2(-290.0, 62.0), "LEN %d" % SnakeEngine.segs_of(u.length), HORIZONTAL_ALIGNMENT_LEFT, 120, 20, Tok.MUTED)
@@ -779,9 +786,12 @@ func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 	_bar(v, Rect2(Vector2(-150.0, 22.0), Vector2(300.0, 22.0)), ef, Color("3DD6FF") if ef > 0.25 else Tok.GOLD)
 	for k in life.rounds_to_win:
 		v.draw_circle(Vector2(210.0 + k * 38.0, 40.0), 13.0, Tok.GOLD if k < life.round_wins[i] else Tok.INK_DEEP)
+		if k >= life.round_wins[i]:
+			v.draw_arc(Vector2(210.0 + k * 38.0, 40.0), 13.0, 0.0, TAU, 16, Color(1, 1, 1, 0.35), 2.0, true)
 	if eng.mode == "score" and eng.time_limit > 0.0:
 		var left := maxf(0.0, eng.time_limit - eng.round_clock)
 		var txt := "OT" if eng.sudden_death else "%d" % ceili(left)
+		v.draw_string_outline(Tok.FONT, Vector2(130.0, -16.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 180, 42, 10, Tok.INK_DEEP)
 		v.draw_string(Tok.FONT, Vector2(130.0, -16.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 180, 42, Tok.GOLD if (left < 10.0 or eng.sudden_death) else Tok.IVORY)
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

@@ -3,9 +3,9 @@ extends GameBase
 ## Aim: drag on the table (rotation is relative to where you touch, so a finger far from the cue ball gives fine control; the arrows nudge).
 ## Spin dial: where the cue strikes the ball. Power bar: drag right to pull the cue back, release to shoot, drag back to the start to cancel.
 
-const VIEW_TOP := 330.0
+const VIEW_TOP_MIN := 350.0
 const CTRL_Y := 1990.0
-const FRAME_MM := 95.0
+const FRAME_MM := 146.0
 const PULL_MM := 340.0
 const PLACE_LIFT := 130.0
 const MIN_POWER := 0.04
@@ -36,9 +36,20 @@ var stats: Array[Dictionary] = [_new_stats(), _new_stats()]
 var rng := RandomNumberGenerator.new()
 
 var _vp := Vector2(1080, 2409)
+var _view_top := 350.0
+var _tex: Dictionary = {}
 var _s := 0.6
 var _o := Vector2.ZERO
 var _gv: Control
+var _gv_bg: Control
+var _ball_layer: Control
+var _ball_nodes: Array[ColorRect] = []
+var _ball_mat: ShaderMaterial
+var _ball_skin: Array[Texture2D] = []
+var _mini_tex: Array[Texture2D] = []
+var _ball_draws: Array[Dictionary] = []
+var _idle_t := 0.0
+var _fx: Array[Dictionary] = []     # short impact effects {pos, age, life, kind, k}
 var _quality := "high"
 var _reduce := false
 var _time := 0.0
@@ -81,6 +92,15 @@ func _game_setup() -> void:
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
 	_read_args()
+	_gv_bg = Control.new()
+	_gv_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_gv_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gv_bg.draw.connect(_paint_bg)
+	add_child(_gv_bg)
+	_ball_layer = Control.new()
+	_ball_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ball_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_ball_layer)
 	_gv = Control.new()
 	_gv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_gv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -116,10 +136,21 @@ func _read_args() -> void:
 	rng.randomize()
 
 func _layout() -> void:
+	if _tex.is_empty():
+		_tex["table"] = load("res://assets/sprites/pool/table.png")
+		_tex["cue"] = load("res://assets/sprites/pool/cue_stick.png")
+		_tex["shadow"] = load("res://assets/sprites/pool/ball_shadow.png")
+		for i in 16:
+			_mini_tex.append(load("res://assets/sprites/pool/%s.png" % ("cue_ball" if i == 0 else "ball%02d" % i)))
+		_ball_mat = ShaderMaterial.new()
+		_ball_mat.shader = load("res://games/pool/ball_sphere.gdshader")
+		for i in 16:
+			_ball_skin.append(load("res://assets/sprites/pool/equirect/ball%02d.png" % i))
 	_vp = get_viewport_rect().size
-	var avail_h := CTRL_Y - VIEW_TOP
+	_view_top = maxf(VIEW_TOP_MIN, safe.y + 250.0)
+	var avail_h := CTRL_Y - _view_top
 	_s = minf(avail_h / (PoolData.TL + 2.0 * FRAME_MM), (_vp.x - 30.0) / (PoolData.TW + 2.0 * FRAME_MM))
-	_o = Vector2((_vp.x - PoolData.TW * _s) * 0.5, VIEW_TOP + (avail_h - PoolData.TL * _s) * 0.5)
+	_o = Vector2((_vp.x - PoolData.TW * _s) * 0.5, _view_top + (avail_h - PoolData.TL * _s) * 0.5)
 	var by := CTRL_Y + 40.0
 	_ui = {
 		"spin": Rect2(50.0, by + 70.0, 300.0, 300.0),
@@ -496,7 +527,7 @@ func _launch() -> void:
 	var s: Array = meta["shot"]
 	sim = PoolSim.new(balls)
 	sim.strike(s[0], s[1], s[2], s[3])
-	Audio.play("pool/break" if bool(meta["break"]) else "pool/cue", "Gameplay", -2.0 if bool(meta["break"]) else (-8.0 + 8.0 * float(s[1])))
+	Audio.play("pool/break" if bool(meta["break"]) else ("pool/cue" if rng.randf() < 0.5 else "pool/cue2"), "Gameplay", -2.0 if bool(meta["break"]) else (-8.0 + 8.0 * float(s[1])))
 	Save.haptic(10 + int(float(s[1]) * 18.0))
 	sim.events.clear()
 	phase = "rolling"
@@ -528,16 +559,24 @@ func _on_event(e: Dictionary) -> void:
 		var b := sim.balls[int(e["id"])]
 		var k: Dictionary = PoolData.POCKETS[int(e["pocket"])]
 		_drops.append({"id": b.id, "from": Vector2(b.x, b.y), "to": Vector2(float(k["x"]), float(k["y"])), "age": 0.0, "rot": b.rot})
+	if not _reduce and _quality != "low":
+		if t == "ball":
+			_fx.append({"pos": to_screen(float(e["x"]), float(e["y"])), "age": 0.0, "life": 0.22, "kind": "click", "k": clampf(float(e["speed"]) / 3200.0, 0.15, 1.0)})
+		elif t == "cushion" and float(e["speed"]) > 250.0:
+			_fx.append({"pos": to_screen(float(e["x"]), float(e["y"])), "age": 0.0, "life": 0.3, "kind": "thud", "k": clampf(float(e["speed"]) / 3000.0, 0.15, 1.0)})
+		elif t == "pocket":
+			var kp: Dictionary = PoolData.POCKETS[int(e["pocket"])]
+			_fx.append({"pos": to_screen(float(kp["x"]), float(kp["y"])), "age": 0.0, "life": 0.45, "kind": "pot", "k": 1.0})
 	if _sounds_left <= 0:
 		return
 	if t == "ball":
 		_sounds_left -= 1
 		var sp := clampf(float(e["speed"]) / 3200.0, 0.05, 1.0)
-		Audio.play("pool/ball" + ["A", "B", "C"][rng.randi() % 3], "Gameplay", -14.0 + 12.0 * sp, 0.06)
+		Audio.play("pool/ball" + ["A", "B", "C", "D", "E"][rng.randi() % 5], "Gameplay", -14.0 + 12.0 * sp, 0.06)
 	elif t == "cushion":
 		_sounds_left -= 1
 		var sp2 := clampf(float(e["speed"]) / 3000.0, 0.05, 1.0)
-		Audio.play("pool/cushion" + ["A", "B"][rng.randi() % 2], "Gameplay", -15.0 + 11.0 * sp2, 0.06)
+		Audio.play("pool/cushion" + ["A", "B", "C"][rng.randi() % 3], "Gameplay", -15.0 + 11.0 * sp2, 0.06)
 	elif t == "pocket":
 		_sounds_left -= 1
 		Audio.play("pool/pocket" + ["A", "B"][rng.randi() % 2], "Gameplay", -4.0, 0.05)
@@ -679,6 +718,9 @@ func _ai_begin_aim() -> void:
 	_status = "%s lines up the shot" % player_names[rules.current]
 
 func _game_process(_delta: float, _a: float) -> void:
+	for f in _fx:
+		f["age"] = float(f["age"]) + _delta
+	_fx = _fx.filter(func(f: Dictionary) -> bool: return float(f["age"]) < float(f["life"]))
 	if life.state == MatchLifecycle.State.PLAYING and phase == "thinking" and _ai_stage == "plan" and _planner != null and not _planner.done:
 		_planner.work(8)
 	if phase == "aiming" and aid != "off" and balls[0].live:
@@ -696,6 +738,14 @@ func _game_process(_delta: float, _a: float) -> void:
 		_pred = null
 	if phase == "rolling" or phase == "striking":
 		pass
+	# Redraw every frame only while something moves; a quiet table (aiming, nothing touched) refreshes ~5x a second.
+	var quiet := (phase == "aiming" or phase == "placing") and _ctl.is_empty() and _fx.is_empty() and _drops.is_empty() and _toast_t <= 0.0 and timer_secs <= 0 and life.state == MatchLifecycle.State.PLAYING
+	_idle_t += _delta
+	if quiet and _idle_t < 0.2:
+		return
+	_idle_t = 0.0
+	_sync_balls()
+	_gv_bg.queue_redraw()
 	_gv.queue_redraw()
 
 ## Straight-line guide: first ball or cushion hit along the aim, then the ghost-ball direction of the object ball. Cheap enough for every frame.
@@ -762,61 +812,29 @@ func _poly(c: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 	if pts.size() >= 3 and not Geometry2D.triangulate_polygon(pts).is_empty():
 		c.draw_colored_polygon(pts, col)
 
-func _paint() -> void:
-	var c := _gv
+func _paint_bg() -> void:
+	var c := _gv_bg
 	var fl: Array = thm["floor"]
 	_grad_rect(c, Rect2(Vector2.ZERO, _vp), _c(fl[0]), _c(fl[1]))
 	_paint_table(c)
-	_paint_balls(c)
+	for d in _ball_draws:
+		var r := PoolData.R * _s * float(d["scale"])
+		var sh := r * 2.0 * 192.0 / 116.0
+		var pos: Vector2 = d["pos"]
+		c.draw_texture_rect(_tex["shadow"], Rect2(pos - Vector2(sh, sh) * 0.5, Vector2(sh, sh)), false, Color(1, 1, 1, float(d["alpha"])))
+
+func _paint() -> void:
+	var c := _gv
 	_paint_overlays(c)
 	_paint_hud(c)
 	_paint_controls(c)
 
 func _paint_table(c: Control) -> void:
-	var f := FRAME_MM * _s
+	# Blender table: the 832x1664 px cloth rect (at 96,192) maps onto the physics table (TW x TL mm).
+	var k := PoolData.TW * _s / 832.0
 	var felt := Rect2(_o, Vector2(PoolData.TW * _s, PoolData.TL * _s))
-	var frame: Array = thm["frame"]
-	var outer := felt.grow(f)
-	ArtLib.rr(c, Rect2(outer.position + Vector2(6, 10), outer.size), Color(0, 0, 0, 0.35), 46.0)
-	ArtLib.rr(c, outer, _c(frame[0]), 46.0, _c(str(thm["frameEdge"])), 4.0)
-	ArtLib.rr(c, outer.grow(-10.0), _c(frame[1]), 38.0)
-	var rail: Array = thm["rail"]
-	var rl := felt.grow(f * 0.62)
-	ArtLib.rr(c, rl, _c(rail[0]), 26.0, _c(rail[1]), 5.0)
-	var fe: Array = thm["felt"]
-	_grad_rect(c, felt, _c(fe[0]), _c(fe[1]))
-	if _quality != "low":
-		for i in 6:
-			var y := felt.position.y + felt.size.y * float(i) / 6.0
-			c.draw_line(Vector2(felt.position.x, y), Vector2(felt.end.x, y), Color(_c(str(thm["feltLine"])), 0.10), 2.0)
-	c.draw_rect(felt, Color(_c(rail[1]), 0.9), false, 4.0)
-	# diamonds
-	var dia := _c(str(thm["diamond"]))
-	var sx := [1, 2, 3, 5, 6, 7]
-	for k in sx:
-		for side in [-1.0, 1.0]:
-			var p := to_screen(PoolData.TL * float(k) / 8.0, -48.0 if side < 0.0 else PoolData.TW + 48.0)
-			_diamond(c, p, 7.5, dia)
-	for k2 in [1, 2, 3]:
-		_diamond(c, to_screen(-48.0, PoolData.TW * float(k2) / 4.0), 7.5, dia)
-		_diamond(c, to_screen(PoolData.TL + 48.0, PoolData.TW * float(k2) / 4.0), 7.5, dia)
-	# head string and spots
-	var h0 := to_screen(PoolData.HEAD_X, 0.0)
-	c.draw_line(h0, h0 + Vector2(PoolData.TW * _s, 0), Color(1, 1, 1, 0.10), 2.0)
-	for sp in [Vector2(PoolData.HEAD_X, PoolData.TW / 2.0), Vector2(PoolData.FOOT_X, PoolData.TW / 2.0), Vector2(PoolData.TL / 2.0, PoolData.TW / 2.0)]:
-		c.draw_circle(to_screen(sp.x, sp.y), 4.0, Color(1, 1, 1, 0.16))
-	# pockets
-	var pk := _c(str(thm["pocket"]))
-	for i in PoolData.POCKETS.size():
-		var k3: Dictionary = PoolData.POCKETS[i]
-		var p2 := to_screen(float(k3["x"]), float(k3["y"]))
-		var rr: float = (54.0 if bool(k3["corner"]) else 50.0) * _s
-		c.draw_circle(p2, rr * 1.22, Color(0, 0, 0, 0.35))
-		c.draw_circle(p2, rr, pk)
-		c.draw_arc(p2, rr, 0.0, TAU, 28, Color(_c(str(thm["accent"])), 0.55), 3.0)
-	for j in PoolData.JAWS:
-		c.draw_circle(to_screen(j.x, j.y), PoolData.JAW_R * _s * 1.1, _c(rail[1]))
-	# called pocket
+	ArtLib.rr(c, Rect2(felt.grow(146.0 * _s).position + Vector2(8, 16), felt.grow(146.0 * _s).size), Color(0, 0, 0, 0.35), 40.0)
+	c.draw_texture_rect(_tex["table"], Rect2(_o - Vector2(96.0, 192.0) * k, Vector2(1024.0, 2048.0) * k), false)
 	if called >= 0:
 		var kq: Dictionary = PoolData.POCKETS[called]
 		var q := to_screen(float(kq["x"]), float(kq["y"]))
@@ -825,31 +843,71 @@ func _paint_table(c: Control) -> void:
 func _diamond(c: Control, p: Vector2, r: float, col: Color) -> void:
 	c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r * 0.7, 0), p + Vector2(0, r), p + Vector2(-r * 0.7, 0)]), col)
 
-func _paint_balls(c: Control) -> void:
+## Collects every ball to show this frame (position, orientation, fade, scale), then updates the shaded sphere nodes.
+func _sync_balls() -> void:
+	_ball_draws.clear()
 	var list: Array[PoolSim.Ball] = sim.balls if sim != null else balls
 	var show_cue := not (phase == "placing")
 	for b in list:
 		if b.live:
 			if b.id == 0 and not show_cue:
 				continue
-			_ball(c, b, to_screen(b.x, b.y), 1.0, 1.0)
+			_ball_draws.append({"id": b.id, "pos": to_screen(b.x, b.y), "rot": b.rot, "alpha": 1.0, "scale": 1.0})
 	for d in _drops:
 		var t := clampf(float(d["age"]) / 0.34, 0.0, 1.0)
-		var f: Vector2 = d["from"]
-		var to: Vector2 = d["to"]
-		var at := f.lerp(to, t)
-		var tmp := PoolSim.make_ball(int(d["id"]), 0, 0)
-		tmp.rot = d["rot"]
-		_ball(c, tmp, to_screen(at.x, at.y), 1.0 - t, 1.0 - 0.55 * t)
+		var at: Vector2 = (d["from"] as Vector2).lerp(d["to"], t)
+		_ball_draws.append({"id": int(d["id"]), "pos": to_screen(at.x, at.y), "rot": d["rot"], "alpha": 1.0 - t, "scale": 1.0 - 0.55 * t})
+	if phase == "placing" or (phase == "thinking" and _ai_stage == "place"):
+		_ball_draws.append({"id": 0, "pos": to_screen(placing.x, placing.y), "rot": balls[0].rot, "alpha": 0.85, "scale": 1.0})
+	while _ball_nodes.size() < _ball_draws.size():
+		var n := ColorRect.new()
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		n.color = Color.WHITE
+		var m := _ball_mat.duplicate() as ShaderMaterial
+		n.material = m
+		_ball_layer.add_child(n)
+		_ball_nodes.append(n)
+	for i in _ball_nodes.size():
+		var n := _ball_nodes[i]
+		if i >= _ball_draws.size():
+			n.visible = false
+			continue
+		var d: Dictionary = _ball_draws[i]
+		var dia := PoolData.R * _s * 2.0 * float(d["scale"]) * 128.0 / 116.0
+		n.visible = true
+		n.size = Vector2(dia, dia)
+		n.position = (d["pos"] as Vector2) - Vector2(dia, dia) * 0.5
+		var m := n.material as ShaderMaterial
+		m.set_shader_parameter("skin", _ball_skin[int(d["id"])])
+		m.set_shader_parameter("rot", d["rot"])
+		m.set_shader_parameter("alpha", d["alpha"])
+
+func _paint_ring_marker(c: Control) -> void:
 	if phase == "placing" or (phase == "thinking" and _ai_stage == "place"):
 		var ok_spot := _valid_place(placing.x, placing.y)
 		var pc := to_screen(placing.x, placing.y)
-		var ghost := balls[0].copy()
-		ghost.live = true
-		_ball(c, ghost, pc, 0.85, 1.0)
 		c.draw_arc(pc, PoolData.R * _s + 7.0, 0.0, TAU, 30, Tok.GREEN if ok_spot else Tok.RED, 4.0)
 
+func _paint_fx(c: Control) -> void:
+	for f in _fx:
+		var t := float(f["age"]) / float(f["life"])
+		var k := float(f["k"])
+		var p: Vector2 = f["pos"]
+		match str(f["kind"]):
+			"click":
+				c.draw_arc(p, (12.0 + 26.0 * t) * (0.6 + 0.6 * k), 0.0, TAU, 24, Color(1, 1, 1, (1.0 - t) * 0.75 * k), 2.5, true)
+				for i in 4:
+					var a := i * TAU / 4.0 + 0.7
+					c.draw_line(p + Vector2(cos(a), sin(a)) * (10.0 + 12.0 * t), p + Vector2(cos(a), sin(a)) * (16.0 + 22.0 * t) * (0.6 + 0.6 * k), Color(1, 0.95, 0.8, (1.0 - t) * k), 2.0, true)
+			"thud":
+				c.draw_circle(p, (10.0 + 20.0 * t) * (0.6 + 0.6 * k), Color(0.9, 0.95, 0.85, (1.0 - t) * 0.22 * k))
+			"pot":
+				c.draw_arc(p, 20.0 + 70.0 * t, 0.0, TAU, 32, Color(Tok.GOLD, (1.0 - t) * 0.9), 5.0 * (1.0 - t) + 1.0, true)
+				c.draw_circle(p, 50.0 * (1.0 - t), Color(0, 0, 0, 0.25 * (1.0 - t)))
+
 func _paint_overlays(c: Control) -> void:
+	_paint_fx(c)
+	_paint_ring_marker(c)
 	var cue := balls[0]
 	if phase == "placing":
 		var max_x := PoolData.HEAD_X if rules.hand_zone == "head" else PoolData.TL - PoolData.R
@@ -906,53 +964,16 @@ func _paint_cue(c: Control, cue: PoolSim.Ball) -> void:
 	var perp := Vector2(-dir.y, dir.x)
 	var tip := cp - dir * ((PoolData.R + 18.0 + pull_mm) * _s) + perp * off_x * _s
 	var len := 1250.0 * _s
-	var butt := tip - dir * len
-	var tw := 5.0
-	var bw := 17.0
-	var sh: Array = cue_d["shaft"]
-	var bt: Array = cue_d["butt"]
-	var mid := tip - dir * len * 0.58
-	var n := perp
-	# shadow
-	var so := Vector2(6, 9)
-	_poly(c, PackedVector2Array([tip + so + n * tw * 0.6, tip + so - n * tw * 0.6, butt + so - n * bw * 0.6, butt + so + n * bw * 0.6]), Color(0, 0, 0, 0.25))
-	_poly(c, PackedVector2Array([tip + n * tw * 0.5, tip - n * tw * 0.5, mid - n * 8.5, mid + n * 8.5]), _c(sh[0]))
-	_poly(c, PackedVector2Array([mid + n * 8.5, mid - n * 8.5, butt - n * bw * 0.5, butt + n * bw * 0.5]), _c(bt[0]))
-	c.draw_line(tip - n * 1.0, mid - n * 1.0, Color(1, 1, 1, 0.25), 1.5)
-	c.draw_line(mid + n * 4.0, butt + n * 6.0, Color(_c(str(cue_d["inlay"])), 0.8), 2.0)
-	var ring := tip - dir * len * 0.58
-	c.draw_line(ring + n * 9.0, ring - n * 9.0, _c(str(cue_d["ring"])), 4.0)
-	var grip := tip - dir * len * 0.78
-	_poly(c, PackedVector2Array([grip + n * 11.0, grip - n * 11.0, butt - n * bw * 0.5, butt + n * bw * 0.5]), _c(str(cue_d["grip"])))
-	c.draw_circle(tip, 3.4, _c(str(cue_d["tip"])))
+	var th := len * 48.0 / 1200.0
+	c.draw_set_transform(tip + Vector2(7, 10), dir.angle(), Vector2.ONE)
+	c.draw_texture_rect(_tex["cue"], Rect2(Vector2(-len, -th * 0.5), Vector2(len, th)), false, Color(0, 0, 0, 0.3))
+	c.draw_set_transform(tip, dir.angle(), Vector2.ONE)
+	c.draw_texture_rect(_tex["cue"], Rect2(Vector2(-len, -th * 0.5), Vector2(len, th)), false)
+	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 # ---- one ball --------------------------------------------------------------------------------
 func _vis(rot: Basis, v: Vector3) -> Vector3:
 	return rot * v
-
-func _ball(c: Control, b: PoolSim.Ball, pos: Vector2, alpha: float, scale: float) -> void:
-	var r := PoolData.R * _s * scale
-	c.draw_circle(pos + Vector2(r * 0.22, r * 0.3), r * 1.02, Color(0, 0, 0, 0.30 * alpha))
-	var id := b.id
-	var col := Color(PoolData.BALL_COLORS[id])
-	var stripe := id >= 9
-	var base := Color("F6F1E4") if (stripe or id == 0) else col
-	c.draw_circle(pos, r, Color(base.darkened(0.38), alpha))
-	c.draw_circle(pos + Vector2(-r * 0.10, -r * 0.12), r * 0.9, Color(base.darkened(0.1), alpha))
-	c.draw_circle(pos + Vector2(-r * 0.16, -r * 0.2), r * 0.74, Color(base, alpha))
-	var rot := b.rot
-	if stripe:
-		_band(c, pos, r, rot, col, alpha)
-	if id == 0:
-		for v: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
-			var w := rot * v
-			if w.z > 0.15:
-				c.draw_circle(pos + Vector2(w.y, -w.x) * r * 0.86, r * 0.11 * (0.4 + w.z), Color(Tok.RED, 0.85 * alpha))
-	else:
-		_number(c, pos, r, rot, id, alpha, 1.0)
-		_number(c, pos, r, rot, id, alpha, -1.0)
-	c.draw_circle(pos + Vector2(-r * 0.34, -r * 0.4), r * 0.2, Color(1, 1, 1, 0.5 * alpha))
-	c.draw_circle(pos + Vector2(-r * 0.3, -r * 0.34), r * 0.34, Color(1, 1, 1, 0.10 * alpha))
 
 func _proj(w: Vector3, r: float) -> Vector2:
 	var v := Vector2(w.y, -w.x)
@@ -1021,16 +1042,20 @@ func _number(c: Control, pos: Vector2, r: float, rot: Basis, id: int, alpha: flo
 
 # ---- HUD -------------------------------------------------------------------------------------
 func _paint_hud(c: Control) -> void:
-	var top_y := 36.0
-	var card_h := 176.0
-	var cw := _vp.x * 0.5 - 150.0
-	_card(c, 0, Rect2(150.0, top_y, cw - 10.0, card_h))
-	_card(c, 1, Rect2(150.0 + cw + 10.0, top_y, cw - 10.0, card_h))
-	var w := _vp.x - 300.0
-	var label := "%s  ·  RACK %d  ·  BEST OF %d" % ["EIGHT-BALL" if ruleset == "eight" else "NINE-BALL", rack_no, racks] if racks > 1 else ("EIGHT-BALL" if ruleset == "eight" else "NINE-BALL")
-	ArtLib.rr(c, Rect2(Vector2(150.0, top_y + card_h + 12.0), Vector2(w, 56.0)), Color(Tok.INK_DEEP, 0.82), 28.0)
-	c.draw_string(Tok.FONT, Vector2(150.0, top_y + card_h + 12.0 + 40.0), label, HORIZONTAL_ALIGNMENT_CENTER, w, 30, Tok.IVORY)
-	var sy := top_y + card_h + 12.0 + 56.0 + 10.0
+	# Compact, safe-area-aware: starts below the camera cut-out and right of the pause button.
+	var x0 := safe.x + 150.0
+	var w := _vp.x - safe.z - 40.0 - x0
+	var y0 := safe.y + 8.0
+	var card_h := 124.0
+	var cw := (w - 12.0) * 0.5
+	_card(c, 0, Rect2(x0, y0, cw, card_h))
+	_card(c, 1, Rect2(x0 + cw + 12.0, y0, cw, card_h))
+	var ay := y0 + card_h + 8.0
+	var label := "%s  ·  RACK %d / %d" % ["EIGHT-BALL" if ruleset == "eight" else "NINE-BALL", rack_no, racks] if racks > 1 else ("EIGHT-BALL" if ruleset == "eight" else "NINE-BALL")
+	ArtLib.rr(c, Rect2(Vector2(x0, ay), Vector2(w, 44.0)), Color(Tok.INK_DEEP, 0.82), 22.0)
+	if ruleset != "nine":
+		c.draw_string(Tok.FONT_SEMI, Vector2(x0, ay + 32.0), label, HORIZONTAL_ALIGNMENT_CENTER, w, 28, Tok.MUTED)
+	var sy := ay + 44.0 + 8.0
 	var status := _status
 	if phase == "rolling" or phase == "striking":
 		status = ""
@@ -1038,25 +1063,25 @@ func _paint_hud(c: Control) -> void:
 		var size := 30
 		while Tok.FONT.get_string_size(status, HORIZONTAL_ALIGNMENT_CENTER, -1, size).x > w - 40.0 and size > 20:
 			size -= 2
-		ArtLib.rr(c, Rect2(Vector2(150.0, sy), Vector2(w, 52.0)), Color(Tok.INK_DEEP, 0.7), 26.0)
-		c.draw_string(Tok.FONT, Vector2(150.0, sy + 36.0), status, HORIZONTAL_ALIGNMENT_CENTER, w, size, Tok.GOLD if phase != "thinking" else Tok.IVORY)
+		ArtLib.rr(c, Rect2(Vector2(x0, sy), Vector2(w, 46.0)), Color(Tok.INK_DEEP, 0.7), 23.0)
+		c.draw_string(Tok.FONT_BOLD, Vector2(x0, sy + 34.0), status, HORIZONTAL_ALIGNMENT_CENTER, w, size, Tok.GOLD if phase != "thinking" else Tok.IVORY)
 	if timer_secs > 0 and (phase == "aiming" or phase == "placing") and _human(rules.current):
 		var tl := ceili(_timer_left)
 		var tc := Tok.RED if tl <= 5 else Tok.IVORY
-		ArtLib.rr(c, Rect2(Vector2(_vp.x - 150.0, sy - 4.0), Vector2(110.0, 60.0)), Color(Tok.INK_DEEP, 0.85), 30.0, tc, 3.0)
-		c.draw_string(Tok.FONT, Vector2(_vp.x - 150.0, sy + 42.0), str(tl), HORIZONTAL_ALIGNMENT_CENTER, 110.0, 38, tc)
+		ArtLib.rr(c, Rect2(Vector2(_vp.x - safe.z - 150.0, sy), Vector2(110.0, 46.0)), Color(Tok.INK_DEEP, 0.85), 23.0, tc, 3.0)
+		c.draw_string(Tok.FONT, Vector2(_vp.x - safe.z - 150.0, sy + 38.0), str(tl), HORIZONTAL_ALIGNMENT_CENTER, 110.0, 38, tc)
 	if ruleset == "nine":
 		var rowx := (_vp.x - 9.0 * 52.0) * 0.5
 		for i in 9:
 			var id := i + 1
 			var down := not rules.on_table[id]
-			_mini(c, Vector2(rowx + 26.0 + i * 52.0, VIEW_TOP - 16.0), 18.0, id, down)
+			_mini(c, Vector2(rowx + 26.0 + i * 52.0, safe.y + 8.0 + 124.0 + 8.0 + 22.0), 17.0, id, down)
 	if _toast_t > 0.0:
 		var a := clampf(_toast_t * 3.0, 0.0, 1.0)
 		var ts := 44
 		var lines := _wrap(_toast, _vp.x - 160.0, ts)
 		var bh := 30.0 + lines.size() * (ts + 12.0)
-		var by := VIEW_TOP + 40.0
+		var by := _view_top + 40.0
 		ArtLib.rr(c, Rect2(Vector2(60.0, by), Vector2(_vp.x - 120.0, bh)), Color(Tok.RED if _toast_bad else Tok.INK_DEEP, 0.92 * a), 36.0, Color(Tok.IVORY, 0.7 * a), 3.0)
 		for i in lines.size():
 			c.draw_string(Tok.FONT, Vector2(60.0, by + 15.0 + (i + 1) * (ts + 12.0) - 12.0), lines[i], HORIZONTAL_ALIGNMENT_CENTER, _vp.x - 120.0, ts, Color(Tok.IVORY, a))
@@ -1076,38 +1101,30 @@ func _wrap(text: String, width: float, size: int) -> Array[String]:
 	return out
 
 func _mini(c: Control, p: Vector2, r: float, id: int, down: bool) -> void:
-	var col := Color(PoolData.BALL_COLORS[id])
-	var a := 0.28 if down else 1.0
-	c.draw_circle(p, r, Color(Tok.INK_DEEP, 0.85 * a))
-	if id >= 9:
-		c.draw_circle(p, r - 2.0, Color("F6F1E4", a))
-		c.draw_rect(Rect2(p + Vector2(-r + 2.0, -r * 0.42), Vector2((r - 2.0) * 2.0, r * 0.84)), Color(col, a))
-		c.draw_circle(p, r * 0.46, Color("F6F1E4", a))
-	else:
-		c.draw_circle(p, r - 2.0, Color(col, a))
-		c.draw_circle(p, r * 0.46, Color("F6F1E4", a))
-	var s := str(id)
-	c.draw_string(Tok.FONT, p + Vector2(-r, r * 0.3), s, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 0.9), Color(0.05, 0.05, 0.07, a))
+	# one textured quad per mini ball (the Blender ball sprite), dimmed once the ball is pocketed
+	var d := r * 2.0 * 128.0 / 116.0
+	c.draw_texture_rect(_mini_tex[id], Rect2(p - Vector2(d, d) * 0.5, Vector2(d, d)), false, Color(1, 1, 1, 0.28 if down else 1.0))
 
 func _card(c: Control, p: int, r: Rect2) -> void:
 	var col := Tok.RED if p == 0 else Tok.BLUE
 	var active := rules.current == p and phase != "over"
-	ArtLib.rr(c, r, Color(Tok.INK_DEEP, 0.92), 30.0, col if not active else Tok.GOLD, 5.0)
-	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 48.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.58, 32, Tok.IVORY)
+	ArtLib.rr(c, Rect2(r.position + Vector2(0, 6), r.size), Color(0, 0, 0, 0.35), 30.0)
+	ArtLib.rr(c, r, Color(Tok.INK_DEEP, 0.94), 30.0, col if active else Color(col, 0.35), 5.0 if active else 3.0)
+	c.draw_circle(r.position + Vector2(34.0, 34.0), 13.0, col if active else col.darkened(0.4))
+	c.draw_string(Tok.FONT_BOLD, r.position + Vector2(58.0, 48.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.5, 34, Tok.IVORY)
 	var role := ""
 	if ruleset == "eight":
 		var g = rules.groups[p]
 		role = "OPEN TABLE" if g == null else str(g).to_upper()
 	else:
 		role = "NEXT BALL %d" % _lowest() if active else "WAITING"
-	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 88.0), role, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 26, Tok.GOLD if active else Tok.MUTED)
+	c.draw_string(Tok.BODY, r.position + Vector2(58.0, 80.0), role, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 22, Tok.GOLD if active else Tok.MUTED)
 	if ruleset == "eight" and rules.groups[p] != null:
 		var from := 1 if rules.groups[p] == "solids" else 9
 		for i in 7:
-			_mini(c, r.position + Vector2(40.0 + i * 41.0, 134.0), 16.0, from + i, not rules.on_table[from + i])
+			_mini(c, r.position + Vector2(36.0 + i * 36.0, 104.0), 13.0, from + i, not rules.on_table[from + i])
 	var big := rack_wins[p] if racks > 1 else int(stats[p]["pocketed"])
-	c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 130.0, 90.0), str(big), HORIZONTAL_ALIGNMENT_RIGHT, 108.0, 76, Tok.IVORY)
-	c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 190.0, 136.0), "RACKS WON" if racks > 1 else "POTTED", HORIZONTAL_ALIGNMENT_RIGHT, 168.0, 22, Tok.MUTED)
+	c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 120.0, 82.0), str(big), HORIZONTAL_ALIGNMENT_RIGHT, 100.0, 76, Tok.IVORY)
 
 func _lowest() -> int:
 	for i in range(1, 10):
@@ -1132,16 +1149,7 @@ func _paint_controls(c: Control) -> void:
 	var sr: Rect2 = _ui["spin"]
 	var sc := sr.get_center()
 	var rad := sr.size.x * 0.5
-	c.draw_circle(sc, rad, Color(0.96, 0.95, 0.9, 0.95 if live else 0.5))
-	c.draw_arc(sc, rad, 0.0, TAU, 40, Tok.INK_DEEP, 5.0)
-	c.draw_line(sc + Vector2(-rad, 0), sc + Vector2(rad, 0), Color(0, 0, 0, 0.18), 2.0)
-	c.draw_line(sc + Vector2(0, -rad), sc + Vector2(0, rad), Color(0, 0, 0, 0.18), 2.0)
-	c.draw_arc(sc, rad * 0.92, 0.0, TAU, 40, Color(0, 0, 0, 0.12), 2.0)
-	c.draw_string(Tok.FONT, sc + Vector2(-60, -rad + 36.0), "TOP", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 24, Color(0, 0, 0, 0.45))
-	c.draw_string(Tok.FONT, sc + Vector2(-60, rad - 14.0), "BOTTOM", HORIZONTAL_ALIGNMENT_CENTER, 120.0, 24, Color(0, 0, 0, 0.45))
-	var dot := sc + Vector2(spin.x, -spin.y) * rad
-	c.draw_circle(dot, 24.0, Tok.RED)
-	c.draw_arc(dot, 24.0, 0.0, TAU, 20, Tok.INK_DEEP, 3.0)
+	ControlArt.spin_selector(c, sc, rad - 10.0, Vector2(spin.x, -spin.y), live)
 	c.draw_string(Tok.FONT, Vector2(sr.position.x, sr.position.y - 14.0), "SPIN", HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, 28, Tok.IVORY)
 	# chips
 	if phase == "placing":
@@ -1157,16 +1165,7 @@ func _paint_controls(c: Control) -> void:
 		_chip(c, _ui["extra"], "PUSH-OUT" if ruleset == "nine" else ("CALL " + ("%d" % (called + 1) if called >= 0 else "–") if PoolRules.needs_call(rules) else "—"), push_flag or called >= 0, live and (push_on or PoolRules.needs_call(rules)))
 	# power bar
 	var pr: Rect2 = _ui["power"]
-	ArtLib.rr(c, pr, Color(Tok.INK_DEEP, 0.95), 40.0, Color(Tok.IVORY, 0.35), 3.0)
-	var inner := Rect2(pr.position + Vector2(60.0, 40.0), Vector2(pr.size.x - 120.0, pr.size.y - 80.0))
-	ArtLib.rr(c, inner, Color(0.16, 0.14, 0.2), 20.0)
-	var shown := pull
-	if shown > 0.01:
-		var pc := Tok.GREEN.lerp(Tok.GOLD, clampf(shown * 2.0, 0.0, 1.0)).lerp(Tok.RED, clampf(shown * 2.0 - 1.0, 0.0, 1.0))
-		ArtLib.rr(c, Rect2(inner.position, Vector2(maxf(24.0, inner.size.x * shown), inner.size.y)), pc, 20.0)
-	var hx := inner.position.x + inner.size.x * shown
-	c.draw_circle(Vector2(hx, pr.get_center().y), 36.0 if live else 28.0, Tok.IVORY if live else Tok.MUTED)
-	c.draw_arc(Vector2(hx, pr.get_center().y), 36.0 if live else 28.0, 0.0, TAU, 24, Tok.INK_DEEP, 4.0)
+	ControlArt.power_slider(c, Rect2(pr.position + Vector2(40.0, 30.0), Vector2(pr.size.x - 80.0, pr.size.y - 60.0)), pull, Tok.GREEN if live else Tok.MUTED, false, live)
 	var hint := "DRAG RIGHT TO PULL BACK  ·  RELEASE TO SHOOT" if live else ""
 	if phase == "thinking":
 		hint = "COMPUTER IS PLAYING"

@@ -37,9 +37,11 @@ var _sv: Control
 var _gv: Control
 var _time := 0.0
 var _ring_t := 99.0
+var _quality := "high"
 
 func _game_setup() -> void:
 	game_id = "rockPaperScissors"
+	_quality = str(Save.setting("quality"))
 	sound_pack = "rps"
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
@@ -401,8 +403,11 @@ func _paint_header(c: Control) -> void:
 		var x := 150.0 + p * 466.0
 		var r := Rect2(x, HEADER_Y, 440.0, 144.0)
 		var active := phase == "choose" and ((mode == "local" and select_mode == "private" and picker == p) or select_mode == "opposing" and mode == "local")
-		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.35), 30)
-		ArtLib.rr(c, r, Tok.INK_DEEP, 30, Tok.GOLD if active else Tok.INK_SOFT, 5.0)
+		var pcol := Tok.RED if p == 0 else Tok.BLUE
+		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)
+		ArtLib.rr(c, r, pcol.lightened(0.1) if active else pcol.darkened(0.1), 30, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
+		ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 22)), Color(1, 1, 1, 0.2 if active else 0.12), 14)
+		ArtLib.rr(c, Rect2(r.end.x - 160.0, r.position.y + 22.0, 130.0, 100.0), Tok.INK_DEEP, 26, Tok.GOLD if active else Color(1, 1, 1, 0.0), 4.0)
 		_ltxt(c, player_names[p].to_upper(), Vector2(x + 30.0, r.position.y + 52.0), 40, Tok.IVORY, 250.0)
 		var sub := ""
 		if phase == "choose" or phase == "pass":
@@ -414,15 +419,15 @@ func _paint_header(c: Control) -> void:
 				sub = "LOCKED" if locked[p] else "PICKING"
 		elif phase == "pump":
 			sub = "LOCKED"
-		_ltxt(c, sub, Vector2(x + 30.0, r.position.y + 106.0), 30, Tok.GOLD if sub == "LOCKED" or sub == "READY" else Tok.MUTED, 250.0)
+		_ltxt(c, sub, Vector2(x + 30.0, r.position.y + 106.0), 30, Tok.GOLD if sub == "LOCKED" or sub == "READY" else Color(Tok.IVORY, 0.8), 250.0)
 		var sc := int(t["p1"]) if p == 0 else int(t["p2"])
 		c.draw_set_transform(Vector2(r.end.x - 48.0, r.position.y + 100.0), 0.0, Vector2.ONE)
 		c.draw_string_outline(Tok.FONT, Vector2(-100.0, 0.0), str(sc), HORIZONTAL_ALIGNMENT_RIGHT, 100.0, 96, 12, Color(0, 0, 0, 0.6))
-		c.draw_string(Tok.FONT, Vector2(-100.0, 0.0), str(sc), HORIZONTAL_ALIGNMENT_RIGHT, 100.0, 96, Tok.IVORY)
+		c.draw_string(Tok.FONT, Vector2(-100.0, 0.0), str(sc), HORIZONTAL_ALIGNMENT_RIGHT, 100.0, 96, Tok.GOLD if active else Tok.IVORY)
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var info := "ENDLESS  ·  ROUND %d" % (int(t["decisive"]) + 1) if best_of == 0 else "BEST OF %d  ·  ROUND %d  ·  FIRST TO %d" % [best_of, int(t["decisive"]) + 1, RpsRules.wins_needed(best_of)]
 	var pill := Rect2(150.0, 196.0, _vp.x - 150.0 - 210.0, 54.0)
-	ArtLib.rr(c, pill, Color(0, 0, 0, 0.45), 27)
+	ArtLib.rr(c, pill, Color(0, 0, 0, 0.55), 27, Color(Tok.GOLD, 0.45), 3.0)
 	_txt(c, info, pill.get_center(), 28, Tok.IVORY, 0.0, 0, pill.size.x)
 	var chip := _rules_chip()
 	ArtLib.rr(c, chip, Tok.INK_SOFT, 27, Tok.GOLD, 3.0)
@@ -436,6 +441,10 @@ func _paint_stage(c: Control) -> void:
 	ArtLib.rr(c, Rect2(sr.position + Vector2(0, 8), sr.size), Color(0, 0, 0, 0.3), 48)
 	ArtLib.rr(c, sr, _c(stage["plate"]), 48, Color(1, 1, 1, 0.10), 4.0)
 	var mid := Vector2(_vp.x * 0.5, _mid_y())
+	if _quality != "low":
+		var hh := sr.size.y * 0.5
+		ArtLib.duel_wash(c, Rect2(sr.position, Vector2(sr.size.x, hh)), Rect2(sr.position + Vector2(0, hh), Vector2(sr.size.x, hh)), 48.0, 0.1)
+		ArtLib.spark(c, mid, 70.0, Color(Tok.GOLD, 0.2))
 	c.draw_line(Vector2(sr.position.x + 60.0, mid.y), Vector2(sr.end.x - 60.0, mid.y), Color(1, 1, 1, 0.10), 5.0)
 	var sz := _hand_size()
 	var amp := 0.0

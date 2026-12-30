@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#FFFFFF"/><defs><clipPath id="oa"><polygon points="446.3,334.8 334.8,446.3 177.2,446.3 65.7,334.8 65.7,177.2 177.2,65.7 334.8,65.7 446.3,177.2"/></clipPath></defs>
+<polygon points="475.9,347.1 347.1,475.9 164.9,475.9 36.1,347.1 36.1,164.9 164.9,36.1 347.1,36.1 475.9,164.9" fill="#101827"/>
+<polygon points="457.4,339.4 339.4,457.4 172.6,457.4 54.6,339.4 54.6,172.6 172.6,54.6 339.4,54.6 457.4,172.6" fill="#FFFFFF"/>
+<g clip-path="url(#oa)">
+<polygon points="0,0 262,0 300,120 228,214 300,304 236,392 262,512 0,512" fill="#101827"/>
+<polygon points="512,0 262,0 300,120 228,214 300,304 236,392 262,512 512,512" fill="#FFFFFF"/>
+<polyline points="262,0 300,120 228,214 300,304 236,392 262,512" fill="none" stroke="#101827" stroke-width="16" stroke-linejoin="round"/>
+</g></svg>

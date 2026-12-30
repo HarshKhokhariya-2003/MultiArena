@@ -24,8 +24,7 @@ func _ready() -> void:
 	top.add_child(back)
 	var title := Label.new()
 	title.text = "FAVORITES" if _only_fav else "GAMES"
-	title.add_theme_font_size_override("font_size", 84)
-	title.add_theme_constant_override("outline_size", 14)
+	title.add_theme_font_size_override("font_size", 92)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.add_child(title)
@@ -68,8 +67,8 @@ func _ready() -> void:
 	_grid = GridContainer.new()
 	_grid.columns = 2
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grid.add_theme_constant_override("h_separation", 28)
-	_grid.add_theme_constant_override("v_separation", 28)
+	_grid.add_theme_constant_override("h_separation", 24)
+	_grid.add_theme_constant_override("v_separation", 24)
 	scroll.add_child(_grid)
 	_fill()
 

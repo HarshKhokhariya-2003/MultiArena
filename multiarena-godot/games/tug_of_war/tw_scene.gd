@@ -6,7 +6,7 @@ extends GameBase
 const ROPE_X := 540.0
 const ROPE_TOP := 640.0
 const ROPE_BOT := 1900.0
-const P_COL := [Color("3A82F0"), Color("F0524D")]
+const P_COL := [Tok.RED, Tok.BLUE]
 
 var world: TwWorld
 var level := "medium"
@@ -167,6 +167,9 @@ func _paint_static() -> void:
 	r.seed = 33
 	for k in 22:
 		c.draw_circle(Vector2(r.randf() * _vp.x, r.randf() * _vp.y), r.randf_range(12.0, 44.0), Color(1, 1, 1, 0.08))
+	var halfh := _vp.y * 0.5
+	ArtLib.duel_wash(c, Rect2(0, 0, _vp.x, halfh), Rect2(0, halfh, _vp.x, halfh), 0.0, 0.1)
+	ArtLib.spark(c, Vector2(ROPE_X, (ROPE_TOP + ROPE_BOT) * 0.5), 150.0, Color(Tok.GOLD, 0.22))
 	# Winning zones at each end of the rope.
 	for p in 2:
 		var zr := Rect2(80.0, ROPE_TOP - 30.0 if p == 1 else ROPE_BOT - 150.0, _vp.x - 160.0, 180.0)
@@ -192,16 +195,21 @@ func _paint_header(c: Control) -> void:
 	for p in 2:
 		var x := 150.0 + p * 466.0
 		var r := Rect2(x, 36.0, 440.0, 144.0)
-		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.3), 30)
-		ArtLib.rr(c, r, Tok.INK_DEEP, 30, Tok.INK_SOFT, 5.0)
-		c.draw_circle(Vector2(x + 34.0, r.position.y + 46.0), 12.0, P_COL[p])
-		_ltxt(c, str(player_names[p]).to_upper(), Vector2(x + 56.0, r.position.y + 46.0), 38, Tok.IVORY, 220.0)
-		_ltxt(c, "Taps %d" % int(world.taps[p]), Vector2(x + 30.0, r.position.y + 106.0), 28, Tok.GOLD, 250.0)
+		var lead: bool = int(world.wins[p]) > int(world.wins[1 - p])
+		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)
+		ArtLib.rr(c, r, P_COL[p].lightened(0.1) if lead else P_COL[p], 30, Tok.GOLD if lead else Tok.INK_DEEP, 6.0)
+		ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 36.0)), Color(1, 1, 1, 0.16), 18)
+		ArtLib.rr(c, Rect2(r.end.x - 40.0 - 200.0, r.position.y + 14.0, 214.0, 116.0), Tok.INK_DEEP, 30)
+		var nm := str(player_names[p]).to_upper()
+		c.draw_string_outline(Tok.FONT, Vector2(x + 30.0, r.position.y + 46.0 + 38 * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, 190.0, 38, 12, Tok.INK_DEEP)
+		_ltxt(c, nm, Vector2(x + 30.0, r.position.y + 46.0), 38, Tok.IVORY, 190.0)
+		var tp := "Taps %d" % int(world.taps[p])
+		c.draw_string_outline(Tok.FONT, Vector2(x + 30.0, r.position.y + 106.0 + 28 * 0.36), tp, HORIZONTAL_ALIGNMENT_LEFT, 190.0, 28, 10, Tok.INK_DEEP)
+		_ltxt(c, tp, Vector2(x + 30.0, r.position.y + 106.0), 28, Tok.IVORY, 190.0)
 		var txt := str(int(world.wins[p]))
-		c.draw_string_outline(Tok.FONT, Vector2(r.end.x - 230.0, r.position.y + 104.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, 96, 12, Color(0, 0, 0, 0.6))
-		c.draw_string(Tok.FONT, Vector2(r.end.x - 230.0, r.position.y + 104.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, 96, Tok.IVORY)
+		c.draw_string(Tok.FONT, Vector2(r.end.x - 230.0, r.position.y + 104.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, 96, Tok.GOLD if lead else Tok.IVORY)
 	var pill := Rect2(150.0, 196.0, _vp.x - 174.0, 54.0)
-	ArtLib.rr(c, pill, Color(0, 0, 0, 0.4), 27)
+	ArtLib.rr(c, pill, Color(Tok.INK_DEEP, 0.7), 27, Color(Tok.GOLD, 0.4), 3.0)
 	var left := maxf(0.0, world.limit - world.clock)
 	var bar := Rect2(pill.position + Vector2(10, 40), Vector2(pill.size.x - 20.0, 7.0))
 	c.draw_rect(bar, Color(1, 1, 1, 0.15))

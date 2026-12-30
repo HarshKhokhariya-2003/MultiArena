@@ -543,7 +543,7 @@ func _draw_status(v: CanvasItem, y: float) -> void:
 			text = "EXTRA SHOTS  ·  " + text
 			col = Tok.GOLD
 	var w := _vp.x - 300.0
-	ArtLib.rr(v, Rect2(Vector2(_vp.x * 0.5 - w * 0.5, y + 14.0), Vector2(w, 66.0)), Color(Tok.INK_DEEP, 0.82), 30.0)
+	ArtLib.rr(v, Rect2(Vector2(_vp.x * 0.5 - w * 0.5, y + 14.0), Vector2(w, 66.0)), Color(Tok.INK_DEEP, 0.82), 30.0, Color(Tok.GOLD, 0.45), 3.0)
 	v.draw_string(Tok.FONT, Vector2(_vp.x * 0.5 - w * 0.5, y + 14.0 + 46.0), text, HORIZONTAL_ALIGNMENT_CENTER, w, 40, col)
 	if life.state == MatchLifecycle.State.PLAYING and not eng.finished:
 		var hint := "SWIPE UP  ·  LONGER = STRONGER  ·  SLOWER = HIGHER ARC"
@@ -555,7 +555,16 @@ func _draw_status(v: CanvasItem, y: float) -> void:
 			v.draw_string(Tok.FONT, Vector2(40.0, by), hint, HORIZONTAL_ALIGNMENT_CENTER, _vp.x - 80.0, 34, Color(Tok.IVORY, 0.8))
 
 func _draw_card(v: CanvasItem, p: int, r: Rect2) -> void:
-	ArtLib.rr(v, r, Color(Tok.INK_DEEP, 0.92), 30.0, _pcol(p), 5.0)
+	var lit_card := (eng.shooter == p and not eng.finished) if eng.mode != "timeAttack" else eng.lanes[p].combo >= 2
+	var pc := _pcol(p)
+	ArtLib.rr(v, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30.0)
+	ArtLib.rr(v, r, pc.lightened(0.1) if lit_card else pc, 30.0, Tok.GOLD if lit_card else Tok.INK_DEEP, 6.0)
+	ArtLib.rr(v, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, r.size.y * 0.26)), Color(1, 1, 1, 0.16), 18.0)
+	var plate := Rect2(r.position + Vector2(r.size.x - 170.0, 12.0), Vector2(158.0, 104.0))
+	ArtLib.rr(v, plate, Tok.INK_DEEP, 28.0)
+	if eng.mode != "timeAttack":
+		ArtLib.rr(v, Rect2(r.position + Vector2(14.0, r.size.y - 44.0), Vector2(r.size.x - 200.0, 32.0)), Color(Tok.INK_DEEP, 0.55), 16.0)
+	v.draw_string_outline(Tok.FONT, r.position + Vector2(24.0, 50.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 34, 12, Tok.INK_DEEP)
 	v.draw_string(Tok.FONT, r.position + Vector2(24.0, 50.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 34, Tok.IVORY)
 	var role := ""
 	var active := false
@@ -566,8 +575,8 @@ func _draw_card(v: CanvasItem, p: int, r: Rect2) -> void:
 	else:
 		active = eng.shooter == p and not eng.finished
 		role = "SHOOTING" if active else "WAITING"
-	v.draw_string(Tok.FONT, r.position + Vector2(24.0, 92.0), role, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 27, Tok.GOLD if active else Tok.MUTED)
-	v.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 150.0, 100.0), str(eng.stats[p]["points"]), HORIZONTAL_ALIGNMENT_RIGHT, 126.0, 84, Tok.IVORY)
+	v.draw_string(Tok.FONT, r.position + Vector2(24.0, 92.0), role, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 27, Tok.GOLD if active else Color(Tok.IVORY, 0.85))
+	v.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 150.0, 100.0), str(eng.stats[p]["points"]), HORIZONTAL_ALIGNMENT_RIGHT, 126.0, 84, Tok.GOLD if lit_card else Tok.IVORY)
 	if eng.mode != "timeAttack":
 		var total := maxi(eng.attempts, eng.stats[p]["shots"])
 		var hist: Array[bool] = []
@@ -584,7 +593,7 @@ func _draw_card(v: CanvasItem, p: int, r: Rect2) -> void:
 				v.draw_arc(ctr, rad, 0.0, TAU, 12, Color(Tok.MUTED, 0.8), 2.5)
 	else:
 		var st := eng.stats[p]
-		v.draw_string(Tok.FONT, r.position + Vector2(24.0, r.size.y - 18.0), "%d / %d made" % [st["baskets"], st["shots"]], HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 26, Tok.MUTED)
+		v.draw_string(Tok.FONT, r.position + Vector2(24.0, r.size.y - 18.0), "%d / %d made" % [st["baskets"], st["shots"]], HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 26, Color(Tok.IVORY, 0.85))
 
 func _draw_banners(v: CanvasItem) -> void:
 	for l in eng.lanes:

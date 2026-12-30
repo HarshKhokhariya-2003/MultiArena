@@ -15,8 +15,7 @@ func _ready() -> void:
 	top.add_child(back)
 	var title := Label.new()
 	title.text = "SETTINGS"
-	title.add_theme_font_size_override("font_size", 84)
-	title.add_theme_constant_override("outline_size", 14)
+	title.add_theme_font_size_override("font_size", 92)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.add_child(title)
 
@@ -30,14 +29,18 @@ func _ready() -> void:
 	q.add_child(qv)
 	var ql := Label.new()
 	ql.text = "Graphics quality"
+	ql.theme_type_variation = "Body"
 	qv.add_child(ql)
+	var qtrack := PanelContainer.new()
+	qtrack.theme_type_variation = "Track"
+	qv.add_child(qtrack)
 	var qr := HBoxContainer.new()
-	qr.add_theme_constant_override("separation", 14)
-	qv.add_child(qr)
+	qr.add_theme_constant_override("separation", 8)
+	qtrack.add_child(qr)
 	var btns: Dictionary = {}
 	for k in ["low", "medium", "high"]:
 		var b := Button.new()
-		b.theme_type_variation = "Chip"
+		b.theme_type_variation = "Seg"
 		b.toggle_mode = true
 		b.text = k.capitalize()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -56,11 +59,22 @@ func _ready() -> void:
 		dev.pressed.connect(func() -> void: Router.go("res://games/_harness/harness_game.tscn", {"game": "harness", "mode": "local"}))
 		col.add_child(dev)
 	var note := Label.new()
+	note.theme_type_variation = "Caption"
 	note.text = "Quality only changes effects. Rules, physics, AI and timing never change."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.add_theme_font_size_override("font_size", 30)
-	note.add_theme_color_override("font_color", Tok.MUTED)
 	col.add_child(note)
+	var about := Label.new()
+	about.theme_type_variation = "Caption"
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	about.text = "MultiArena %s  ·  Made with Godot %s\nPlays fully offline. No account, no ads, no data leaves your device." % [str(ProjectSettings.get_setting("application/config/version", "1.0")), Engine.get_version_info().string]
+	about.mouse_filter = Control.MOUSE_FILTER_STOP
+	var taps := [0]
+	about.gui_input.connect(func(ev: InputEvent) -> void:
+		if (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed) or (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed):
+			taps[0] += 1
+			if taps[0] >= 5:
+				Router.go("res://scenes/dev/control_preview.tscn"))
+	col.add_child(about)
 
 func _toggle_row(key: String, text: String) -> Control:
 	var p := PanelContainer.new()
@@ -68,20 +82,14 @@ func _toggle_row(key: String, text: String) -> Control:
 	p.add_child(h)
 	var l := Label.new()
 	l.text = text
+	l.theme_type_variation = "Body"
+	l.add_theme_font_size_override("font_size", 36)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(l)
-	var b := Button.new()
-	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(220, 100)
-	b.button_pressed = bool(Save.setting(key))
-	var set_look := func() -> void:
-		b.text = "ON" if b.button_pressed else "OFF"
-		b.theme_type_variation = "ButtonGreen" if b.button_pressed else "ButtonGhost"
-	set_look.call()
-	b.toggled.connect(func(on: bool) -> void:
+	var sw := ToggleSwitch.new(bool(Save.setting(key)))
+	sw.toggled.connect(func(on: bool) -> void:
 		Save.set_setting(key, on)
-		set_look.call()
 		if key == "haptics" and on: Input.vibrate_handheld(40))
-	h.add_child(b)
+	h.add_child(sw)
 	return p
