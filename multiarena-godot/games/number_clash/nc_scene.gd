@@ -50,6 +50,37 @@ func _game_setup() -> void:
 	_new_match()
 	get_viewport().size_changed.connect(_layout)
 
+const NA := "res://assets/sprites/arcade2/number_clash/"
+var _nt: Dictionary = {}
+
+func _load_art() -> void:
+	_nt.clear()
+	var lid := "ocean"
+	for k in NcConfig.THEMES:
+		if NcConfig.THEMES[k] == look:
+			lid = str(k)
+	for st in ["normal", "selected", "matched", "locked"]:
+		_nt[st] = load(NA + "tile_%s_%s.png" % [lid, st])
+	_nt["plate"] = load(NA + "plate_%s.png" % lid)
+	for f in ["panel_target", "panel_sum", "claim_ready", "claim_idle", "claim_locked", "claim_burst_strip", "wrong_flash"]:
+		_nt[f] = load(NA + f + ".png")
+	for i in 8:
+		_nt["band_%d" % (i + 1)] = load(NA + "band_%d.png" % (i + 1))
+
+## Nine-slice with a separate destination margin (the sources are 2x).
+func _nine(c: CanvasItem, tex: Texture2D, r: Rect2, m: float, dm: float, hor_only: bool = false) -> void:
+	var ts := tex.get_size()
+	var xs := [r.position.x, r.position.x + dm, r.end.x - dm, r.end.x]
+	var ys := [r.position.y, r.position.y + (0.0 if hor_only else dm), r.end.y - (0.0 if hor_only else dm), r.end.y]
+	var sx := [0.0, m, ts.x - m, ts.x]
+	var sy := [0.0, 0.0 if hor_only else m, ts.y - (0.0 if hor_only else m), ts.y]
+	for i in 3:
+		for j in 3:
+			var d := Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j])
+			if d.size.x <= 0.0 or d.size.y <= 0.0:
+				continue
+			c.draw_texture_rect_region(tex, d, Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]))
+
 func _game_reset() -> void:
 	_new_match()
 
@@ -59,6 +90,7 @@ func _read_args() -> void:
 	round_count = int(str(a.get("count", "8")))
 	max_n = int(NcConfig.MAX_NUMBERS.get(str(a.get("maxnum", "15")), 15))
 	look = NcConfig.theme(str(a.get("look", "ocean")))
+	_load_art()
 
 func _new_match() -> void:
 	_read_args()
@@ -240,15 +272,15 @@ func _paint_board(c: Control, p: int) -> void:
 	var sh := float(_shake[p])
 	var off := Vector2(sin(sh * 40.0) * 14.0 * sh, 0.0)
 	c.draw_set_transform_matrix(_xf(p) * Transform2D(0.0, off))
-	ArtLib.rr(c, Rect2(-14, -6, BW + 28, BH + 28), Color(0, 0, 0, 0.3), 36)
-	ArtLib.rr(c, Rect2(-14, -14, BW + 28, BH + 28), Color(Color(str(look["edge"])), 0.92), 36, Color(P_COL[p], 0.85), 5.0)
+	_nine(c, _nt["plate"], Rect2(-14, -14, BW + 28, BH + 28), 48.0, 24.0)
+	ArtLib.rr(c, Rect2(-14, -14, BW + 28, BH + 28), Color(0, 0, 0, 0.0), 36, Color(P_COL[p], 0.85), 5.0)
 	var sum: int = world.sum_of(p)
 	var tcol := Color(str(look["tile"]))
 	# Target and running sum.
-	ArtLib.rr(c, Rect2(0, 6, 540, 124), Color(0, 0, 0, 0.35), 30)
+	_nine(c, _nt["panel_target"], Rect2(0, 6, 540, 124), 60.0, 30.0, true)
 	_ltxt(c, "TARGET", Vector2(26, 32), 26, Color(1, 1, 1, 0.7), 200.0)
 	c.draw_string(Tok.FONT, Vector2(26, 118), str(world.target), HORIZONTAL_ALIGNMENT_LEFT, 300.0, 76, Tok.GOLD)
-	ArtLib.rr(c, Rect2(560, 6, 400, 124), Color(0, 0, 0, 0.35), 30)
+	_nine(c, _nt["panel_sum"], Rect2(560, 6, 400, 124), 60.0, 30.0, true)
 	_ltxt(c, "YOUR SUM" if (p == 0 or mode == "local") else "ITS SUM", Vector2(586, 32), 26, Color(1, 1, 1, 0.7), 300.0)
 	var scol := Tok.IVORY
 	if sum == world.target and sum > 0:
@@ -266,18 +298,16 @@ func _paint_board(c: Control, p: int) -> void:
 		var won := claimed.has(i)
 		if chosen:
 			r = r.grow(5.0)
-		ArtLib.rr(c, Rect2(r.position + Vector2(0, 7), r.size), Color(0, 0, 0, 0.25), 30)
-		var edge := Tok.GOLD if chosen else (Color("6BE08B") if won else Color(0, 0, 0, 0.12))
-		ArtLib.rr(c, r, tcol, 30, edge, 9.0 if (chosen or won) else 3.0)
-		var band := Color(BAND[(v - 1) % BAND.size()])
-		c.draw_circle(r.position + Vector2(36, 36), 10.0, band)
+		var locked_t := float(world.lock[p]) > 0.0
+		var tstate := "locked" if locked_t else ("selected" if chosen else ("matched" if won else "normal"))
+		c.draw_texture_rect(_nt[tstate], Rect2(r.position + Vector2(-5, -5) * (1.0 if not chosen else 0.0), r.size + Vector2(10, 10) * (1.0 if not chosen else 0.0)), false)
+		var bd: Texture2D = _nt["band_%d" % (((v - 1) % 8) + 1)]
+		c.draw_texture_rect(bd, Rect2(r.position + Vector2(36, 36) - Vector2(10, 10), Vector2(20, 20)), false)
 		c.draw_string(Tok.FONT, r.position + Vector2(0, r.size.y * 0.5 + 34.0), str(v), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 100, Color(str(look["ink"])))
 	# Claim button.
 	var ready := sum == world.target and sum > 0
 	var locked := float(world.lock[p]) > 0.0
-	var bc := Color("6BE08B") if ready else (Color(Tok.RED, 0.6) if locked else Color(1, 1, 1, 0.22))
-	ArtLib.rr(c, Rect2(CLAIM_RECT.position + Vector2(0, 6), CLAIM_RECT.size), Color(0, 0, 0, 0.3), 36)
-	ArtLib.rr(c, CLAIM_RECT, bc, 36, Color(1, 1, 1, 0.5), 4.0)
+	_nine(c, _nt["claim_ready" if ready else ("claim_locked" if locked else "claim_idle")], CLAIM_RECT, 60.0, 30.0, true)
 	var lab := "CLAIM  +%d" % world.points_for(sel.size()) if ready else ("WRONG SUM" if locked else "CLAIM")
 	_ltxt(c, lab, CLAIM_RECT.position + Vector2(0, 60), 50, Tok.INK_DEEP if ready else Tok.IVORY, CLAIM_RECT.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)

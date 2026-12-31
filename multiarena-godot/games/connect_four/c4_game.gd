@@ -27,6 +27,22 @@ func _read_args() -> void:
 	if not TttData.ids(C4Data.STYLES).has(style):
 		style = "classicSolid"
 
+const CA := "res://assets/sprites/boards2/c4/"
+var _plate: Texture2D
+var _back: Texture2D
+var _plate_ppc := 137.0
+
+func _load_art() -> void:
+	var sid := str(C4Data.board(str(Router.args.get("board", "classic")))["id"])
+	var tid := str(thm["id"])
+	_plate = load(CA + "plate_%s_%s.png" % [tid, sid])
+	_back = load(CA + "back_%s.png" % sid)
+	_plate_ppc = (_plate.get_width() - 64.0) / bw
+	for pl in [1, 2]:
+		_marks[pl] = load(CA + "pieces/%s_%s_p%d.png" % [style, tid, pl])
+	for f in ["disc_win_glow", "hole_ao", "disc_shadow", "column_hover", "winline"]:
+		_fx[f] = load(CA + "fx/%s.png" % f)
+
 func _new_round() -> void:
 	board = LineBoard.new(bw, bh, bk, true)
 	board.turn = 1
@@ -118,24 +134,23 @@ func _status() -> String:
 func _paint_board(c: Control) -> void:
 	var b := _box()
 	var cs := _cs()
-	var edge := _c(str(thm["edge"]))
-	var surf := _c(str(thm["surface"]))
-	var hole := Color("05030F") if bool(thm["glow"]) else _c(str(thm["grid"]))
+	var k := cs / _plate_ppc
+	# the cavity behind the discs (the plate is drawn over them in _paint_marks)
+	var cav := Color("05030F") if bool(thm["glow"]) else _c(str(thm["grid"]))
+	c.draw_texture_rect(_back, Rect2(b.position, _back.get_size() * k), false, cav)
 	if preview_col >= 0 and phase == "play" and board.outcome == 0:
-		c.draw_rect(Rect2(b.position + Vector2(preview_col * cs, -cs * 0.2), Vector2(cs, b.size.y + cs * 0.2)), Color(1, 1, 1, 0.1))
-	ArtLib.rr(c, Rect2(b.position + Vector2(0, 10), b.size).grow(16.0), Color(0, 0, 0, 0.3), 28.0)
-	ArtLib.rr(c, b.grow(14.0), edge, 28.0)
-	_duel_edge(c, b.grow(14.0))
-	ArtLib.rr(c, b.grow(6.0), surf, 22.0)
-	for i in bw * bh:
-		var ctr := _center(i)
-		var rad := cs * 0.4
-		c.draw_circle(ctr + Vector2(0, 2), rad + 2.0, Color(0, 0, 0, 0.18))
-		c.draw_circle(ctr, rad, hole)
-		c.draw_arc(ctr, rad, 0.0, TAU, 32, edge if bool(thm["glow"]) else surf.darkened(0.15), 3.0)
+		c.draw_texture_rect(_fx["column_hover"], Rect2(b.position + Vector2(preview_col * cs, -cs * 0.2), Vector2(cs, b.size.y + cs * 0.2)), false, Color(1, 1, 1, 0.5))
 	if _flash_t > 0.0 and _col_flash >= 0:
-		var k := _flash_t / 0.45
-		c.draw_rect(Rect2(b.position + Vector2(_col_flash * cs + sin(_flash_t * 60.0) * 5.0 * k, -6.0), Vector2(cs, b.size.y + 12.0)), Color(1, 0.3, 0.3, 0.28 * k))
+		var kk := _flash_t / 0.45
+		c.draw_rect(Rect2(b.position + Vector2(_col_flash * cs + sin(_flash_t * 60.0) * 5.0 * kk, -6.0), Vector2(cs, b.size.y + 12.0)), Color(1, 0.3, 0.3, 0.28 * kk))
+
+## The front plate (holes are transparent), drawn over the discs.
+func _paint_plate(c: Control) -> void:
+	var b := _box()
+	var k := _cs() / _plate_ppc
+	c.draw_texture_rect(_plate, Rect2(b.position - Vector2(32, 32) * k, _plate.get_size() * k), false)
+	if not bool(thm["flat"]):
+		_duel_edge(c, b.grow(14.0))
 
 func _drop_y(row: int, u: float) -> float:
 	var b := _box()
@@ -163,6 +178,12 @@ func _paint_marks(c: Control) -> void:
 		if age < FALL:
 			ctr.y = _drop_y(i / bw, age / FALL)
 		_mark(c, ctr, r, v, 1.0, 0.4 if (over and not won.has(i)) else 1.0)
+	_paint_plate(c)
+	if over:
+		for w in won:
+			var gs := cs * 1.1
+			var gc := _center(w)
+			c.draw_texture_rect(_fx["disc_win_glow"], Rect2(gc - Vector2(gs, gs) * 0.5, Vector2(gs, gs)), false, Color(_c(str(thm["accent"])), 0.55 + 0.45 * sin(_time * 5.0)))
 	if preview_col >= 0 and phase == "play" and board.outcome == 0 and board.is_legal(preview_col):
 		var row := -1
 		for rr in range(bh - 1, -1, -1):
@@ -196,65 +217,21 @@ func _paint_marks(c: Control) -> void:
 		var a2 := _center(lo)
 		var z := _center(hi)
 		var dirn := (z - a2).normalized()
-		c.draw_line(a2 - dirn * cs * 0.4, z + dirn * cs * 0.4, Color(0, 0, 0, 0.35), maxf(10.0, cs * 0.12) + 6.0)
-		c.draw_line(a2 - dirn * cs * 0.4, z + dirn * cs * 0.4, _c(str(thm["accent"])), maxf(8.0, cs * 0.09))
+		var p0 := a2 - dirn * cs * 0.42
+		var p1 := z + dirn * cs * 0.42
+		var wl: Texture2D = _fx["winline"]
+		var wth := maxf(22.0, cs * 0.26)
+		var wlen := p0.distance_to(p1)
+		var m := wth * 0.5
+		var tint := Color(_c(str(thm["accent"])), 0.85)
+		c.draw_set_transform((p0 + p1) * 0.5, dirn.angle(), Vector2.ONE)
+		c.draw_texture_rect_region(wl, Rect2(-wlen * 0.5, -wth * 0.5, m, wth), Rect2(0, 0, 32, 64), tint)
+		c.draw_texture_rect_region(wl, Rect2(-wlen * 0.5 + m, -wth * 0.5, wlen - 2.0 * m, wth), Rect2(32, 0, 192, 64), tint)
+		c.draw_texture_rect_region(wl, Rect2(wlen * 0.5 - m, -wth * 0.5, m, wth), Rect2(224, 0, 32, 64), tint)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-## One disc of the chosen style, radius r, in a player's colour.
+## One disc sprite of the chosen style (the colours are the theme's p1 / p2).
 func _mark(c: Control, ctr: Vector2, r: float, mark: int, a: float, dim: float) -> void:
-	var col := _c(str(thm["p1"])) if mark == 1 else _c(str(thm["p2"]))
-	var dark := col.darkened(0.4)
-	var alpha := a * dim
-	match style:
-		"neonRing":
-			c.draw_arc(ctr, r * 0.82, 0.0, TAU, 40, Color(col, 0.16 * alpha), r * 0.5)
-			c.draw_arc(ctr, r * 0.82, 0.0, TAU, 40, Color(col, 0.4 * alpha), r * 0.3)
-			c.draw_arc(ctr, r * 0.82, 0.0, TAU, 40, Color(1, 1, 1, 0.9 * alpha), r * 0.1)
-			return
-		"metallicCoin":
-			c.draw_circle(ctr + Vector2(2, 4), r, Color(0, 0, 0, 0.25 * alpha))
-			c.draw_circle(ctr, r, Color(dark, alpha))
-			c.draw_circle(ctr - Vector2(0, 1), r * 0.94, Color(col.lightened(0.15), alpha))
-			for i in 28:
-				var ang := TAU * float(i) / 28.0
-				c.draw_line(ctr + Vector2(cos(ang), sin(ang)) * r * 0.86, ctr + Vector2(cos(ang), sin(ang)) * r * 0.97, Color(dark, 0.7 * alpha), 2.0)
-			c.draw_circle(ctr, r * 0.68, Color(col, alpha))
-			c.draw_arc(ctr, r * 0.68, 0.0, TAU, 32, Color(dark, 0.6 * alpha), 2.5)
-			c.draw_circle(ctr - Vector2(r * 0.25, r * 0.3), r * 0.14, Color(1, 1, 1, 0.5 * alpha))
-			return
-		"woodenToken":
-			var wood := col.lerp(Color("B5783E"), 0.35)
-			c.draw_circle(ctr + Vector2(2, 4), r, Color(0, 0, 0, 0.25 * alpha))
-			c.draw_circle(ctr, r, Color(wood.darkened(0.45), alpha))
-			c.draw_circle(ctr - Vector2(0, 1), r * 0.92, Color(wood, alpha))
-			for i in 5:
-				c.draw_arc(ctr, r * (0.2 + 0.15 * i), 0.3 * i, 0.3 * i + 4.2, 20, Color(wood.darkened(0.3), 0.45 * alpha), 2.0)
-			return
-		"crystalDisc":
-			c.draw_circle(ctr + Vector2(2, 4), r, Color(0, 0, 0, 0.2 * alpha))
-			c.draw_circle(ctr, r, Color(dark, 0.85 * alpha))
-			c.draw_circle(ctr, r * 0.92, Color(col.lightened(0.2), 0.7 * alpha))
-			for i in 6:
-				var ang2 := TAU * float(i) / 6.0
-				c.draw_line(ctr, ctr + Vector2(cos(ang2), sin(ang2)) * r * 0.9, Color(1, 1, 1, 0.35 * alpha), 2.0)
-			c.draw_circle(ctr, r * 0.4, Color(col, 0.55 * alpha))
-			c.draw_circle(ctr - Vector2(r * 0.3, r * 0.35), r * 0.16, Color(1, 1, 1, 0.7 * alpha))
-			return
-		"championshipMedal":
-			c.draw_circle(ctr + Vector2(2, 4), r, Color(0, 0, 0, 0.25 * alpha))
-			c.draw_circle(ctr, r, Color(dark, alpha))
-			c.draw_circle(ctr, r * 0.9, Color(col, alpha))
-			c.draw_arc(ctr, r * 0.72, 0.0, TAU, 32, Color(dark, 0.6 * alpha), 2.5)
-			var pts := PackedVector2Array()
-			for i in 10:
-				var rad := r * 0.5 if i % 2 == 0 else r * 0.2
-				var ang3 := -PI / 2.0 + TAU * float(i) / 10.0
-				pts.append(ctr + Vector2(cos(ang3), sin(ang3)) * rad)
-			if not Geometry2D.triangulate_polygon(pts).is_empty():
-				c.draw_colored_polygon(pts, Color(dark, 0.85 * alpha))
-			return
-	# classic solid
-	c.draw_circle(ctr + Vector2(2, 4), r, Color(0, 0, 0, 0.25 * alpha))
-	c.draw_circle(ctr, r, Color(dark, alpha))
-	c.draw_circle(ctr - Vector2(0, 2), r * 0.92, Color(col, alpha))
-	c.draw_arc(ctr, r * 0.62, 0.0, TAU, 32, Color(dark, 0.45 * alpha), 3.0)
-	c.draw_circle(ctr - Vector2(r * 0.3, r * 0.35), r * 0.16, Color(1, 1, 1, 0.5 * alpha))
+	var sz := 2.4 * r * 1.1
+	var rect := Rect2(ctr - Vector2(sz, sz) * 0.5, Vector2(sz, sz))
+	c.draw_texture_rect(_marks[mark], rect, false, Color(1, 1, 1, a * dim))

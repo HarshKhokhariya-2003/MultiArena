@@ -60,6 +60,11 @@ var _reduce := false
 var _time := 0.0
 var _splash: Array[Dictionary] = []
 var _trail: Array[Vector2] = []
+var _gt: Dictionary = {}
+var _wall_caps := PackedVector2Array()
+var _sparks: Array[Dictionary] = []
+var _roll := 0.0
+var _roll_prev := Vector2(-1, -1)
 
 static func _new_stats() -> Dictionary:
 	return {"strokes": 0, "putts": 0, "birdies": 0, "pars": 0, "aces": 0, "penalties": 0}
@@ -72,7 +77,10 @@ func _game_setup() -> void:
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
 	_read_args()
+	_load_art()
 	_gv = Control.new()
+	_gv.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_gv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_gv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_gv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gv.draw.connect(_paint)
@@ -90,6 +98,24 @@ func _game_setup() -> void:
 		else:
 			_finger("up", pos))
 	_begin_turn()
+
+const GA := "res://assets/sprites/golf2/"
+const WALL_STYLE := {"garden": "wood", "pine": "log", "tropical": "bamboo", "desert": "sandstone", "snow": "snow", "temple": "temple", "neon": "neon", "sky": "cloud"}
+const BLOCK_STYLE := {"garden": "hedge", "pine": "log", "tropical": "wood", "desert": "sandstone", "snow": "snow", "temple": "temple", "neon": "neon", "sky": "cloud"}
+
+func _t(rel: String) -> Texture2D:
+	if not _gt.has(rel):
+		_gt[rel] = load(GA + rel) if ResourceLoader.exists(GA + rel) else null
+	return _gt[rel]
+
+func _load_art() -> void:
+	var cid := course_id
+	_t("tiles/ground_%s.png" % cid)
+	for sid in GolfData.SURFACES:
+		_t("tiles/surface_%s.png" % sid)
+	for n in ["tiles/surface_water.png", "tiles/surface_bridge_planks.png", "walls/wall_%s.png" % WALL_STYLE[cid], "walls/corner_%s.png" % WALL_STYLE[cid], "ball/ball_roll_24.png", "ball/ball_shadow.png",
+			"obj/flag_pole.png", "obj/flag_cloth_white_strip.png", "fx/splash_4.png", "fx/hole_sparkle_6.png", "obj/bumper_%s.png" % cid]:
+		_t(n)
 
 func _read_args() -> void:
 	var a := Router.args
@@ -159,6 +185,13 @@ func _begin_turn() -> void:
 	for i in hole.wax.size():
 		_wall_pts.append(Vector2(hole.wax[i], hole.way[i]))
 		_wall_pts.append(Vector2(hole.wbx[i], hole.wby[i]))
+	var seen := {}
+	_wall_caps = PackedVector2Array()
+	for q in _wall_pts:
+		var key := Vector2i(roundi(q.x * 2.0), roundi(q.y * 2.0))
+		if not seen.has(key):
+			seen[key] = true
+			_wall_caps.append(q)
 	if _human_turn():
 		phase = "aiming"
 		touch.set_zones([{"player": cur, "rect": Rect2(Vector2.ZERO, _vp)}])
@@ -296,6 +329,10 @@ func _game_step(dt: float) -> void:
 	if _toast_t > 0.0:
 		_toast_t -= dt
 	_time += dt
+	for i in range(_sparks.size() - 1, -1, -1):
+		_sparks[i]["age"] += dt
+		if float(_sparks[i]["age"]) > 0.8:
+			_sparks.remove_at(i)
 	for i in range(_splash.size() - 1, -1, -1):
 		_splash[i]["age"] += dt
 		if float(_splash[i]["age"]) > 0.7:
@@ -344,6 +381,7 @@ func _on_event(e: Dictionary) -> void:
 			Save.haptic(30)
 			_splash.append({"p": Vector2(float(e["x"]), float(e["y"])), "age": 0.0})
 		"hole":
+			_sparks.append({"p": hole.hole, "age": 0.0})
 			Audio.play("miniGolf/hole", "Gameplay", -3.0)
 			Save.haptic(30)
 		"lip":
@@ -511,11 +549,50 @@ func _paint() -> void:
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_paint_hud(c)
 
+func _shape_pts(sh: Dictionary) -> PackedVector2Array:
+	var t: String = sh["t"]
+	if t == "rect":
+		var x: float = sh["x"]
+		var y: float = sh["y"]
+		var w: float = sh["w"]
+		var h: float = sh["h"]
+		return PackedVector2Array([Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h), Vector2(x, y + h)])
+	if t == "circle":
+		var out := PackedVector2Array()
+		var ctr := Vector2(sh["x"], sh["y"])
+		for i in 28:
+			out.append(ctr + Vector2(cos(TAU * i / 28.0), sin(TAU * i / 28.0)) * float(sh["r"]))
+		return out
+	return sh["pts"]
+
+## Textured polygon in course units; the tiles are 4 px per unit, so UV = position * 4.
+func _tpoly(c: CanvasItem, pts: PackedVector2Array, tex: Texture2D, mod: Color = Color.WHITE, scroll: Vector2 = Vector2.ZERO) -> void:
+	if pts.size() < 3 or tex == null or Geometry2D.triangulate_polygon(pts).is_empty():
+		return
+	var uvs := PackedVector2Array()
+	for p in pts:
+		uvs.append((p + scroll) * 4.0)
+	c.draw_colored_polygon(pts, mod, uvs, tex)
+
+## Nine-slice in course units (source margin `m` px at 4 px per unit).
+func _nine(c: CanvasItem, tex: Texture2D, r: Rect2, m: float, col: Color = Color.WHITE) -> void:
+	var ts := tex.get_size()
+	var mu := m / 4.0
+	var mx := minf(mu, r.size.x * 0.5)
+	var my := minf(mu, r.size.y * 0.5)
+	var xs := [r.position.x, r.position.x + mx, r.end.x - mx, r.end.x]
+	var ys := [r.position.y, r.position.y + my, r.end.y - my, r.end.y]
+	var sxs := [0.0, m, ts.x - m, ts.x]
+	var sys := [0.0, m, ts.y - m, ts.y]
+	for i in 3:
+		for j in 3:
+			c.draw_texture_rect_region(tex, Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), Rect2(sxs[i], sys[j], sxs[i + 1] - sxs[i], sys[j + 1] - sys[j]), col)
+
 func _paint_hole(c: Control) -> void:
 	var th := ctheme
-	var ground: Array = th["ground"]
 	var wallc: Array = th["wall"]
 	var accent := _c(str(th["accent"]))
+	var gtex := _t("tiles/ground_%s.png" % course_id)
 	# footprints
 	for pass_level in 2:
 		for f in hole.footprints:
@@ -527,75 +604,73 @@ func _paint_hole(c: Control) -> void:
 				for p in pts:
 					sh.append(p + Vector2(3, 5))
 				_poly(c, sh, Color(0, 0, 0, 0.3))
-			_poly(c, pts, _c(ground[0]) if pass_level == 0 else _c(ground[0]).lightened(0.12))
-	var stripe := Color(_c(ground[1]), 0.5)
-	for f in hole.footprints:
-		if bool(f["bridge"]) or int(f["level"]) != 0:
-			continue
-		var pts2: PackedVector2Array = f["pts"]
-		var bb := Rect2(pts2[0], Vector2.ZERO)
-		for p in pts2:
-			bb = bb.expand(p)
-		var yy := bb.position.y
-		var k := 0
-		while yy < bb.end.y:
-			if k % 2 == 0:
-				var band := Geometry2D.intersect_polygons(pts2, PackedVector2Array([Vector2(bb.position.x, yy), Vector2(bb.end.x, yy), Vector2(bb.end.x, yy + 30.0), Vector2(bb.position.x, yy + 30.0)]))
-				for poly in band:
-					_poly(c, poly, stripe)
-			yy += 30.0
-			k += 1
+			_tpoly(c, pts, gtex, Color.WHITE if pass_level == 0 else Color(1.12, 1.12, 1.12))
 	# surfaces
 	for r in hole.regions:
-		var sdef: Dictionary = GolfData.SURFACES[r["surface"]]
-		_shape(c, r["shape"], _c(str(sdef["a"])))
-	# water
+		var rt := _t("tiles/surface_%s.png" % str(r["surface"]))
+		_tpoly(c, _shape_pts(r["shape"]), rt)
+	# water (timed pools fade out while drained)
 	for hz in hole.hazards:
 		var active := GolfSim.water_active(hz, clock if phase != "rolling" or sim == null else sim.t)
-		var wc := Color("3FA7E0") if active else Color(0.25, 0.65, 0.88, 0.25)
-		_shape(c, hz["shape"], wc)
-		if active:
-			var sh: Dictionary = hz["shape"]
-			if sh["t"] == "rect":
-				var yy2: float = sh["y"] + 8.0 + fposmod(_time * 8.0, 14.0)
-				while yy2 < sh["y"] + sh["h"]:
-					c.draw_line(Vector2(sh["x"] + 6.0, yy2), Vector2(sh["x"] + sh["w"] - 6.0, yy2), Color(1, 1, 1, 0.18), 1.5)
-					yy2 += 14.0
+		_tpoly(c, _shape_pts(hz["shape"]), _t("tiles/surface_water.png"), Color.WHITE if active else Color(1, 1, 1, 0.28), Vector2(_time * 3.0, _time * 1.5))
 	for f in hole.footprints:
 		if bool(f["bridge"]):
-			var w2: Dictionary = GolfData.SURFACES["wood"]
-			_poly(c, f["pts"], _c(str(w2["a"])))
 			var bp: PackedVector2Array = f["pts"]
+			_tpoly(c, bp, _t("tiles/surface_bridge_planks.png"))
 			var bl := bp.duplicate()
 			bl.append(bp[0])
-			c.draw_polyline(bl, _c(str(w2["b"])), 1.5)
+			c.draw_polyline(bl, Color(0.25, 0.15, 0.05, 0.8), 1.5)
 	# slopes
 	for s in hole.slopes:
 		_paint_slope(c, s)
 	# ramps
 	for r in hole.ramps:
 		_paint_ramp(c, r, accent)
-	# walls
+	# walls: a soft shadow, then the textured strip with a round cap at every vertex
 	if _wall_pts.size() > 0:
-		c.draw_multiline(_wall_pts, _c(wallc[1]), 8.0)
-		c.draw_multiline(_wall_pts, _c(wallc[0]), 5.0)
+		var wtex := _t("walls/wall_%s.png" % WALL_STYLE[course_id])
+		var shadow := PackedVector2Array()
+		for q in _wall_pts:
+			shadow.append(q + Vector2(2.5, 3.5))
+		c.draw_multiline(shadow, Color(0, 0, 0, 0.28), 8.0)
+		for i in range(0, _wall_pts.size() - 1, 2):
+			var a := _wall_pts[i]
+			var b2 := _wall_pts[i + 1]
+			var d := b2 - a
+			var ln := d.length()
+			if ln < 0.01:
+				continue
+			var nrm := Vector2(-d.y, d.x) / ln * 4.0
+			var quad := PackedVector2Array([a + nrm, b2 + nrm, b2 - nrm, a - nrm])
+			var u1 := ln / 64.0 * 256.0
+			c.draw_colored_polygon(quad, Color.WHITE, PackedVector2Array([Vector2(0, 0), Vector2(u1, 0), Vector2(u1, 32), Vector2(0, 32)]), wtex)
+		var ctex := _t("walls/corner_%s.png" % WALL_STYLE[course_id])
+		for q in _wall_caps:
+			c.draw_texture_rect(ctex, Rect2(q - Vector2(5, 5), Vector2(10, 10)), false)
 	# movers
 	var t := clock if (phase != "rolling" or sim == null) else sim.t
 	for m in hole.movers:
 		_paint_mover(c, m, t, accent, wallc)
-	# cup, tee, flag
+	# tee, cup and the waving flag
 	var hp := hole.hole
-	c.draw_circle(hp, GolfData.HOLE_R + 1.5, Color(0, 0, 0, 0.35))
-	c.draw_circle(hp, GolfData.HOLE_R, Color("151515"))
-	c.draw_arc(hp, GolfData.HOLE_R, 0.0, TAU, 28, Color(1, 1, 1, 0.35), 1.2)
-	c.draw_circle(hole.start, 6.0, Color(1, 1, 1, 0.22))
-	c.draw_arc(hole.start, 6.0, 0.0, TAU, 20, Color(1, 1, 1, 0.5), 1.0)
-	c.draw_line(hp, hp + Vector2(0, -34), Color("EDEDED"), 1.6)
-	c.draw_colored_polygon(PackedVector2Array([hp + Vector2(0, -34), hp + Vector2(16, -29), hp + Vector2(0, -24)]), accent if str(ctheme["accent"]) != "#E9F3FA" else Tok.RED)
-	# splash rings
+	var tee := _t("obj/tee_mat%s.png" % {"neon": "_neon", "snow": "_snow", "temple": "_stone", "garden": "", "pine": "_wood"}.get(course_id, ""))
+	if tee != null:
+		c.draw_texture_rect(tee, Rect2(hole.start - Vector2(45, 45) * 0.25, Vector2(96, 96) * 0.25), false)
+	var cup := _t("obj/%s.png" % {"neon": "cup_neon", "temple": "cup_gold", "snow": "cup_snow"}.get(course_id, "cup"))
+	if cup != null:
+		c.draw_texture_rect(cup, Rect2(hp - Vector2(44, 44) * 0.25, Vector2(96, 96) * 0.25), false)
+	var k := 34.0 / 150.0
+	var base := hp - Vector2(15, 150) * k
+	c.draw_texture_rect(_t("obj/flag_pole.png"), Rect2(base, Vector2(96, 160) * k), false)
+	var fr := int(_time * 8.0) % 4
+	c.draw_texture_rect_region(_t("obj/flag_cloth_white_strip.png"), Rect2(base, Vector2(96, 160) * k), Rect2(fr * 96.0, 0, 96, 160), accent if str(ctheme["accent"]) != "#E9F3FA" else Tok.RED)
+	# splash and hole sparkle
 	for sp in _splash:
-		var a := float(sp["age"]) / 0.7
-		c.draw_arc(sp["p"], 4.0 + a * 16.0, 0.0, TAU, 20, Color(1, 1, 1, 1.0 - a), 1.5)
+		var fi := mini(3, int(float(sp["age"]) / 0.7 * 4.0))
+		c.draw_texture_rect_region(_t("fx/splash_4.png"), Rect2((sp["p"] as Vector2) - Vector2(16, 16), Vector2(32, 32)), Rect2(fi * 128.0, 0, 128, 128))
+	for sk in _sparks:
+		var fj := mini(5, int(float(sk["age"]) / 0.8 * 6.0))
+		c.draw_texture_rect_region(_t("fx/hole_sparkle_6.png"), Rect2((sk["p"] as Vector2) - Vector2(16, 16), Vector2(32, 32)), Rect2(fj * 128.0, 0, 128, 128))
 	# guide
 	if guide.size() > 1 and phase == "aiming":
 		for i in range(1, guide.size()):
@@ -614,8 +689,8 @@ func _paint_hole(c: Control) -> void:
 		if not b.holed:
 			_paint_ball(c, b, ball_ids[cur], 1.0)
 		elif _sink > 0.0:
-			var k := _sink / 0.35
-			_paint_ball(c, b, ball_ids[cur], k, k)
+			var kk := _sink / 0.35
+			_paint_ball(c, b, ball_ids[cur], kk, kk)
 
 func _paint_slope(c: Control, s: Dictionary) -> void:
 	var dir := Vector2(s["ax"], s["ay"])
@@ -641,63 +716,89 @@ func _paint_slope(c: Control, s: Dictionary) -> void:
 func _paint_ramp(c: Control, r: Dictionary, accent: Color) -> void:
 	var rect := Rect2(r["x"], r["y"], r["w"], r["h"])
 	var launch := float(r["launch"]) > 0.0
-	c.draw_rect(rect, Color("FF9A3D") if launch else Color(0.85, 0.8, 0.65))
+	var tex := _t("ramps/ramp_%s_%s.png" % [course_id, "launch" if launch else "rise"])
 	var dir: Vector2 = r["dir"]
-	var cen := rect.get_center()
-	var perp := Vector2(-dir.y, dir.x)
+	if tex == null:
+		c.draw_rect(rect, Color("FF9A3D") if launch else Color(0.85, 0.8, 0.65))
+		c.draw_rect(rect, Color(0, 0, 0, 0.25), false, 1.5)
+		return
 	var ln := absf(rect.size.x * dir.x) + absf(rect.size.y * dir.y)
-	var wd := absf(rect.size.x * perp.x) + absf(rect.size.y * perp.y)
-	for i in 4:
-		var o := (float(i) / 3.0 - 0.5) * ln * 0.7
-		var p := cen + dir * o
-		c.draw_polyline(PackedVector2Array([p - dir * 4.0 + perp * wd * 0.3, p + dir * 3.0, p - dir * 4.0 - perp * wd * 0.3]), Color(0, 0, 0, 0.3), 2.0)
-	c.draw_rect(rect, Color(0, 0, 0, 0.25), false, 1.5)
+	var wd := absf(rect.size.x * dir.y) + absf(rect.size.y * dir.x)
+	# the art points up (0,-1); rotate to the ramp's direction and fit its length and width
+	c.draw_set_transform(_o + rect.get_center() * _s, dir.angle() + PI * 0.5, Vector2(_s, _s))
+	c.draw_texture_rect(tex, Rect2(Vector2(-wd, -ln) * 0.5, Vector2(wd, ln)), false)
+	c.draw_set_transform(_o, 0.0, Vector2(_s, _s))
 
 func _paint_mover(c: Control, m: Dictionary, t: float, accent: Color, wallc: Array) -> void:
 	var k: String = m["t"]
 	var st := GolfSim.mover_state(m, t)
+	var bstyle: String = BLOCK_STYLE[course_id]
 	if k == "windmill":
 		var mx: float = m["x"]
 		var my: float = m["y"]
 		var ln: float = m["len"]
-		var th: float = float(m.get("thick", 5.0))
 		var ang: float = st["angle"]
 		var n: int = int(m["blades"])
-		c.draw_circle(Vector2(mx, my) + Vector2(2, 3), 9.0, Color(0, 0, 0, 0.3))
+		var body := _t("obj/windmill_body_%s.png" % course_id)
+		var rotor := _t("obj/rotor_%s_%d_blades_len%d.png" % [course_id, n, int(ln)])
+		if body != null and rotor != null:
+			c.draw_texture_rect(body, Rect2(Vector2(mx, my) - Vector2(70, 70) * 0.25, body.get_size() * 0.25), false)
+			c.draw_set_transform(_o + Vector2(mx + 1.5, my + 2.5) * _s, ang, Vector2(_s, _s))
+			c.draw_texture_rect(rotor, Rect2(-rotor.get_size() / 3.0 * 0.5, rotor.get_size() / 3.0), false, Color(0, 0, 0, 0.25))
+			c.draw_set_transform(_o + Vector2(mx, my) * _s, ang, Vector2(_s, _s))
+			c.draw_texture_rect(rotor, Rect2(-rotor.get_size() / 3.0 * 0.5, rotor.get_size() / 3.0), false)
+			c.draw_set_transform(_o, 0.0, Vector2(_s, _s))
+			return
+		var th: float = float(m.get("thick", 5.0))
 		for i in n:
 			var a := ang + i * TAU / n
 			var e := Vector2(mx + cos(a) * ln, my + sin(a) * ln)
-			c.draw_line(Vector2(mx, my) + Vector2(2, 3), e + Vector2(2, 3), Color(0, 0, 0, 0.25), th + 1.0)
 			c.draw_line(Vector2(mx, my), e, _c(wallc[1]), th + 1.5)
 			c.draw_line(Vector2(mx, my), e, accent, th)
 		c.draw_circle(Vector2(mx, my), 7.0, _c(wallc[1]))
-		c.draw_circle(Vector2(mx, my), 4.0, accent.lightened(0.3))
 	elif k == "slider":
 		var r := Rect2(float(st["cx"]) - float(m["w"]) / 2.0, float(st["cy"]) - float(m["h"]) / 2.0, m["w"], m["h"])
 		c.draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0, 0, 0, 0.3))
-		c.draw_rect(r, _c(wallc[1]))
-		c.draw_rect(r.grow(-1.5), accent)
+		var stex := _t("blocks/slider_%s.png" % course_id)
+		if stex != null:
+			_nine(c, stex, r, 10.0)
+		else:
+			c.draw_rect(r, accent)
 	elif k == "gate":
 		var r2 := Rect2(m["x"], m["y"], m["w"], m["h"])
+		var post := _t("blocks/gate_post_%s.png" % course_id)
 		if bool(st["open"]):
-			c.draw_rect(r2, Color(accent, 0.15))
-			c.draw_rect(r2, Color(accent, 0.5), false, 1.2)
+			c.draw_rect(Rect2(r2.get_center().x - r2.size.x * 0.5, r2.get_center().y - 0.5, r2.size.x, 1.0), Color(accent, 0.45))
 		else:
 			c.draw_rect(Rect2(r2.position + Vector2(2, 3), r2.size), Color(0, 0, 0, 0.3))
-			c.draw_rect(r2, accent)
-			c.draw_rect(r2, _c(wallc[1]), false, 1.5)
+			var gtx := _t("blocks/gate_%s.png" % course_id)
+			if gtx != null:
+				_nine(c, gtx, r2, 10.0)
+			else:
+				c.draw_rect(r2, accent)
+		if post != null:
+			var horiz := r2.size.x >= r2.size.y
+			var e1 := Vector2(r2.position.x, r2.get_center().y) if horiz else Vector2(r2.get_center().x, r2.position.y)
+			var e2 := Vector2(r2.end.x, r2.get_center().y) if horiz else Vector2(r2.get_center().x, r2.end.y)
+			c.draw_texture_rect(post, Rect2(e1 - Vector2(5, 5), Vector2(10, 10)), false)
+			c.draw_texture_rect(post, Rect2(e2 - Vector2(5, 5), Vector2(10, 10)), false)
 	elif k == "bumper":
 		var p := Vector2(m["x"], m["y"])
 		var rad: float = m["r"]
-		c.draw_circle(p + Vector2(2, 3), rad, Color(0, 0, 0, 0.3))
-		c.draw_circle(p, rad, _c(wallc[1]))
-		c.draw_circle(p, rad - 2.5, accent)
-		c.draw_circle(p + Vector2(-rad * 0.25, -rad * 0.25), rad * 0.3, Color(1, 1, 1, 0.5))
+		var btex := _t("obj/bumper_%s.png" % course_id)
+		if btex != null:
+			var kk := rad / 14.0 / 4.0
+			c.draw_texture_rect(btex, Rect2(p - Vector2(63, 63) * kk, btex.get_size() * kk), false)
+		else:
+			c.draw_circle(p, rad, accent)
 	elif k == "block":
 		var r3 := Rect2(m["x"], m["y"], m["w"], m["h"])
 		c.draw_rect(Rect2(r3.position + Vector2(2, 3), r3.size), Color(0, 0, 0, 0.3))
-		c.draw_rect(r3, _c(wallc[1]))
-		c.draw_rect(r3.grow(-2.0), _c(wallc[0]))
+		var btx := _t("blocks/block_%s.png" % bstyle)
+		if btx != null:
+			_nine(c, btx, r3, 10.0)
+		else:
+			c.draw_rect(r3, _c(wallc[0]))
 
 func _paint_ball(c: Control, b: GolfSim.Ball, id: String, alpha: float, scale: float = 1.0) -> void:
 	var d := GolfData.ball(id)
@@ -706,23 +807,30 @@ func _paint_ball(c: Control, b: GolfSim.Ball, id: String, alpha: float, scale: f
 	var r := GolfData.BALL_R * (1.0 + lift / 80.0) * scale
 	var col := _c(str(d["color"]))
 	var acc := _c(str(d["accent"]))
-	c.draw_circle(pos + Vector2(1.5, 2.5 + lift * 0.4), GolfData.BALL_R * 0.95, Color(0, 0, 0, 0.3 * alpha))
-	var ctr := pos + Vector2(0, -lift * 0.5)
-	c.draw_circle(ctr, r, Color(col, alpha))
+	var sh := _t("ball/ball_shadow.png")
+	var sr := GolfData.BALL_R * 1.9
+	c.draw_texture_rect(sh, Rect2(pos + Vector2(1.5, 2.5 + lift * 0.4) - Vector2(sr, sr), Vector2(sr, sr) * 2.0), false, Color(1, 1, 1, 0.8 * alpha))
+	var ctr := pos - Vector2(0, lift * 0.5)
+	# roll: advance the frame by the distance travelled (visual only)
+	if _roll_prev.x >= 0.0 and scale >= 0.99:
+		_roll += pos.distance_to(_roll_prev)
+	_roll_prev = pos
+	var fr := int(fposmod(_roll / GolfData.BALL_R, TAU) / TAU * 24.0) % 24
+	var dsz := 64.0 * (r * 2.0 / 48.0)
+	c.draw_texture_rect_region(_t("ball/ball_roll_24.png"), Rect2(ctr - Vector2(dsz, dsz) * 0.5, Vector2(dsz, dsz)), Rect2(fr * 64.0, 0, 64, 64), Color(col, alpha))
 	match str(d["pattern"]):
 		"stripe":
-			c.draw_line(ctr + Vector2(-r * 0.8, 0), ctr + Vector2(r * 0.8, 0), acc, r * 0.5)
+			c.draw_line(ctr + Vector2(-r * 0.8, 0), ctr + Vector2(r * 0.8, 0), Color(acc, alpha), r * 0.5)
 		"dots":
 			for q in [Vector2(-0.4, -0.3), Vector2(0.4, -0.1), Vector2(0.0, 0.45)]:
-				c.draw_circle(ctr + q * r, r * 0.17, acc)
+				c.draw_circle(ctr + q * r, r * 0.17, Color(acc, alpha))
 		"ring":
-			c.draw_arc(ctr, r * 0.6, 0.0, TAU, 14, acc, r * 0.22)
+			c.draw_arc(ctr, r * 0.6, 0.0, TAU, 14, Color(acc, alpha), r * 0.22)
 		"half":
-			c.draw_arc(ctr, r * 0.5, 0.0, PI, 10, acc, r)
+			c.draw_arc(ctr, r * 0.5, 0.0, PI, 10, Color(acc, alpha), r)
 		"star":
-			c.draw_circle(ctr, r * 0.32, acc)
-	c.draw_arc(ctr, r, 0.0, TAU, 18, Color(0, 0, 0, 0.45), 1.0)
-	c.draw_circle(ctr + Vector2(-r * 0.3, -r * 0.35), r * 0.22, Color(1, 1, 1, 0.55))
+			c.draw_circle(ctr, r * 0.32, Color(acc, alpha))
+	c.draw_circle(ctr + Vector2(-r * 0.3, -r * 0.35), r * 0.2, Color(1, 1, 1, 0.5 * alpha))
 
 func _paint_putter(c: Control, b: GolfSim.Ball) -> void:
 	var dir := Vector2(cos(aim_angle), sin(aim_angle))

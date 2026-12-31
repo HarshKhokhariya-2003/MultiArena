@@ -123,16 +123,16 @@ func _ready() -> void:
 			if _id == "penaltyShootout":
 				_add_cycle_row("penMode", "Mode", PenData.MODES, PenData.MODE_NAMES, str(saved.get("penMode", "classic")))
 				_add_cycle_row("kicks", "Target kicks", ["3", "5", "8"], ["3 kicks", "5 kicks", "8 kicks"], str(saved.get("kicks", "5")))
-				_add_cycle_row("ball", "Your ball", PenData.ids(PenData.BALLS), PenData.names(PenData.BALLS), str(saved.get("ball", "classic")))
-				_p2_row = _add_cycle_row("ball2", "Player 2 ball", PenData.ids(PenData.BALLS), PenData.names(PenData.BALLS), str(saved.get("ball2", "crimson")))
-				_add_cycle_row("keeper", "Goalkeeper kit", PenData.ids(PenData.KEEPERS), PenData.names(PenData.KEEPERS), str(saved.get("keeper", "classic")))
-				_add_cycle_row("arena", "Stadium", PenData.ids(PenData.STADIUMS), PenData.names(PenData.STADIUMS), str(saved.get("arena", "classic")))
+				_add_pick_row("ball", "Your ball", PenData.ids(PenData.BALLS), PenData.names(PenData.BALLS), str(saved.get("ball", "classic")), func(id: Variant) -> Texture2D: return _pvf("res://assets/sprites/penalty2/ball_%s.png", id, 48))
+				_p2_row = _add_pick_row("ball2", "Player 2 ball", PenData.ids(PenData.BALLS), PenData.names(PenData.BALLS), str(saved.get("ball2", "crimson")), func(id: Variant) -> Texture2D: return _pvf("res://assets/sprites/penalty2/ball_%s.png", id, 48))
+				_add_pick_row("keeper", "Goalkeeper kit", PenData.ids(PenData.KEEPERS), PenData.names(PenData.KEEPERS), str(saved.get("keeper", "classic")), func(id: Variant) -> Texture2D: return _pvf("res://assets/sprites/penalty2/keeper_%s.png", id, 128))
+				_add_pick_row("arena", "Stadium", PenData.ids(PenData.STADIUMS), PenData.names(PenData.STADIUMS), str(saved.get("arena", "classic")), func(id: Variant) -> Texture2D: return _pv("res://assets/sprites/penalty2/backdrop_%s.png", id))
 				_add_cycle_row("guide", "Aim guide", ["on", "off"], ["On", "Off"], str(saved.get("guide", "on")))
 			elif _id == "miniGolf":
 				_add_cycle_row("course", "Course", GolfData.course_ids(), GolfData.course_names(), str(saved.get("course", "garden")))
 				_add_cycle_row("holes", "Holes", ["3", "6"], ["3 holes", "6 holes"], str(saved.get("holes", "3")))
 				_add_cycle_row("format", "Format", ["stroke", "match"], ["Stroke play (fewest strokes)", "Match play (most holes won)"], str(saved.get("format", "stroke")))
-				_add_cycle_row("ball", "Your ball", GolfData.ball_ids(), GolfData.ball_names(), str(saved.get("ball", "classic")))
+				_add_pick_row("ball", "Your ball", GolfData.ball_ids(), GolfData.ball_names(), str(saved.get("ball", "classic")), func(id: Variant) -> Texture2D: return _pv("res://assets/sprites/golf2/ball_%s.png", id))
 				_p2_row = _add_cycle_row("ball2", "Player 2 ball", GolfData.ball_ids(), GolfData.ball_names(), str(saved.get("ball2", "cherry")))
 				_add_cycle_row("putter", "Putter", ["classic", "wood", "carbon", "gold", "ruby", "jade"], ["Classic steel", "Hickory", "Carbon", "Gold", "Ruby", "Jade"], str(saved.get("putter", "classic")))
 				_add_cycle_row("assist", "Aim guide", ["short", "full", "off"], ["Short", "Full", "Off"], str(saved.get("assist", "short")))
@@ -230,7 +230,7 @@ func _ready() -> void:
 				_add_cycle_row("variant", "Variant", cv, cvn, str(saved.get("variant", "american")))
 				_add_cycle_row("strength", "Computer strength", ["auto", "beginner", "easy", "medium", "hard", "expert"], ["From the level above", "Beginner", "Easy", "Medium", "Hard", "Expert"], str(saved.get("strength", "auto")))
 				_add_cycle_row("side", "You play", ["first", "second", "random"], ["First (bottom)", "Second (top)", "Random"], str(saved.get("side", "first")))
-				_add_cycle_row("theme", "Board", ct, ctn, str(saved.get("theme", "classicWood")))
+				_add_pick_row("theme", "Board", ct, ctn, str(saved.get("theme", "classicWood")), func(id: Variant) -> Texture2D: return _pv("res://assets/sprites/boards2/ck/board_%s_american.png", id))
 				_add_cycle_row("pieces", "Pieces", cp, cpn, str(saved.get("pieces", "wooden")))
 				_add_cycle_row("undo", "Undo", ["off", "on"], ["Off", "On"], str(saved.get("undo", "off")))
 				_add_cycle_row("hints", "Hints", ["off", "on"], ["Off", "On"], str(saved.get("hints", "off")))
@@ -254,7 +254,7 @@ func _ready() -> void:
 				_add_cycle_row("strength", "Computer strength", ["auto", "beginner", "easy", "medium", "hard", "expert"], ["From the level above", "Beginner", "Easy", "Medium", "Hard", "Expert"], str(saved.get("strength", "auto")))
 				_add_cycle_row("side", "You play", ["white", "black", "random"], ["White", "Black", "Random"], str(saved.get("side", "white")))
 				_add_cycle_row("clock", "Clock", chc, chcn, str(saved.get("clock", "none")))
-				_add_cycle_row("theme", "Board", cht, chtn, str(saved.get("theme", "walnut")))
+				_add_pick_row("theme", "Board", cht, chtn, str(saved.get("theme", "walnut")), func(id: Variant) -> Texture2D: return _pv("res://assets/sprites/chess2/board_%s.png", id))
 				_add_cycle_row("pieces", "Pieces", chp, chpn, str(saved.get("pieces", "staunton")))
 				_add_cycle_row("undo", "Undo", ["off", "on"], ["Off", "On"], str(saved.get("undo", "off")))
 				_add_cycle_row("hints", "Hints", ["off", "on"], ["Off", "On"], str(saved.get("hints", "off")))
@@ -308,20 +308,20 @@ func _ready() -> void:
 				_add_cycle_row("seconds", "Time", ["30", "60", "90", "120"], ["30 seconds", "1 minute", "1.5 minutes", "2 minutes"], str(saved.get("seconds", "60")))
 				_add_cycle_row("marbles", "Marbles", ["few", "normal", "many"], ["A few", "Normal", "Lots"], str(saved.get("marbles", "normal")))
 				_add_cycle_row("speedup", "Marbles speed up", ["on", "off"], ["Yes", "No"], str(saved.get("speedup", "on")))
-				_add_cycle_row("arena", "Bowl", HhConfig.arena_ids(), HhConfig.arena_names(), str(saved.get("arena", "wood")))
+				_add_pick_row("arena", "Bowl", HhConfig.arena_ids(), HhConfig.arena_names(), str(saved.get("arena", "wood")), func(id: Variant) -> Texture2D: return _pv("res://assets/sprites/arcade2/hungry_hippos/bowl_%s.png", id))
 				_add_cycle_row("motion", "Animation", ["full", "quick"], ["Full", "Quick"], str(saved.get("motion", "full")))
 			elif _id == "tripleMatch":
 				_add_cycle_row("strength", "Computer strength", ["auto", "beginner", "easy", "medium", "hard", "expert"], ["From the level above", "Beginner", "Easy", "Medium", "Hard", "Expert"], str(saved.get("strength", "auto")))
 				_add_cycle_row("seconds", "Time", ["60", "90", "120", "180"], ["1 minute", "1.5 minutes", "2 minutes", "3 minutes"], str(saved.get("seconds", "90")))
 				_add_cycle_row("size", "Board", ["small", "normal", "large"], ["Small (4 x 4)", "Normal (5 x 5)", "Large (6 x 6)"], str(saved.get("size", "normal")))
 				_add_cycle_row("kinds", "Kinds of objects", ["easy", "normal", "hard"], ["5 kinds", "6 kinds", "7 kinds"], str(saved.get("kinds", "normal")))
-				_add_cycle_row("theme", "Look", TmConfig.theme_ids(), TmConfig.theme_names(), str(saved.get("theme", "mint")))
+				_add_pick_row("theme", "Look", TmConfig.theme_ids(), TmConfig.theme_names(), str(saved.get("theme", "mint")), func(id: Variant) -> Texture2D: return _pv("res://assets/sprites/arcade2/triple_match/plate_%s.png", id))
 				_add_cycle_row("motion", "Animation", ["full", "quick"], ["Full", "Quick"], str(saved.get("motion", "full")))
 			elif _id == "numberClash":
 				_add_cycle_row("strength", "Computer strength", ["auto", "beginner", "easy", "medium", "hard", "expert"], ["From the level above", "Beginner", "Easy", "Medium", "Hard", "Expert"], str(saved.get("strength", "auto")))
 				_add_cycle_row("count", "Rounds", ["5", "8", "12"], ["5 rounds", "8 rounds", "12 rounds"], str(saved.get("count", "8")))
 				_add_cycle_row("maxnum", "Biggest number", ["9", "15", "25"], ["Up to 9", "Up to 15", "Up to 25"], str(saved.get("maxnum", "15")))
-				_add_cycle_row("look", "Look", NcConfig.theme_ids(), NcConfig.theme_names(), str(saved.get("look", "ocean")))
+				_add_pick_row("look", "Look", NcConfig.theme_ids(), NcConfig.theme_names(), str(saved.get("look", "ocean")), func(id: Variant) -> Texture2D: return _pv("res://assets/sprites/arcade2/number_clash/tile_%s_normal.png", id))
 			elif _id == "lineThemUp":
 				_add_cycle_row("strength", "Computer strength", ["auto", "beginner", "easy", "medium", "hard", "expert"], ["From the level above", "Beginner", "Easy", "Medium", "Hard", "Expert"], str(saved.get("strength", "auto")))
 				_add_cycle_row("goal", "First to", ["3", "5", "8"], ["3 lines", "5 lines", "8 lines"], str(saved.get("goal", "5")))
@@ -329,27 +329,27 @@ func _ready() -> void:
 				_add_cycle_row("len", "Line length", ["3", "4"], ["3 in a row", "4 in a row"], str(saved.get("len", "3")))
 				_add_cycle_row("colors", "Colours", ["3", "4"], ["3 colours", "4 colours"], str(saved.get("colors", "3")))
 				_add_cycle_row("diag", "Diagonal lines", ["on", "off"], ["Count", "Do not count"], str(saved.get("diag", "on")))
-				_add_cycle_row("look", "Look", LtuConfig.look_ids(), LtuConfig.look_names(), str(saved.get("look", "wood")))
+				_add_pick_row("look", "Look", LtuConfig.look_ids(), LtuConfig.look_names(), str(saved.get("look", "wood")), func(id: Variant) -> Texture2D: return _pv("res://assets/sprites/arcade2/line_them_up/cell_%s.png", id))
 			elif _id == "tugOfWar":
 				_add_cycle_row("strength", "Computer strength", ["auto", "beginner", "easy", "medium", "hard", "expert"], ["From the level above", "Beginner", "Easy", "Medium", "Hard", "Expert"], str(saved.get("strength", "auto")))
 				_add_cycle_row("bestof", "Match", ["1", "3", "5"], ["One round", "Best of 3", "Best of 5"], str(saved.get("bestof", "3")))
 				_add_cycle_row("time", "Round time", ["15", "20", "30", "45"], ["15 seconds", "20 seconds", "30 seconds", "45 seconds"], str(saved.get("time", "20")))
 				_add_cycle_row("stamina", "Stamina", ["on", "off"], ["On: fast tapping tires you", "Off: just tap"], str(saved.get("stamina", "on")))
-				_add_cycle_row("look", "Look", TwConfig.look_ids(), TwConfig.look_names(), str(saved.get("look", "meadow")))
+				_add_pick_row("look", "Look", TwConfig.look_ids(), TwConfig.look_names(), str(saved.get("look", "meadow")), func(id: Variant) -> Texture2D: return _pv("res://assets/sprites/arcade2/tug_of_war/marker_%s.png", id))
 			elif _id == "navalBattle":
 				_add_cycle_row("board", "Board size", ["10", "8"], ["10 x 10", "8 x 8 (quick)"], str(saved.get("board", "10")))
 				_add_cycle_row("fleet", "Fleet", ["classic", "quick", "armada"], ["Classic (5 ships)", "Quick (3 ships)", "Armada (7 ships)"], str(saved.get("fleet", "classic")))
 				_add_cycle_row("afterhit", "After a hit", ["pass", "again"], ["Turn passes", "Shoot again"], str(saved.get("afterhit", "pass")))
 				_add_cycle_row("games", "Battles (best of)", ["1", "3", "5"], ["1 battle", "3 battles", "5 battles"], str(saved.get("games", "1")))
-				_add_cycle_row("theme", "Waters", NavalData.ids(), NavalData.names(), str(saved.get("theme", "ocean")))
+				_add_pick_row("theme", "Waters", NavalData.ids(), NavalData.names(), str(saved.get("theme", "ocean")), func(id: Variant) -> Texture2D: return _pv("res://assets/sprites/strategy2/naval_battle/water/fleet_%s_112.png", id))
 			elif _id == "basketball":
 				_add_cycle_row("bbMode", "Mode", BbData.MODES, BbData.MODE_NAMES, str(saved.get("bbMode", "classic")))
 				_add_cycle_row("shots", "Shots each", ["5", "10", "15", "20"], ["5 shots", "10 shots", "15 shots", "20 shots"], str(saved.get("shots", "10")))
 				_add_cycle_row("seconds", "Time Attack length", ["30", "60", "90"], ["30 seconds", "60 seconds", "90 seconds"], str(saved.get("seconds", "60")))
 				_add_cycle_row("spots", "Shooting spots", BbData.SET_IDS, BbData.SET_NAMES, str(saved.get("spots", "mixed")))
-				_add_cycle_row("ball", "Your ball", BbData.ids(BbData.BALLS), BbData.names(BbData.BALLS), str(saved.get("ball", "classic")))
-				_p2_row = _add_cycle_row("ball2", "Player 2 ball", BbData.ids(BbData.BALLS), BbData.names(BbData.BALLS), str(saved.get("ball2", "crimson")))
-				_add_cycle_row("arena", "Court", BbData.ids(BbData.COURTS), BbData.names(BbData.COURTS), str(saved.get("arena", "arena")))
+				_add_pick_row("ball", "Your ball", BbData.ids(BbData.BALLS), BbData.names(BbData.BALLS), str(saved.get("ball", "classic")), func(id: Variant) -> Texture2D: return _pvf("res://assets/sprites/basket2/ball_%s.png", id, 96))
+				_p2_row = _add_pick_row("ball2", "Player 2 ball", BbData.ids(BbData.BALLS), BbData.names(BbData.BALLS), str(saved.get("ball2", "crimson")), func(id: Variant) -> Texture2D: return _pvf("res://assets/sprites/basket2/ball_%s.png", id, 96))
+				_add_pick_row("arena", "Court", BbData.ids(BbData.COURTS), BbData.names(BbData.COURTS), str(saved.get("arena", "arena")), func(id: Variant) -> Texture2D: return _pv("res://assets/sprites/basket2/board_%s.png", id))
 				_add_cycle_row("guide", "Aim guide", ["on", "off"], ["On", "Off"], str(saved.get("guide", "on")))
 			elif _id == "spinnerBattle":
 				var ids: Array = []
@@ -383,14 +383,14 @@ func _ready() -> void:
 			elif _id == "racingCars":
 				_add_cycle_row("raceMode", "Race type", ["quick", "trial"], ["Race", "Time Trial (solo)"], str(saved.get("raceMode", "quick")))
 				_add_cycle_row("laps", "Laps", ["1", "2", "3", "5"], ["1 lap", "2 laps", "3 laps", "5 laps"], str(saved.get("laps", "3")))
-				_add_cycle_row("arena", "Track", RacingData.track_ids(), RacingData.track_names(), str(saved.get("arena", "rookie")))
+				_add_pick_row("arena", "Track", RacingData.track_ids(), RacingData.track_names(), str(saved.get("arena", "rookie")), func(id: Variant) -> Texture2D: return load("res://assets/sprites/racing2/previews/%s.png" % id) as Texture2D)
 				var carids: Array = []
 				var carnames: Array = []
 				for cm in RacingData.CARS:
 					carids.append(cm["id"])
 					carnames.append(cm["name"])
-				_add_cycle_row("car", "Your car", carids, carnames, str(saved.get("car", "roadster")))
-				_p2_row = _add_cycle_row("car2", "Player 2 car", carids, carnames, str(saved.get("car2", "turbo")))
+				_add_pick_row("car", "Your car", carids, carnames, str(saved.get("car", "roadster")), func(id: Variant) -> Texture2D: return load("res://assets/sprites/racing2/car_%s_p1.png" % id) as Texture2D)
+				_p2_row = _add_pick_row("car2", "Player 2 car", carids, carnames, str(saved.get("car2", "turbo")), func(id: Variant) -> Texture2D: return load("res://assets/sprites/racing2/car_%s_p2.png" % id) as Texture2D)
 				_add_cycle_row("auto", "Auto-accelerate", ["off", "on"], ["Off (use Gas)", "On"], str(saved.get("auto", "off")))
 			elif _id == "swordDuel":
 				var wids: Array = []
@@ -528,6 +528,63 @@ func _add_cycle_row(key: String, title: String, values: Array, names: Array, cur
 	_col.add_child(b)
 	return b
 
+## Visual selector: a wrapped grid of preview cards (image + name) for one choice. Uses the same `_cycle` store as the text rows,
+## so saving and starting work unchanged. `tex_fn(value) -> Texture2D` supplies the preview (null = text only).
+## Preview texture for a pick card; null (text only) when the art file does not exist.
+func _pv(fmt: String, id: Variant) -> Texture2D:
+	var path := fmt % str(id)
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+## First frame of a sprite strip (frame width `fw`), for balls and keepers that ship as animation strips.
+func _pvf(fmt: String, id: Variant, fw: int) -> Texture2D:
+	var t := _pv(fmt, id)
+	if t == null:
+		return null
+	var at := AtlasTexture.new()
+	at.atlas = t
+	at.region = Rect2(0, 0, fw, t.get_height())
+	return at
+
+func _add_pick_row(key: String, title: String, values: Array, names: Array, current: String, tex_fn: Callable) -> Control:
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 8)
+	var tl := Label.new()
+	tl.text = title
+	tl.theme_type_variation = "Body"
+	tl.add_theme_font_size_override("font_size", 30)
+	tl.add_theme_color_override("font_color", Tok.MUTED)
+	box.add_child(tl)
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 10)
+	flow.add_theme_constant_override("v_separation", 10)
+	box.add_child(flow)
+	var idx := maxi(0, values.find(current))
+	var cards: Array[Button] = []
+	_cycle[key] = {"values": values, "names": names, "index": idx, "button": null, "title": title, "cards": cards}
+	for i in values.size():
+		var b := Button.new()
+		b.theme_type_variation = "Seg"
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(190, 172)
+		var tex: Texture2D = tex_fn.call(values[i])
+		if tex != null:
+			b.icon = tex
+			b.expand_icon = true
+			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.text = str(names[i])
+		b.clip_text = true
+		b.add_theme_font_size_override("font_size", 22)
+		var ii := i
+		b.pressed.connect(func() -> void:
+			(_cycle[key] as Dictionary)["index"] = ii
+			_refresh())
+		flow.add_child(b)
+		cards.append(b)
+	_col.add_child(box)
+	return box
+
 func _set_mode(m: String) -> void:
 	_mode = m
 	_refresh()
@@ -545,7 +602,11 @@ func _refresh() -> void:
 		(_diff_btns[k] as Button).button_pressed = k == _diff
 	for k in _cycle:
 		var c: Dictionary = _cycle[k]
-		(c["button"] as Button).text = "%s  ›" % (c["names"] as Array)[int(c["index"])]
+		if c.has("cards"):
+			for ci in (c["cards"] as Array).size():
+				((c["cards"] as Array)[ci] as Button).set_pressed_no_signal(ci == int(c["index"]))
+		else:
+			(c["button"] as Button).text = "%s  ›" % (c["names"] as Array)[int(c["index"])]
 	if _p2_row != null:
 		_p2_row.visible = _mode == "local"
 	for k in _pt_btns:

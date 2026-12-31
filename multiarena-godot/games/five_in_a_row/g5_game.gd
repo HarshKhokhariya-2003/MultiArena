@@ -255,10 +255,35 @@ func _status() -> String:
 	return ""
 
 # ---- drawing --------------------------------------------------------------------------------
+const GA5 := "res://assets/sprites/boards2/g5/"
+var _surface: Texture2D
+var _frame: Texture2D
+
+func _load_art() -> void:
+	var tid := str(thm["id"])
+	_surface = load(GA5 + "surface_%s.png" % tid)
+	_frame = load(GA5 + "frame_%s.png" % tid)
+	for pl in [1, 2]:
+		var nm := ("%s_p%d" % [style, pl]) if (style == "metallic" or style == "wooden") else ("%s_%s_p%d" % [style, tid, pl])
+		_marks[pl] = load(GA5 + "pieces/%s.png" % nm)
+	for f in ["stone_shadow", "lastmove", "hint_ring", "stone_win_glow", "winline"]:
+		_fx[f] = load(GA5 + "fx/%s.png" % f)
+
+func _nine(c: CanvasItem, tex: Texture2D, r: Rect2, m: float) -> void:
+	var ts := tex.get_size()
+	var xs := [r.position.x, r.position.x + m, r.end.x - m, r.end.x]
+	var ys := [r.position.y, r.position.y + m, r.end.y - m, r.end.y]
+	var sx := [0.0, m, ts.x - m, ts.x]
+	var sy := [0.0, m, ts.y - m, ts.y]
+	for i in 3:
+		for j in 3:
+			if i == 1 and j == 1:
+				continue
+			c.draw_texture_rect_region(tex, Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]))
+
 func _paint_board(c: Control) -> void:
 	var b := _box()
-	ArtLib.rr(c, Rect2(b.position + Vector2(0, 8), b.size).grow(12.0), Color(0, 0, 0, 0.3), 24.0)
-	ArtLib.rr(c, b.grow(14.0), _c(str(thm["edge"])), 24.0)
+	_nine(c, _frame, b.grow(40.0), 40.0)
 	_duel_edge(c, b.grow(14.0))
 
 func _paint_marks(c: Control) -> void:
@@ -281,9 +306,7 @@ func _paint_view() -> void:
 	var cs := _cs()
 	var size := _box().size.x
 	v.draw_set_transform(off, 0.0, Vector2(scale_z, scale_z))
-	v.draw_rect(Rect2(0, 0, size, size), _c(str(thm["surface"])))
-	for i in 18:
-		v.draw_rect(Rect2(0, i * size / 18.0, size, size / 36.0), Color(_c(str(thm["surface2"])), 0.55))
+	v.draw_texture_rect(_surface, Rect2(0, 0, size, size), false)
 	var grid := _c(str(thm["grid"]))
 	var lw := maxf(1.4, 3.2 - bw * 0.08)
 	for i in bw:
@@ -291,8 +314,12 @@ func _paint_view() -> void:
 		if bool(thm["glow"]):
 			v.draw_line(Vector2(o, cs * 0.5), Vector2(o, size - cs * 0.5), Color(grid, 0.18), lw * 4.0)
 			v.draw_line(Vector2(cs * 0.5, o), Vector2(size - cs * 0.5, o), Color(grid, 0.18), lw * 4.0)
-		v.draw_line(Vector2(o, cs * 0.5), Vector2(o, size - cs * 0.5), grid, lw)
-		v.draw_line(Vector2(cs * 0.5, o), Vector2(size - cs * 0.5, o), grid, lw)
+		# engraved look: a light lip beside a darker groove, so the lines read on busy wood
+		var lip := Color(1, 1, 1, 0.28)
+		v.draw_line(Vector2(o + lw * 0.8, cs * 0.5), Vector2(o + lw * 0.8, size - cs * 0.5), lip, lw)
+		v.draw_line(Vector2(cs * 0.5, o + lw * 0.8), Vector2(size - cs * 0.5, o + lw * 0.8), lip, lw)
+		v.draw_line(Vector2(o, cs * 0.5), Vector2(o, size - cs * 0.5), grid, lw * 1.35)
+		v.draw_line(Vector2(cs * 0.5, o), Vector2(size - cs * 0.5, o), grid, lw * 1.35)
 	var marks: Array[int] = [3, 9, 15]
 	if bw <= 9:
 		marks = [2, 4, 6]
@@ -314,14 +341,17 @@ func _paint_view() -> void:
 		_mark(v, ctr, stone_r * (0.75 + 0.25 * a), m, 0.4 + 0.6 * a, 0.45 if (over and not won.has(i)) else 1.0)
 	if not over and board.history.size() > 0 and phase != "win":
 		var last: int = board.history.back()
-		v.draw_arc(_local(last), stone_r * 0.5, 0.0, TAU, 24, _c(str(thm["accent"])), maxf(2.0, cs * 0.08))
+		var lsz := 2.4 * stone_r
+		v.draw_texture_rect(_fx["lastmove"], Rect2(_local(last) - Vector2(lsz, lsz) * 0.5, Vector2(lsz, lsz)), false, _c(str(thm["accent"])))
 	if pending >= 0 and board.cells[pending] == 0 and not over:
 		_mark(v, _local(pending), stone_r, board.turn, 0.55, 1.0)
-		v.draw_arc(_local(pending), stone_r * 1.15, 0.0, TAU, 28, _c(str(thm["accent"])), maxf(2.0, cs * 0.08))
+		var psz := 2.4 * stone_r
+		v.draw_texture_rect(_fx["hint_ring"], Rect2(_local(pending) - Vector2(psz, psz) * 0.5, Vector2(psz, psz)), false, _c(str(thm["accent"])))
 	if hint_cell >= 0 and board.cells[hint_cell] == 0:
 		var pulse := 0.5 + 0.5 * sin(_time * 6.0)
 		_mark(v, _local(hint_cell), stone_r, board.turn, 0.45, 1.0)
-		v.draw_arc(_local(hint_cell), stone_r * 1.2, 0.0, TAU, 28, Color(_c(str(thm["accent"])), 0.5 + 0.5 * pulse), maxf(2.5, cs * 0.1))
+		var hsz := 2.4 * stone_r
+		v.draw_texture_rect(_fx["hint_ring"], Rect2(_local(hint_cell) - Vector2(hsz, hsz) * 0.5, Vector2(hsz, hsz)), false, Color(_c(str(thm["accent"])), 0.5 + 0.5 * pulse))
 	if _flash_t > 0.0 and _flash_cell >= 0:
 		v.draw_arc(_local(_flash_cell), stone_r * 1.1, 0.0, TAU, 24, Color(1, 0.3, 0.3, _flash_t / 0.4), maxf(3.0, cs * 0.1))
 	if over and won.size() >= 2:
@@ -335,52 +365,26 @@ func _paint_view() -> void:
 		var a2 := _local(lo)
 		var z := _local(hi)
 		var dirn := (z - a2).normalized()
-		v.draw_line(a2 - dirn * stone_r, z + dirn * stone_r, Color(0, 0, 0, 0.3), maxf(8.0, cs * 0.16) + 5.0)
-		v.draw_line(a2 - dirn * stone_r, z + dirn * stone_r, _c(str(thm["accent"])), maxf(6.0, cs * 0.12))
+		for w in won:
+			var gsz := 2.4 * stone_r
+			v.draw_texture_rect(_fx["stone_win_glow"], Rect2(_local(w) - Vector2(gsz, gsz) * 0.5, Vector2(gsz, gsz)), false, Color(_c(str(thm["accent"])), 0.6 + 0.4 * sin(_time * 5.0)))
+		var p0 := a2 - dirn * stone_r
+		var p1 := z + dirn * stone_r
+		var wl: Texture2D = _fx["winline"]
+		var wth := maxf(14.0, cs * 0.42)
+		var wlen := p0.distance_to(p1)
+		var m := wth * 0.5
+		var tint := Color(_c(str(thm["accent"])), 0.8)
+		v.draw_set_transform(off + (p0 + p1) * 0.5 * scale_z, dirn.angle(), Vector2(scale_z, scale_z))
+		v.draw_texture_rect_region(wl, Rect2(-wlen * 0.5, -wth * 0.5, m, wth), Rect2(0, 0, 32, 64), tint)
+		v.draw_texture_rect_region(wl, Rect2(-wlen * 0.5 + m, -wth * 0.5, wlen - 2.0 * m, wth), Rect2(32, 0, 192, 64), tint)
+		v.draw_texture_rect_region(wl, Rect2(wlen * 0.5 - m, -wth * 0.5, m, wth), Rect2(224, 0, 32, 64), tint)
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-## One stone of the chosen style.
+## One stone sprite (with its contact shadow); neon stones glow instead of casting a shadow.
 func _mark(c: Control, ctr: Vector2, r: float, mark: int, a: float, dim: float) -> void:
-	var col := _c(str(thm["p1"])) if mark == 1 else _c(str(thm["p2"]))
-	var alpha := a * dim
-	var dark := col.darkened(0.45)
-	var light := col.lightened(0.35)
-	if style == "neon":
-		c.draw_circle(ctr, r * 1.25, Color(col, 0.14 * alpha))
-		c.draw_circle(ctr, r * 1.0, Color(col, 0.35 * alpha))
-		c.draw_circle(ctr, r * 0.62, Color(col, 0.9 * alpha))
-		c.draw_circle(ctr - Vector2(r * 0.18, r * 0.2), r * 0.2, Color(1, 1, 1, 0.85 * alpha))
-		return
-	c.draw_circle(ctr + Vector2(r * 0.08, r * 0.14), r, Color(0, 0, 0, 0.3 * alpha))
-	match style:
-		"metallic":
-			col = Color("8A929C") if mark == 1 else Color("E4E8EE")
-			c.draw_circle(ctr, r, Color(col.darkened(0.4), alpha))
-			c.draw_circle(ctr, r * 0.9, Color(col, alpha))
-			c.draw_arc(ctr, r * 0.6, 0.0, TAU, 28, Color(col.lightened(0.4), 0.7 * alpha), r * 0.14)
-			c.draw_arc(ctr, r * 0.35, 0.0, TAU, 20, Color(col.darkened(0.3), 0.6 * alpha), r * 0.1)
-			c.draw_circle(ctr - Vector2(r * 0.3, r * 0.34), r * 0.14, Color(1, 1, 1, 0.7 * alpha))
-		"wooden":
-			var wood := Color("5B3A1F") if mark == 1 else Color("E0BD84")
-			c.draw_circle(ctr, r, Color(wood.darkened(0.4), alpha))
-			c.draw_circle(ctr, r * 0.92, Color(wood, alpha))
-			for i in 4:
-				c.draw_arc(ctr, r * (0.25 + 0.2 * i), 0.4 * i, 0.4 * i + 4.4, 18, Color(wood.darkened(0.3), 0.5 * alpha), maxf(1.5, r * 0.06))
-			c.draw_circle(ctr - Vector2(r * 0.3, r * 0.34), r * 0.12, Color(1, 1, 1, 0.3 * alpha))
-		"crystal":
-			c.draw_circle(ctr, r, Color(dark, 0.85 * alpha))
-			c.draw_circle(ctr, r * 0.92, Color(col.lightened(0.25), 0.72 * alpha))
-			for i in 6:
-				var ang := TAU * float(i) / 6.0 + 0.3
-				c.draw_line(ctr, ctr + Vector2(cos(ang), sin(ang)) * r * 0.9, Color(1, 1, 1, 0.35 * alpha), maxf(1.2, r * 0.05))
-			c.draw_circle(ctr - Vector2(r * 0.3, r * 0.34), r * 0.16, Color(1, 1, 1, 0.75 * alpha))
-		"marble":
-			c.draw_circle(ctr, r, Color(dark, alpha))
-			c.draw_circle(ctr, r * 0.94, Color(col, alpha))
-			c.draw_arc(ctr + Vector2(r * 0.1, 0), r * 0.55, 0.6, 2.4, 14, Color(light, 0.45 * alpha), maxf(1.5, r * 0.07))
-			c.draw_arc(ctr - Vector2(r * 0.15, 0), r * 0.35, 3.3, 5.2, 12, Color(dark, 0.4 * alpha), maxf(1.2, r * 0.05))
-			c.draw_circle(ctr - Vector2(r * 0.32, r * 0.36), r * 0.16, Color(1, 1, 1, 0.55 * alpha))
-		_:
-			c.draw_circle(ctr, r, Color(dark, alpha))
-			c.draw_circle(ctr - Vector2(0, r * 0.04), r * 0.94, Color(col, alpha))
-			c.draw_circle(ctr - Vector2(r * 0.3, r * 0.34), r * 0.2, Color(1, 1, 1, (0.4 if mark == 1 else 0.6) * alpha))
+	var sz := 2.4 * r
+	var rect := Rect2(ctr - Vector2(sz, sz) * 0.5, Vector2(sz, sz))
+	if style != "neon":
+		c.draw_texture_rect(_fx["stone_shadow"], rect, false, Color(1, 1, 1, 0.85 * a * dim))
+	c.draw_texture_rect(_marks[mark], rect, false, Color(1, 1, 1, a * dim))

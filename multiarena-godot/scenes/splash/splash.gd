@@ -25,6 +25,11 @@ func _ready() -> void:
 	_art.draw.connect(_paint)
 	add_child(_art)
 	ResourceLoader.load_threaded_request(NEXT)
+	# Decode every thumbnail on a worker thread during the reveal so the collection opens without a load hitch.
+	for g in Games.all:
+		var tp := "res://assets/thumbs/%s.png" % g["id"]
+		if ResourceLoader.exists(tp):
+			ResourceLoader.load_threaded_request(tp)
 	if bool(Save.setting("reduce_motion")):
 		_t = DURATION
 		_landed = true

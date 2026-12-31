@@ -45,6 +45,23 @@ var _revealed := false
 static func _new_stats() -> Dictionary:
 	return {"shots": 0, "hits": 0, "sunk": 0}
 
+const NA := "res://assets/sprites/strategy2/naval_battle/"
+var _nt: Dictionary = {}
+
+func _load_art() -> void:
+	var tid := str(thm["id"])
+	_nt["fleet"] = load(NA + "water/fleet_%s_112.png" % tid)
+	_nt["radar"] = load(NA + "water/radar_%s_112.png" % tid)
+	for ty in ["carrier", "battleship", "cruiser", "submarine", "destroyer"]:
+		for st in ["", "_damaged", "_sunk"]:
+			for o in ["h", "v"]:
+				_nt["%s%s_%s" % [ty, st, o]] = load(NA + "ships/%s%s_%s.png" % [ty, st, o])
+	_nt["explosion"] = load(NA + "fx/hit_explosion_10x192.png")
+	_nt["splash"] = load(NA + "fx/miss_splash_8x128.png")
+	_nt["fire"] = load(NA + "fx/fire_smoke_8x96.png")
+	_nt["ret_gold"] = load(NA + "fx/reticle_gold_128.png")
+	_nt["ret_lock"] = load(NA + "fx/reticle_lock_128.png")
+
 func _game_setup() -> void:
 	game_id = "navalBattle"
 	sound_pack = "navalBattle"
@@ -88,6 +105,7 @@ func _read_args() -> void:
 	starter = 0
 	stats = [_new_stats(), _new_stats()]
 	rng.randomize()
+	_load_art()
 
 # ---- geometry -----------------------------------------------------------------------------
 func _layout() -> void:
@@ -512,14 +530,12 @@ func _paint() -> void:
 func _paint_water(c: Control, which: String, label: bool) -> void:
 	var o := _origin(which)
 	var cs := _cs(which)
-	var wt: Array = thm["water"]
 	var rect := Rect2(o, Vector2(cs * n, cs * n))
 	ArtLib.rr(c, rect.grow(8.0), Color(_c(str(thm["panel"])), 0.9), 18.0)
-	c.draw_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]), PackedColorArray([_c(wt[0]), _c(wt[0]), _c(wt[1]), _c(wt[1])]))
-	var lc := Color(_c(str(thm["line"])), 0.45)
-	for i in n + 1:
-		c.draw_line(o + Vector2(i * cs, 0), o + Vector2(i * cs, n * cs), lc, 1.5)
-		c.draw_line(o + Vector2(0, i * cs), o + Vector2(n * cs, i * cs), lc, 1.5)
+	var wk := cs / 112.0
+	c.draw_set_transform(o, 0.0, Vector2(wk, wk))
+	c.draw_texture_rect(_nt["radar" if which == "target" else "fleet"], Rect2(0, 0, 112.0 * n, 112.0 * n), true)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _quality != "low":
 		for k in 5:
 			var wy := o.y + cs * n * (float(k) + 0.5) / 5.0 + sin(_time * 0.9 + k) * 4.0
@@ -540,33 +556,21 @@ func _hull(len: int, cs: float, horiz: bool, origin: Vector2) -> PackedVector2Ar
 		out.append(origin + (p if horiz else Vector2(p.y, p.x)))
 	return out
 
-func _draw_ship(c: Control, s: Dictionary, o: Vector2, cs: float, alpha: float, tint: Color = Color(0, 0, 0, 0), ok_pose: bool = true) -> void:
+func _draw_ship(c: Control, s: Dictionary, o: Vector2, cs: float, alpha: float, tint: Color = Color(0, 0, 0, 0), ok_pose: bool = true, state: String = "") -> void:
 	var org := o + Vector2(int(s["x"]), int(s["y"])) * cs
 	var horiz: bool = s["horiz"]
 	var len := int(s["len"])
-	var hull := _c(str(thm["hull"]))
-	var deck := _c(str(thm["deck"]))
+	var key := "%s%s_%s" % [str(s["name"]).to_lower(), state, "h" if horiz else "v"]
+	var tex: Texture2D = _nt.get(key)
+	if tex == null:
+		return
+	var size := Vector2(len * cs, cs) if horiz else Vector2(cs, len * cs)
+	var col := Color(1, 1, 1, alpha)
 	if not ok_pose:
-		hull = Color("C95A5A")
-		deck = Color("A84444")
-	c.draw_colored_polygon(_hull(len, cs, horiz, org + Vector2(cs * 0.05, cs * 0.07)), Color(0, 0, 0, 0.28 * alpha))
-	var body := _hull(len, cs, horiz, org)
-	_poly(c, body, Color(hull, alpha))
-	c.draw_polyline(PackedVector2Array(Array(body) + [body[0]]), Color(0, 0, 0, 0.55 * alpha), 2.5)
-	# deck: a strip with a cabin and a gun
-	var l := len * cs
-	var axis := Vector2(1, 0) if horiz else Vector2(0, 1)
-	var perp := Vector2(0, 1) if horiz else Vector2(1, 0)
-	var mid := org + perp * cs * 0.5
-	c.draw_line(mid + axis * cs * 0.3, mid + axis * (l - cs * 0.6), Color(deck, alpha), cs * 0.36)
-	if len >= 3:
-		var cab := mid + axis * l * 0.42
-		c.draw_rect(Rect2(cab - Vector2(cs * 0.22, cs * 0.22), Vector2(cs * 0.44, cs * 0.44)), Color(hull.lightened(0.2), alpha))
-	c.draw_circle(mid + axis * l * 0.22, cs * 0.12, Color(deck.darkened(0.3), alpha))
-	if len >= 4:
-		c.draw_circle(mid + axis * l * 0.66, cs * 0.12, Color(deck.darkened(0.3), alpha))
-	if tint.a > 0.0:
-		_poly(c, body, tint)
+		col = Color(1.0, 0.45, 0.45, alpha)
+	elif tint.a > 0.0:
+		col = Color(1, 1, 1, alpha)
+	c.draw_texture_rect(tex, Rect2(org, size), false, col)
 
 func _paint_place(c: Control) -> void:
 	_paint_water(c, "place", true)
@@ -590,7 +594,7 @@ func _paint_place(c: Control) -> void:
 	var x := 60.0
 	for s in b.ships:
 		var w := float(s["len"]) * 42.0
-		_draw_ship(c, {"x": 0, "y": 0, "len": s["len"], "horiz": true}, Vector2(x, y + 26.0), 42.0, 0.95)
+		_draw_ship(c, {"x": 0, "y": 0, "len": s["len"], "name": s["name"], "horiz": true}, Vector2(x, y + 26.0), 42.0, 0.95)
 		x += w + 26.0
 
 func _button(c: Control, r: Rect2, text: String, primary: bool) -> void:
@@ -608,16 +612,15 @@ func _paint_battle(c: Control) -> void:
 	var tcs := _cs("target")
 	for i in tb.ships.size():
 		if tb.is_sunk(i):
-			_draw_ship(c, tb.ships[i], to, tcs, 0.9, Color(0.7, 0.1, 0.1, 0.35))
+			_draw_ship(c, tb.ships[i], to, tcs, 0.95, Color(0, 0, 0, 0), true, "_sunk")
 		elif _revealed:
-			_draw_ship(c, tb.ships[i], to, tcs, 0.55)
+			_draw_ship(c, tb.ships[i], to, tcs, 0.7)
 	_paint_shots(c, tb, to, tcs, int(_last_cell[enemy]))
 	if cross >= 0 and phase == "aim":
 		var cp := to + Vector2(cross % n, cross / n) * tcs + Vector2(tcs, tcs) * 0.5
 		var pulse := 1.0 + 0.08 * sin(_time * 8.0)
-		c.draw_arc(cp, tcs * 0.42 * pulse, 0.0, TAU, 28, Tok.GOLD, 5.0)
-		c.draw_line(cp - Vector2(tcs * 0.6, 0), cp + Vector2(tcs * 0.6, 0), Tok.GOLD, 3.0)
-		c.draw_line(cp - Vector2(0, tcs * 0.6), cp + Vector2(0, tcs * 0.6), Tok.GOLD, 3.0)
+		var rsz := tcs * 1.5 * pulse
+		c.draw_texture_rect(_nt["ret_gold"], Rect2(cp - Vector2(rsz, rsz) * 0.5, Vector2(rsz, rsz)), false)
 	c.draw_string(Tok.FONT, Vector2(to.x, to.y - 52.0), "ENEMY WATERS", HORIZONTAL_ALIGNMENT_LEFT, 500.0, 28, _c(str(thm["label"])))
 	# fire button
 	var fr := _fire_rect()
@@ -632,7 +635,7 @@ func _paint_battle(c: Control) -> void:
 	var ocs := _cs("own")
 	_paint_water(c, "own", false)
 	for i in ob.ships.size():
-		_draw_ship(c, ob.ships[i], oo, ocs, 0.95, Color(0.7, 0.1, 0.1, 0.4) if ob.is_sunk(i) else Color(0, 0, 0, 0))
+		_draw_ship(c, ob.ships[i], oo, ocs, 1.0, Color(0, 0, 0, 0), true, "_sunk" if ob.is_sunk(i) else ("_damaged" if int(ob.ships[i]["hits"]) > 0 else ""))
 	_paint_shots(c, ob, oo, ocs, int(_last_cell[v]))
 	c.draw_string(Tok.FONT, Vector2(oo.x, oo.y - 22.0), "YOUR FLEET" if mode == "ai" else "%s'S FLEET" % player_names[v].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 500.0, 28, _c(str(thm["label"])))
 	# fleet status: enemy ships still afloat
@@ -674,15 +677,16 @@ func _paint_shots(c: Control, b: NavalBoard, o: Vector2, cs: float, last: int) -
 			continue
 		var ctr := o + Vector2(idx % n, idx / n) * cs + Vector2(cs, cs) * 0.5
 		if s == NavalBoard.MISS:
-			c.draw_circle(ctr, cs * 0.16, Color(1, 1, 1, 0.85))
-			c.draw_arc(ctr, cs * 0.3, 0.0, TAU, 16, Color(1, 1, 1, 0.4), 2.0)
+			var ms := cs * 1.1
+			c.draw_texture_rect_region(_nt["splash"], Rect2(ctr - Vector2(ms, ms) * 0.5, Vector2(ms, ms)), Rect2(7 * 128.0, 0, 128, 128), Color(1, 1, 1, 1.0))
+			c.draw_circle(ctr, cs * 0.13, Color(1, 1, 1, 0.9))
+			c.draw_arc(ctr, cs * 0.26, 0.0, TAU, 16, Color(1, 1, 1, 0.55), 2.0)
+		elif s == NavalBoard.HIT:
+			var fs := cs * 1.0
+			var fr := int(_time * 10.0 + idx) % 8
+			c.draw_texture_rect_region(_nt["fire"], Rect2(ctr + Vector2(-fs * 0.5, -fs * 0.9), Vector2(fs, fs)), Rect2(fr * 96.0, 0, 96, 96))
 		else:
-			var col := Color("FF8A2A") if s == NavalBoard.HIT else Color("D63A2A")
-			c.draw_circle(ctr, cs * 0.3, Color(col, 0.95))
-			c.draw_circle(ctr, cs * 0.16, Color("FFE08A"))
-			if s == NavalBoard.SUNK:
-				c.draw_line(ctr + Vector2(-1, -1) * cs * 0.3, ctr + Vector2(1, 1) * cs * 0.3, Color(0, 0, 0, 0.7), 3.0)
-				c.draw_line(ctr + Vector2(1, -1) * cs * 0.3, ctr + Vector2(-1, 1) * cs * 0.3, Color(0, 0, 0, 0.7), 3.0)
+			c.draw_circle(ctr, cs * 0.1, Color(0, 0, 0, 0.55))
 	if last >= 0:
 		var lc := o + Vector2(last % n, last / n) * cs + Vector2(cs, cs) * 0.5
 		c.draw_arc(lc, cs * 0.46 + sin(_time * 6.0) * 2.0, 0.0, TAU, 24, Tok.GOLD, 3.5)
@@ -704,19 +708,13 @@ func _paint_fx(c: Control, f: Dictionary) -> void:
 		return
 	var t := (age - 0.55) / 1.0
 	if f["kind"] == "miss":
-		for i in 3:
-			var r := cs * (0.2 + t * 0.9 + i * 0.18)
-			c.draw_arc(ctr, r, 0.0, TAU, 24, Color(1, 1, 1, clampf(0.8 - t - i * 0.15, 0.0, 1.0)), 3.0)
+		var fi := mini(7, int(t * 8.0))
+		var ms := cs * 1.5
+		c.draw_texture_rect_region(_nt["splash"], Rect2(ctr - Vector2(ms, ms) * 0.5, Vector2(ms, ms)), Rect2(fi * 128.0, 0, 128, 128), Color(1, 1, 1, clampf(1.6 - t, 0.0, 1.0)))
 	else:
-		var r2 := cs * (0.2 + 0.7 * minf(1.0, t * 2.0))
-		c.draw_circle(ctr, r2, Color("FFB347", clampf(1.0 - t, 0.0, 1.0)))
-		c.draw_circle(ctr, r2 * 0.55, Color("FFF3C4", clampf(1.0 - t * 1.4, 0.0, 1.0)))
-		if _quality != "low":
-			for i in 8:
-				var a := TAU * float(i) / 8.0
-				c.draw_circle(ctr + Vector2(cos(a), sin(a)) * r2 * (1.0 + t), cs * 0.06, Color("FF7A1A", clampf(1.0 - t, 0.0, 1.0)))
-		if f["kind"] == "sunk":
-			c.draw_arc(ctr, cs * (0.6 + t * 1.6), 0.0, TAU, 28, Color("FF5A3A", clampf(1.0 - t, 0.0, 1.0)), 5.0)
+		var fe := mini(9, int(t * 14.0))
+		var es := cs * (1.4 if f["kind"] != "sunk" else 2.2)
+		c.draw_texture_rect_region(_nt["explosion"], Rect2(ctr - Vector2(es, es) * 0.5, Vector2(es, es)), Rect2(fe * 192.0, 0, 192, 192))
 
 func _paint_pass(c: Control) -> void:
 	c.draw_rect(Rect2(Vector2.ZERO, _vp), Color(_c(str(thm["panel"])), 0.98))

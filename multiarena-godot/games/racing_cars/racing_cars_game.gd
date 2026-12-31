@@ -22,7 +22,6 @@ var _reduce := false
 var _clock := 0.0
 var _meshes: Array[Dictionary] = []   # {mesh, ...}
 var _decor: Array[Dictionary] = []
-var _speck: Array[Vector3] = []
 var _btn_c: Array = [[], []]          # per player: Array[Vector2] centre of each button (screen)
 var _btn_r: Array = [[], []]
 var _down: Array = [[false, false, false, false, false], [false, false, false, false, false]]
@@ -81,6 +80,9 @@ func _game_setup() -> void:
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.draw.connect(_paint_ui)
 	add_child(_view)
+	_world.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_world.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_load_art()
 	_build_track_meshes()
 	_build_decor()
 	_snd_low = _make_loop("racingCars/engineLow")
@@ -197,10 +199,48 @@ func _update_camera(dt: float) -> void:
 	_cam.y = (by0 + by1) / 2.0 if by1 - by0 <= hh * 2.0 else clampf(_cam.y, by0 + hh, by1 - hh)
 
 # ---- track meshes -----------------------------------------------------------------------------
-func _strip(lat_a: Callable, lat_b: Callable, colf: Callable) -> ArrayMesh:
+const RC_ART := "res://assets/sprites/racing2/"
+var _tt: Dictionary = {}              # track textures by role
+var _ground_mesh: ArrayMesh
+var _car_tex: Dictionary = {}          # "<id>_p1" etc -> Texture2D
+var _prop_tex: Dictionary = {}
+var _fx_tex: Dictionary = {}
+var _cum := PackedFloat32Array()
+var _wheel_tex: Texture2D
+
+func _tex(path: String) -> Texture2D:
+	return load(path) as Texture2D
+
+func _load_art() -> void:
+	var tid := str(_theme["id"])
+	for role in ["ground", "off", "asphalt", "kerb", "edge", "dash", "barrier"]:
+		_tt[role] = _tex("%stracks/%s_%s.png" % [RC_ART, tid, role])
+	_tt["dirt"] = _tex(RC_ART + "tracks/desert_dirt.png")
+	_tt["snow"] = _tex(RC_ART + "tracks/snow_snow.png")
+	_tt["ice"] = _tex(RC_ART + "tracks/snow_ice.png")
+	_tt["chequer"] = _tex(RC_ART + "tracks/finish_chequer.png")
+	_wheel_tex = _tex(RC_ART + "wheel.png")
+	for c in eng.cars:
+		var id := str(c.model["id"])
+		var alt := not c.color.is_equal_approx(Color(str(c.model["c1"])))
+		var key := "%s_%s" % [id, "p2" if alt else "p1"]
+		_car_tex[id + ("_alt" if alt else "")] = {
+			"body": _tex("%scar_%s.png" % [RC_ART, key]), "shadow": _tex("%sshadow_%s.png" % [RC_ART, id]), "brake": _tex("%sbrake_%s.png" % [RC_ART, id])}
+	for n in ["smoke", "dust", "spark", "boost"]:
+		_fx_tex[n] = _tex("%sfx_%s_strip.png" % [RC_ART, n])
+	var kind := str(_theme["decor"])
+	for k in ["a", "b", "c"]:
+		var t := _tex("%sprops/%s_%s.png" % [RC_ART, kind, k])
+		if t != null:
+			_prop_tex["%s_%s" % [kind, k]] = t
+
+## One textured strip along the track. mode "w": world-space UVs (period = units per tile); mode "a": u runs a..b across the strip
+## and v along the road (period = units per repeat). Vertex colour is a modulate; alpha 0 skips the segment.
+func _strip(lat_a: Callable, lat_b: Callable, colf: Callable, mode := "", ua := 0.0, ub := 1.0, period := 128.0) -> ArrayMesh:
 	var tr := eng.track
 	var verts := PackedVector2Array()
 	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
 	for i in tr.n:
 		var j := (i + 1) % tr.n
 		var col: Color = colf.call(i)
@@ -211,6 +251,13 @@ func _strip(lat_a: Callable, lat_b: Callable, colf: Callable) -> ArrayMesh:
 		var a1 := tr.point_at(j, float(lat_a.call(j)))
 		var b1 := tr.point_at(j, float(lat_b.call(j)))
 		verts.append_array([a0, b0, b1, a0, b1, a1])
+		if mode == "w":
+			var s := 1.0 / period
+			uvs.append_array([a0 * s, b0 * s, b1 * s, a0 * s, b1 * s, a1 * s])
+		elif mode == "a":
+			var v0 := _cum[i] / period
+			var v1 := (_cum[i] + Vector2(tr.xs[i], tr.ys[i]).distance_to(Vector2(tr.xs[j], tr.ys[j]))) / period
+			uvs.append_array([Vector2(ua, v0), Vector2(ub, v0), Vector2(ub, v1), Vector2(ua, v0), Vector2(ub, v1), Vector2(ua, v1)])
 		for _k in 6:
 			cols.append(col)
 	var mesh := ArrayMesh.new()
@@ -220,8 +267,27 @@ func _strip(lat_a: Callable, lat_b: Callable, colf: Callable) -> ArrayMesh:
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
 	arr[Mesh.ARRAY_COLOR] = cols
+	if uvs.size() == verts.size():
+		arr[Mesh.ARRAY_TEX_UV] = uvs
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return mesh
+
+func _quad_mesh(r: Rect2, period: float) -> ArrayMesh:
+	var p := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, r.position, r.end, Vector2(r.position.x, r.end.y)])
+	var uv := PackedVector2Array()
+	for q in p:
+		uv.append(q / period)
+	var cols := PackedColorArray()
+	for _k in 6:
+		cols.append(Color.WHITE)
+	var arr: Array = []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = p
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_COLOR] = cols
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
 
 func _build_track_meshes() -> void:
 	var tr := eng.track
@@ -229,69 +295,67 @@ func _build_track_meshes() -> void:
 	var run := RacingData.RUNOFF
 	var kerb := RacingData.KERB
 	var bar := RacingData.BARRIER
-	var off := Color(str(t["off"]))
-	var asphalt := Color(str(t["asphalt"]))
-	var dirt := Color(str(t["dirt"]))
-	var line := Color(str(t["line"]))
-	var ka := Color(str(t["kerb_a"]))
-	var kb := Color(str(t["kerb_b"]))
-	var ba := Color(str(t["bar_a"]))
-	var bb := Color(str(t["bar_b"]))
+	var W := Color.WHITE
+	var clear := Color(1, 1, 1, 0)
+	_cum = PackedFloat32Array()
+	_cum.resize(tr.n)
+	var acc := 0.0
+	for i in tr.n:
+		_cum[i] = acc
+		var j := (i + 1) % tr.n
+		acc += Vector2(tr.xs[i], tr.ys[i]).distance_to(Vector2(tr.xs[j], tr.ys[j]))
 	_meshes.clear()
-	# run-off area (the surface that slows you), a touch lighter near the road
-	_meshes.append({"m": _strip(func(i: int) -> float: return -(tr.hw[i] + run), func(i: int) -> float: return tr.hw[i] + run, func(_i: int) -> Color: return off)})
-	_meshes.append({"m": _strip(func(i: int) -> float: return -(tr.hw[i] + run * 0.5), func(i: int) -> float: return tr.hw[i] + run * 0.5, func(_i: int) -> Color: return off.lightened(0.05))})
-	# kerbs on sharp corners
+	_ground_mesh = _quad_mesh(tr.bounds.grow(1600.0), 128.0)
+	# run-off area (the surface that slows you)
+	_meshes.append({"m": _strip(func(i: int) -> float: return -(tr.hw[i] + run), func(i: int) -> float: return tr.hw[i] + run, func(_i: int) -> Color: return W, "w"), "t": _tt["off"]})
+	# kerbs on sharp corners (u 0 = road edge)
 	for sgn in [-1.0, 1.0]:
 		var sg: float = sgn
 		_meshes.append({"m": _strip(
 			func(i: int) -> float: return sg * tr.hw[i],
 			func(i: int) -> float: return sg * (tr.hw[i] + kerb),
+			func(i: int) -> Color: return clear if absf(tr.curv[i]) <= 1.0 / 420.0 else W, "a", 0.0, 1.0, 12.0), "t": _tt["kerb"]})
+	# road: asphalt everywhere, then the zone surfaces on top
+	for kind in ["asphalt", "dirt", "gravel", "snow", "ice"]:
+		var kk: String = kind
+		var m := _strip(func(i: int) -> float: return -tr.hw[i], func(i: int) -> float: return tr.hw[i],
 			func(i: int) -> Color:
-				if absf(tr.curv[i]) <= 1.0 / 420.0:
-					return Color(line, 0.0)
-				return ka if (i / 3) % 2 == 0 else kb)})
-	# road, with its surface colour per stretch
-	_meshes.append({"m": _strip(func(i: int) -> float: return -tr.hw[i], func(i: int) -> float: return tr.hw[i], func(i: int) -> Color:
-		match tr.surface_kind_at(i):
-			"dirt": return dirt
-			"gravel": return dirt.darkened(0.1)
-			"snow": return Color("DCE7EF")
-			"ice": return Color("B9DDF5")
-		return asphalt)})
+				if kk == "asphalt":
+					return W
+				return W if tr.surface_kind_at(i) == kk else clear, "w", 0.0, 1.0, 128.0)
+		if kk == "asphalt":
+			_meshes.append({"m": m, "t": _tt["asphalt"]})
+		elif m.get_surface_count() > 0:
+			_meshes.append({"m": m, "t": _tt["dirt" if kk == "gravel" else kk], "mod": Color(0.82, 0.8, 0.78) if kk == "gravel" else W})
 	# edge lines
 	for sgn2 in [-1.0, 1.0]:
 		var s2: float = sgn2
 		_meshes.append({"m": _strip(
-			func(i: int) -> float: return s2 * (tr.hw[i] - 5.0) - 0.7,
-			func(i: int) -> float: return s2 * (tr.hw[i] - 5.0) + 0.7,
-			func(i: int) -> Color:
-				var sharp := absf(tr.curv[i]) > 1.0 / 420.0
-				return Color(line, 0.0 if sharp else 0.8))})
-	# centre dashes
-	_meshes.append({"m": _strip(func(_i: int) -> float: return -1.1, func(_i: int) -> float: return 1.1, func(i: int) -> Color:
-		return Color(line, 0.0 if (i / 3) % 2 == 1 or tr.surface_kind_at(i) == "snow" or tr.surface_kind_at(i) == "ice" else 0.65))})
-	# barriers
+			func(i: int) -> float: return s2 * (tr.hw[i] - 5.0) - 1.2,
+			func(i: int) -> float: return s2 * (tr.hw[i] - 5.0) + 1.2,
+			func(i: int) -> Color: return clear if absf(tr.curv[i]) > 1.0 / 420.0 else Color(1, 1, 1, 0.9), "a", 0.0, 1.0, 32.0), "t": _tt["edge"]})
+	# centre dashes (the texture carries the dash / gap pattern)
+	_meshes.append({"m": _strip(func(_i: int) -> float: return -2.0, func(_i: int) -> float: return 2.0, func(i: int) -> Color:
+		var k := tr.surface_kind_at(i)
+		return clear if k == "snow" or k == "ice" else Color(1, 1, 1, 0.85), "a", 0.0, 1.0, 32.0), "t": _tt["dash"]})
+	# barriers: textured wall plus a soft shadow behind it
 	for sgn3 in [-1.0, 1.0]:
 		var s3: float = sgn3
-		_meshes.append({"m": _strip(
-			func(i: int) -> float: return s3 * (tr.hw[i] + run),
-			func(i: int) -> float: return s3 * (tr.hw[i] + run + bar),
-			func(i: int) -> Color: return ba if (i / 4) % 2 == 0 else bb)})
 		_meshes.append({"m": _strip(
 			func(i: int) -> float: return s3 * (tr.hw[i] + run + bar),
 			func(i: int) -> float: return s3 * (tr.hw[i] + run + bar + 3.0),
 			func(_i: int) -> Color: return Color(0, 0, 0, 0.25))})
+		_meshes.append({"m": _strip(
+			func(i: int) -> float: return s3 * (tr.hw[i] + run),
+			func(i: int) -> float: return s3 * (tr.hw[i] + run + bar),
+			func(_i: int) -> Color: return W, "a", 0.0, 1.0, 32.0), "t": _tt["barrier"]})
 
 func _build_decor() -> void:
 	var tr := eng.track
 	var rs := RandomNumberGenerator.new()
 	rs.seed = hash(str(tr.def["id"]))
 	_decor.clear()
-	_speck.clear()
 	var b := tr.bounds.grow(260.0)
-	for i in 260:
-		_speck.append(Vector3(rs.randf_range(b.position.x, b.end.x), rs.randf_range(b.position.y, b.end.y), rs.randf()))
 	var tries := 0
 	while _decor.size() < 140 and tries < 3000:
 		tries += 1
@@ -424,17 +488,11 @@ func _setw(v: CanvasItem, off: Vector2 = Vector2.ZERO) -> void:
 func _paint_world() -> void:
 	var v := _world
 	var tr := eng.track
-	var ground := Color(str(_theme["ground"]))
-	v.draw_rect(Rect2(Vector2.ZERO, _vrect.size), ground)
+	v.draw_rect(Rect2(Vector2.ZERO, _vrect.size), Color(str(_theme["ground"])))
 	_setw(v)
-	var big := tr.bounds.grow(1600.0)
-	v.draw_rect(big, ground)
-	if _quality != "low":
-		var g2 := Color(str(_theme["ground2"]))
-		for sp in _speck:
-			v.draw_circle(Vector2(sp.x, sp.y), 5.0 + sp.z * 10.0, g2)
+	v.draw_mesh(_ground_mesh, _tt["ground"])
 	for m in _meshes:
-		v.draw_mesh(m["m"], null)
+		v.draw_mesh(m["m"], m.get("t", null), Transform2D.IDENTITY, m.get("mod", Color.WHITE))
 	_draw_start_line(v)
 	_draw_marks(v)
 	if _quality != "low":
@@ -445,10 +503,7 @@ func _paint_world() -> void:
 			order.append(c)
 	for c in order:
 		_draw_car_shadow(v, c)
-	for p in eng.fx:
-		var t := float(p["t"]) / float(p["max"])
-		var col: Color = p["c"]
-		v.draw_circle(p["p"], float(p["r"]) * (1.0 + (1.0 if col.r > 0.8 and col.g > 0.8 else 0.0) * t), Color(col, (1.0 - t) * (0.55 if col.r > 0.8 and col.g > 0.8 and col.b > 0.8 else 0.9)))
+	_draw_fx(v)
 	for c in order:
 		_draw_car(v, c)
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -459,12 +514,10 @@ func _draw_start_line(v: Control) -> void:
 	var c := Vector2(tr.xs[0], tr.ys[0])
 	v.draw_set_transform(_vrect.size / 2.0 - _cam * _zoom + c * _zoom, h, Vector2(_zoom, _zoom))
 	var w := tr.hw[0]
-	var cell := 6.0
-	var cols := int(ceil(w * 2.0 / cell))
-	for r in 2:
-		for k in cols:
-			var white := (k + r) % 2 == 0
-			v.draw_rect(Rect2(-cell + r * cell, -w + k * cell, cell, minf(cell, w - (-w + k * cell))), Color.WHITE if white else Color("1B1B1B"))
+	# chequered strip: the texture is 4 px per unit, so draw it in pixel space (scale zoom/4)
+	v.draw_set_transform(_vrect.size / 2.0 - _cam * _zoom + c * _zoom, h, Vector2(_zoom, _zoom) * 0.25)
+	v.draw_texture_rect(_tt["chequer"], Rect2(Vector2(-24.0, -w * 4.0), Vector2(48.0, w * 8.0)), true)
+	v.draw_set_transform(_vrect.size / 2.0 - _cam * _zoom + c * _zoom, h, Vector2(_zoom, _zoom))
 	# arch posts
 	v.draw_rect(Rect2(-3.0, -w - 12.0, 6.0, 12.0), Color("E63946"))
 	v.draw_rect(Rect2(-3.0, w, 6.0, 12.0), Color("E63946"))
@@ -480,42 +533,16 @@ func _draw_decor(v: Control) -> void:
 	var half := _vrect.size / 2.0 / _zoom + Vector2(80, 80)
 	var area := Rect2(_cam - half, half * 2.0)
 	var kind := str(_theme["decor"])
+	var vk := ["a", "b", "c"]
 	for d in _decor:
 		var p: Vector2 = d["p"]
 		if not area.has_point(p):
 			continue
-		var r: float = d["r"]
-		match kind:
-			"tree":
-				v.draw_circle(p + Vector2(3, 5), 16.0 * r, Color(0, 0, 0, 0.22))
-				v.draw_circle(p, 15.0 * r, Color("2F7D32"))
-				v.draw_circle(p + Vector2(-3, -3), 10.0 * r, Color("3C9A3F"))
-				v.draw_circle(p + Vector2(-5, -6), 4.0 * r, Color("6BC46B", 0.7))
-			"pine", "snowpine":
-				var snow := kind == "snowpine"
-				v.draw_circle(p + Vector2(3, 5), 13.0 * r, Color(0, 0, 0, 0.22))
-				v.draw_circle(p, 13.0 * r, Color("1F5A2C") if not snow else Color("2D6A4F"))
-				v.draw_circle(p, 8.5 * r, Color("2C7A3E") if not snow else Color("E8F4FA"))
-				v.draw_circle(p, 3.5 * r, Color("6B4A2B") if not snow else Color("FFFFFF"))
-			"cactus":
-				v.draw_circle(p + Vector2(3, 5), 9.0 * r, Color(0, 0, 0, 0.2))
-				v.draw_rect(Rect2(p + Vector2(-3, -10) * r, Vector2(6, 20) * r), Color("3D8B4A"))
-				v.draw_rect(Rect2(p + Vector2(-10, -4) * r, Vector2(8, 4) * r), Color("3D8B4A"))
-				v.draw_rect(Rect2(p + Vector2(2, -9) * r, Vector2(8, 4) * r), Color("3D8B4A"))
-			"building":
-				var sz := Vector2(34, 26) * r
-				v.draw_rect(Rect2(p - sz / 2.0 + Vector2(4, 6), sz), Color(0, 0, 0, 0.25))
-				v.draw_rect(Rect2(p - sz / 2.0, sz), Color("5B6070") if int(d["k"]) == 0 else (Color("7A6F66") if int(d["k"]) == 1 else Color("4F5D6E")))
-				v.draw_rect(Rect2(p - sz / 2.0 + Vector2(4, 4), sz - Vector2(8, 8)), Color("8892A6", 0.55))
-				for q in 3:
-					v.draw_rect(Rect2(p - sz / 2.0 + Vector2(7 + q * 8.0 * r, 8), Vector2(4, 4)), Color("FFE9A8", 0.8))
-			"stand":
-				var sz2 := Vector2(46, 18) * r
-				v.draw_rect(Rect2(p - sz2 / 2.0 + Vector2(4, 6), sz2), Color(0, 0, 0, 0.25))
-				v.draw_rect(Rect2(p - sz2 / 2.0, sz2), Color("C7CCD6"))
-				v.draw_rect(Rect2(p - sz2 / 2.0 + Vector2(0, 8), Vector2(sz2.x, 10 * r)), Color("2D4A8C"))
-				for q in 9:
-					v.draw_circle(p - sz2 / 2.0 + Vector2(4 + q * 5.0 * r, 5), 1.6, [Color("E63946"), Color("FFD84A"), Color("F5F5F5")][q % 3])
+		var tex: Texture2D = _prop_tex.get("%s_%s" % [kind, vk[int(d["k"]) % 3]])
+		if tex == null:
+			continue
+		var sz := tex.get_size() * 0.25 * float(d["r"])
+		v.draw_texture_rect(tex, Rect2(p - sz * 0.5, sz), false)
 
 func _car_xf(v: Control, c: RacingEngine.Car, off: Vector2 = Vector2.ZERO) -> void:
 	var sh := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake if _shake > 0.0 else Vector2.ZERO
@@ -535,65 +562,59 @@ func _body_poly(c: RacingEngine.Car, inset: float) -> PackedVector2Array:
 	])
 	return pts
 
+func _car_art(c: RacingEngine.Car) -> Dictionary:
+	var id := str(c.model["id"])
+	return _car_tex[id + ("_alt" if not c.color.is_equal_approx(Color(str(c.model["c1"]))) else "")]
+
 func _draw_car_shadow(v: Control, c: RacingEngine.Car) -> void:
+	var tex: Texture2D = _car_art(c)["shadow"]
 	_car_xf(v, c, Vector2(2.2, 3.2))
-	v.draw_colored_polygon(_body_poly(c, -0.6), Color(0, 0, 0, 0.3))
+	var sz := tex.get_size() / 6.0
+	v.draw_texture_rect(tex, Rect2(-sz * 0.5, sz), false)
 	_setw(v)
+
+func _draw_fx(v: Control) -> void:
+	for p in eng.fx:
+		var t := float(p["t"]) / float(p["max"])
+		var col: Color = p["c"]
+		var pos: Vector2 = p["p"]
+		var r := float(p["r"])
+		if absf(col.r - 0.85) < 0.05 and absf(col.g - 0.85) < 0.05:
+			# tyre smoke: four frames, grows and fades
+			var tex: Texture2D = _fx_tex["smoke"]
+			var fr := mini(3, int(t * 4.0))
+			var d := r * 5.0 * (0.8 + t)
+			v.draw_texture_rect_region(tex, Rect2(pos - Vector2(d, d) * 0.5, Vector2(d, d)), Rect2(fr * 96.0, 0.0, 96.0, 96.0), Color(1, 1, 1, (1.0 - t) * 0.8))
+		else:
+			var hot := col.r > 0.8 and col.g > 0.8
+			v.draw_circle(pos, r * (1.0 + (1.0 if hot else 0.0) * t), Color(col, (1.0 - t) * (0.55 if hot and col.b > 0.8 else 0.9)))
 
 func _draw_car(v: Control, c: RacingEngine.Car) -> void:
 	var L: float = float(c.spec["length"])
 	var W: float = float(c.spec["width"])
-	var body := c.color
-	var sec := Color(str(c.model["c2"]))
-	var flash := c.flash
+	var art := _car_art(c)
 	_car_xf(v, c)
-	# nitro flame
+	# nitro flame (sprite strip, anchored at the rear bumper)
 	if c.nitro_level > 0.05:
 		var fl := c.nitro_level * (0.8 + 0.3 * sin(_clock * 60.0))
-		v.draw_colored_polygon(PackedVector2Array([Vector2(-L * 0.5, -W * 0.22), Vector2(-L * 0.5 - 15.0 * fl, 0.0), Vector2(-L * 0.5, W * 0.22)]), Color("3DD6FF", 0.9))
-		v.draw_colored_polygon(PackedVector2Array([Vector2(-L * 0.5, -W * 0.12), Vector2(-L * 0.5 - 9.0 * fl, 0.0), Vector2(-L * 0.5, W * 0.12)]), Color(1, 1, 1, 0.95))
-	# wheels
-	var wr: float = 4.4
-	var wl: float = L * 0.2
+		var fr := int(_clock * 20.0) % 4
+		var fw := 16.0 * fl + 4.0
+		v.draw_texture_rect_region(_fx_tex["boost"], Rect2(Vector2(-L * 0.5 - fw + 1.0, -4.0), Vector2(fw, 8.0)), Rect2(fr * 96.0, 0.0, 96.0, 48.0))
+	# wheels (steered pair at the front)
 	var wx: float = float(c.spec["a"]) * 0.95
-	for fx_i in [-1.0, 1.0]:
+	var wsz := Vector2(7.3, 5.3)
+	for side in [-1.0, 1.0]:
 		for ax_i in [-1.0, 1.0]:
-			var wp := Vector2(ax_i * wx, fx_i * (W * 0.5 - 0.4))
+			var wp := Vector2(ax_i * wx, side * (W * 0.5 - 0.4))
 			var ang := c.steer if ax_i > 0.0 else 0.0
-			v.draw_set_transform(_vrect.size / 2.0 - _cam * _zoom + (Vector2(c.x, c.y) + wp.rotated(c.heading)) * _zoom, c.heading + ang, Vector2(_zoom, _zoom))
-			ArtLib.rr(v, Rect2(Vector2(-wl * 0.5, -2.4), Vector2(wl, 4.8)), Color("15161B"), 1.6)
-			v.draw_rect(Rect2(Vector2(-wl * 0.5 + 1.0, -1.6), Vector2(wl - 2.0, 1.0)), Color(1, 1, 1, 0.08))
+			v.draw_set_transform(_vrect.size / 2.0 - _cam * _zoom + (Vector2(c.x, c.y) + wp.rotated(c.heading)) * _zoom, c.heading + ang, Vector2(_zoom, _zoom) * Vector2(1.0, side))
+			v.draw_texture_rect(_wheel_tex, Rect2(-wsz * 0.5, wsz), false)
 	_car_xf(v, c)
-	# body: dark rim then paint, with a lighter hood
-	var rim := body.darkened(0.45)
-	v.draw_colored_polygon(_body_poly(c, 0.0), rim)
-	v.draw_colored_polygon(_body_poly(c, 0.9), body.lerp(Color.WHITE, flash * 0.6))
-	v.draw_colored_polygon(_body_poly(c, 3.0), body.lightened(0.12).lerp(Color.WHITE, flash * 0.6))
-	# racing stripe
-	if bool(c.model["stripe"]):
-		v.draw_rect(Rect2(Vector2(-L * 0.46, -W * 0.09), Vector2(L * 0.92, W * 0.18)), sec)
-	# cabin and glass
-	var cab := float(c.model.get("cabin", 0.0))
-	var cx := -L * 0.04 + cab * L * 0.3
-	var glass := Color("1A2433")
-	var roof := body.darkened(0.12)
-	v.draw_colored_polygon(PackedVector2Array([Vector2(cx + L * 0.2, -W * 0.36), Vector2(cx + L * 0.06, -W * 0.4), Vector2(cx - L * 0.18, -W * 0.38), Vector2(cx - L * 0.22, -W * 0.3), Vector2(cx - L * 0.22, W * 0.3), Vector2(cx - L * 0.18, W * 0.38), Vector2(cx + L * 0.06, W * 0.4), Vector2(cx + L * 0.2, W * 0.36)]), glass)
-	v.draw_rect(Rect2(Vector2(cx - L * 0.14, -W * 0.3), Vector2(L * 0.2, W * 0.6)), roof)
-	v.draw_rect(Rect2(Vector2(cx - L * 0.12, -W * 0.27), Vector2(L * 0.07, W * 0.54)), Color(1, 1, 1, 0.1))
-	# spoiler
-	if bool(c.model["spoiler"]):
-		v.draw_rect(Rect2(Vector2(-L * 0.5 - 1.0, -W * 0.5 - 0.6), Vector2(3.2, W + 1.2)), rim)
-		v.draw_rect(Rect2(Vector2(-L * 0.5 - 0.6, -W * 0.5), Vector2(2.2, W)), sec)
-	# lights
-	v.draw_rect(Rect2(Vector2(L * 0.5 - 2.6, -W * 0.4), Vector2(2.0, 2.6)), Color("FFF3B0"))
-	v.draw_rect(Rect2(Vector2(L * 0.5 - 2.6, W * 0.4 - 2.6), Vector2(2.0, 2.6)), Color("FFF3B0"))
-	var tail := Color("FF3B3B") if not c.braking else Color("FF1111")
-	v.draw_rect(Rect2(Vector2(-L * 0.5 + 0.2, -W * 0.42), Vector2(1.8, 3.0)), tail)
-	v.draw_rect(Rect2(Vector2(-L * 0.5 + 0.2, W * 0.42 - 3.0), Vector2(1.8, 3.0)), tail)
+	var body: Texture2D = art["body"]
+	var sz := body.get_size() / 6.0
+	v.draw_texture_rect(body, Rect2(-sz * 0.5, sz), false, Color.WHITE.lerp(Color(1.0, 0.6, 0.55), clampf(c.flash, 0.0, 1.0)))
 	if c.braking:
-		v.draw_circle(Vector2(-L * 0.5 - 2.0, 0.0), 6.0, Color("FF2020", 0.18))
-	# gloss
-	v.draw_colored_polygon(PackedVector2Array([Vector2(L * 0.1, -W * 0.46), Vector2(L * 0.3, -W * 0.38), Vector2(L * 0.12, -W * 0.3)]), Color(1, 1, 1, 0.16))
+		v.draw_texture_rect(art["brake"], Rect2(-sz * 0.5, sz), false)
 	_setw(v)
 
 # ---- drawing: UI ------------------------------------------------------------------------------
@@ -652,37 +673,23 @@ func _draw_chip(v: Control, p: int) -> void:
 
 func _draw_button(v: Control, p: int, k: int) -> void:
 	var c: Vector2 = (_btn_c[p] as Array)[k]
-	var r0: float = (_btn_r[p] as Array)[k]
+	var r: float = (_btn_r[p] as Array)[k]
 	var pressed: bool = (_down[p] as Array)[k]
-	var r := r0 * (0.93 if pressed else 1.0)
 	var col := _pcol(p)
+	var rot := 0.0 if p == 0 else PI
+	v.draw_set_transform(c, rot, Vector2.ONE)
 	match k:
-		2: col = Color("4CD964")
-		3: col = Color("FF8A3D")
-		4: col = Color("3DD6FF")
-	var can := true
-	if k == 4:
-		can = eng.cars[p].nitro >= RacingData.NITRO_MIN_START or eng.cars[p].nitro_active
-	v.draw_circle(c + Vector2(0, 9), r, Color(0, 0, 0, 0.4))
-	v.draw_circle(c, r, (col if can else col.darkened(0.55)).darkened(0.38))
-	v.draw_circle(c - Vector2(0, 5), r * 0.9, col.lightened(0.1 if pressed else 0.0) if can else col.darkened(0.5))
-	v.draw_arc(c - Vector2(0, 5), r * 0.72, PI * 1.1, PI * 1.6, 12, Color(1, 1, 1, 0.3), 6.0, true)
-	v.draw_set_transform(c, 0.0 if p == 0 else PI, Vector2.ONE)
-	var ic := Tok.IVORY if can else Color(Tok.IVORY, 0.4)
-	match k:
-		0:
-			v.draw_colored_polygon(PackedVector2Array([Vector2(-r * 0.42, 0), Vector2(r * 0.18, -r * 0.46), Vector2(r * 0.18, r * 0.46)]), ic)
-		1:
-			v.draw_colored_polygon(PackedVector2Array([Vector2(r * 0.42, 0), Vector2(-r * 0.18, -r * 0.46), Vector2(-r * 0.18, r * 0.46)]), ic)
+		0, 1:
+			ControlArt.round_button(v, Vector2.ZERO, r, col, "steer_left" if k == 0 else "steer_right", {"down": pressed})
 		2:
-			v.draw_colored_polygon(PackedVector2Array([Vector2(-r * 0.42, r * 0.1), Vector2(0, -r * 0.42), Vector2(r * 0.42, r * 0.1), Vector2(r * 0.2, r * 0.1), Vector2(0, -r * 0.14), Vector2(-r * 0.2, r * 0.1)]), ic)
-			v.draw_string(Tok.FONT, Vector2(-r, r * 0.62), "GAS", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 28, ic)
+			ControlArt.pedal(v, Rect2(Vector2(-r * 0.78, -r * 1.12), Vector2(r * 1.56, r * 2.24)), "gas", Color("4CD964"), {"down": pressed})
+			v.draw_string(Tok.FONT, Vector2(-r, r * 0.98), "GAS", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 26, Color(Tok.INK_DEEP, 0.8))
 		3:
-			v.draw_rect(Rect2(Vector2(-r * 0.36, -r * 0.4), Vector2(r * 0.72, r * 0.5)), ic)
-			v.draw_string(Tok.FONT, Vector2(-r, r * 0.62), "BRAKE", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 26, ic)
+			ControlArt.pedal(v, Rect2(Vector2(-r * 0.9, -r * 0.9), Vector2(r * 1.8, r * 1.8)), "brake", Color("FF8A3D"), {"down": pressed})
+			v.draw_string(Tok.FONT, Vector2(-r, r * 0.78), "BRAKE", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 24, Color(Tok.INK_DEEP, 0.8))
 		4:
-			v.draw_colored_polygon(PackedVector2Array([Vector2(r * 0.14, -r * 0.5), Vector2(-r * 0.34, r * 0.06), Vector2(-r * 0.04, r * 0.06), Vector2(-r * 0.14, r * 0.5), Vector2(r * 0.34, -r * 0.1), Vector2(r * 0.04, -r * 0.1)]), ic)
-			v.draw_string(Tok.FONT, Vector2(-r, r * 0.74), "NITRO", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 24, ic)
+			var can: bool = eng.cars[p].nitro >= RacingData.NITRO_MIN_START or eng.cars[p].nitro_active
+			ControlArt.round_button(v, Vector2.ZERO, r, Color("3DD6FF"), "boost", {"down": pressed, "disabled": not can, "active": eng.cars[p].nitro_active})
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_banner(v: Control) -> void:

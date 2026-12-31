@@ -24,6 +24,7 @@ var _end_t := -1.0
 var _shake := [0.0, 0.0]
 var _pop := {}
 var _quality := "high"
+var _time_s := 0.0
 
 func _game_setup() -> void:
 	game_id = "tripleMatch"
@@ -46,6 +47,32 @@ func _game_setup() -> void:
 	_new_match()
 	get_viewport().size_changed.connect(_layout)
 
+const TA := "res://assets/sprites/arcade2/triple_match/"
+var _tt: Dictionary = {}
+
+func _load_art() -> void:
+	_tt.clear()
+	var lid := "mint"
+	for k in TmConfig.THEMES:
+		if TmConfig.THEMES[k] == look:
+			lid = str(k)
+	_tt["plate"] = load(TA + "plate_%s.png" % lid)
+	_tt["tray"] = load(TA + "tray_%s.png" % lid)
+	for i in TmConfig.KINDS.size():
+		_tt["gem_%d" % i] = load(TA + "gem_%d_%s.png" % [i, str(TmConfig.KINDS[i]["shape"])])
+	for f in ["gem_shadow", "glow_selected", "glow_matched", "combo_burst_strip"]:
+		_tt[f] = load(TA + f + ".png")
+
+func _nine(c: CanvasItem, tex: Texture2D, r: Rect2, m: float, dm: float) -> void:
+	var ts := tex.get_size()
+	var xs := [r.position.x, r.position.x + dm, r.end.x - dm, r.end.x]
+	var ys := [r.position.y, r.position.y + dm, r.end.y - dm, r.end.y]
+	var sx := [0.0, m, ts.x - m, ts.x]
+	var sy := [0.0, m, ts.y - m, ts.y]
+	for i in 3:
+		for j in 3:
+			c.draw_texture_rect_region(tex, Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]))
+
 func _game_reset() -> void:
 	_new_match()
 
@@ -60,6 +87,7 @@ func _read_args() -> void:
 	if not TmConfig.KIND_COUNT.has(kind_id):
 		kind_id = "normal"
 	look = TmConfig.theme(str(a.get("theme", "mint")))
+	_load_art()
 	quick = str(a.get("motion", "full")) == "quick" or bool(Save.setting("reduce_motion"))
 
 func _new_match() -> void:
@@ -130,6 +158,7 @@ func _game_step(dt: float) -> void:
 		_end_t = 0.0
 
 func _game_process(d: float, _a: float) -> void:
+	_time_s += d
 	for f in _fx:
 		f["t"] += d
 	_fx = _fx.filter(func(f: Dictionary) -> bool: return float(f["t"]) < float(f["life"]))
@@ -252,8 +281,8 @@ func _paint_board(c: Control, p: int) -> void:
 	var sh := float(_shake[p])
 	var off := Vector2(sin(sh * 40.0) * 14.0 * sh, 0.0)
 	c.draw_set_transform_matrix(_xf(p) * Transform2D(0.0, off))
-	ArtLib.rr(c, Rect2(-14, -6, BW + 28, h + 28), Color(0, 0, 0, 0.3), 36)
-	ArtLib.rr(c, Rect2(-14, -14, BW + 28, h + 28), Color(Color(str(look["edge"])), 0.9), 36, Color(P_COL[p], 0.85), 5.0)
+	_nine(c, _tt["tray"], Rect2(-14, -14, BW + 28, h + 28), 48.0, 24.0)
+	ArtLib.rr(c, Rect2(-14, -14, BW + 28, h + 28), Color(0, 0, 0, 0.0), 36, Color(P_COL[p], 0.85), 5.0)
 	var b: Array = world.boards[p]
 	var sel: Array = world.sel[p]
 	for i in b.size():
@@ -262,8 +291,10 @@ func _paint_board(c: Control, p: int) -> void:
 		var pop := float(_pop.get(Vector2i(p, i), 0.0))
 		var grow := pop * 0.08 + (0.06 if chosen else 0.0)
 		var rr := r.grow(r.size.x * grow)
-		ArtLib.rr(c, Rect2(rr.position + Vector2(0, 6), rr.size), Color(0, 0, 0, 0.22), 26)
-		ArtLib.rr(c, rr, Color(str(look["tile"])), 26, Tok.GOLD if chosen else Color(0, 0, 0, 0.12), 8.0 if chosen else 3.0)
+		if chosen:
+			var gz := rr.size * 1.333
+			c.draw_texture_rect(_tt["glow_selected"], Rect2(rr.get_center() - gz * 0.5, gz), false, Color(1, 1, 1, 0.7 + 0.3 * sin(_time_s * 8.0)))
+		c.draw_texture_rect(_tt["plate"], rr, false)
 		_shape(c, rr.get_center(), rr.size.x * 0.32, int(b[i]), chosen)
 	if float(world.lock[p]) > 0.0:
 		ArtLib.rr(c, Rect2(-14, -14, BW + 28, h + 28), Color(Tok.RED, 0.18), 36)
@@ -273,27 +304,10 @@ func _paint_board(c: Control, p: int) -> void:
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _shape(c: CanvasItem, ctr: Vector2, r: float, kind: int, hot: bool) -> void:
-	var k: Dictionary = TmConfig.KINDS[kind]
-	var col := Color(str(k["col"]))
-	var dark := col.darkened(0.35)
-	var pts := _outline(str(k["shape"]), r)
-	var shadow := PackedVector2Array()
-	var full := PackedVector2Array()
-	for q in pts:
-		full.append(ctr + q)
-		shadow.append(ctr + q * 1.0 + Vector2(0, 5))
-	if Geometry2D.triangulate_polygon(full).is_empty():
-		return
-	c.draw_colored_polygon(shadow, Color(0, 0, 0, 0.18))
-	c.draw_colored_polygon(full, dark)
-	var inner := PackedVector2Array()
-	for q in pts:
-		inner.append(ctr + q * 0.84 + Vector2(0, -2))
-	c.draw_colored_polygon(inner, col)
-	var gl := PackedVector2Array()
-	for q in pts:
-		gl.append(ctr + q * 0.4 + Vector2(-r * 0.18, -r * 0.3))
-	c.draw_colored_polygon(gl, Color(1, 1, 1, 0.28))
+	var sz := 2.5 * r
+	var rect := Rect2(ctr - Vector2(sz, sz) * 0.5, Vector2(sz, sz))
+	c.draw_texture_rect(_tt["gem_shadow"], Rect2(rect.position + Vector2(0, r * 0.06), rect.size), false)
+	c.draw_texture_rect(_tt["gem_%d" % kind], rect, false)
 
 func _outline(shape: String, r: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -335,7 +349,6 @@ func _paint_fx(c: Control, f: Dictionary) -> void:
 		c.draw_string_outline(Tok.FONT, at, str(f["text"]), HORIZONTAL_ALIGNMENT_CENTER, 600.0, 64, 12, Color(0, 0, 0, a * 0.6))
 		c.draw_string(Tok.FONT, at, str(f["text"]), HORIZONTAL_ALIGNMENT_CENTER, 600.0, 64, Color(Tok.GOLD, a))
 	else:
-		var col: Color = f["col"]
-		for k in 8:
-			var ang := TAU * k / 8.0
-			c.draw_circle(pos + Vector2(cos(ang), sin(ang)) * (20.0 + 90.0 * t), 10.0 * (1.0 - t), Color(col, 1.0 - t))
+		var fi := mini(7, int(t * 8.0))
+		var bs := _cell() * 1.4
+		c.draw_texture_rect_region(_tt["combo_burst_strip"], Rect2(pos - Vector2(bs, bs) * 0.5, Vector2(bs, bs)), Rect2(fi * 256.0, 0, 256, 256), Color(1, 1, 1, 1.0 - t * 0.5))

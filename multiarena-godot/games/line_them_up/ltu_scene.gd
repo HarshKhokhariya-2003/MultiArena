@@ -44,6 +44,38 @@ func _game_setup() -> void:
 	_new_match()
 	get_viewport().size_changed.connect(_layout)
 
+const LA := "res://assets/sprites/arcade2/line_them_up/"
+const CNAMES := ["red", "blue", "green", "yellow"]
+var _lt: Dictionary = {}
+
+func _load_art() -> void:
+	_lt.clear()
+	var lid := "wood"
+	for k in LtuConfig.LOOKS:
+		if LtuConfig.LOOKS[k] == look:
+			lid = str(k)
+	_lt["fill"] = load(LA + "fill_%s.png" % lid)
+	_lt["frame"] = load(LA + "frame_%s.png" % lid)
+	_lt["cell"] = load(LA + "cell_%s.png" % lid)
+	_lt["cell_alt"] = load(LA + "cell_%s_alt.png" % lid)
+	for nm in CNAMES:
+		_lt["disc_" + nm] = load(LA + "disc_%s.png" % nm)
+		_lt["plain_" + nm] = load(LA + "disc_%s_plain.png" % nm)
+	for f in ["disc_shadow", "win_line", "win_ring", "last_ring", "burst_strip"]:
+		_lt[f] = load(LA + f + ".png")
+
+func _nine(c: CanvasItem, tex: Texture2D, r: Rect2, m: float, dm: float) -> void:
+	var ts := tex.get_size()
+	var xs := [r.position.x, r.position.x + dm, r.end.x - dm, r.end.x]
+	var ys := [r.position.y, r.position.y + dm, r.end.y - dm, r.end.y]
+	var sx := [0.0, m, ts.x - m, ts.x]
+	var sy := [0.0, m, ts.y - m, ts.y]
+	for i in 3:
+		for j in 3:
+			if i == 1 and j == 1:
+				continue
+			c.draw_texture_rect_region(tex, Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]))
+
 func _game_reset() -> void:
 	_new_match()
 
@@ -54,6 +86,7 @@ func _read_args() -> void:
 	colors = clampi(int(str(a.get("colors", "3"))), 3, 4)
 	look = LtuConfig.look(str(a.get("look", "wood")))
 	quick = str(a.get("motion", "full")) == "quick" or bool(Save.setting("reduce_motion"))
+	_load_art()
 
 func _new_match() -> void:
 	_read_args()
@@ -242,51 +275,52 @@ func _paint_header(c: Control) -> void:
 func _paint_board(c: Control) -> void:
 	var cs := _cs()
 	var o := _origin()
-	ArtLib.rr(c, Rect2(o - Vector2(34, 28), Vector2(BOARD_W + 68, BOARD_W + 68)), Color(0, 0, 0, 0.3), 44)
-	ArtLib.rr(c, Rect2(o - Vector2(34, 34), Vector2(BOARD_W + 68, BOARD_W + 68)), Color(str(look["board"])), 44, Color(str(look["edge"])), 10.0)
+	var fr := Rect2(o - Vector2(34, 34), Vector2(BOARD_W + 68, BOARD_W + 68))
+	ArtLib.rr(c, Rect2(fr.position + Vector2(0, 8), fr.size), Color(0, 0, 0, 0.3), 44)
+	c.draw_texture_rect(_lt["fill"], Rect2(o - Vector2(8, 8), Vector2(BOARD_W + 16, BOARD_W + 16)), true)
+	_nine(c, _lt["frame"], fr, 76.0, 76.0 * 0.44)
 	if str(Save.setting("quality")) != "low":
-		var fr := Rect2(o - Vector2(34, 34), Vector2(BOARD_W + 68, BOARD_W + 68))
 		c.draw_line(Vector2(fr.position.x + 44.0, fr.end.y - 5.0), Vector2(fr.end.x - 44.0, fr.end.y - 5.0), Color(Tok.RED, 0.9), 6.0)
 		c.draw_line(Vector2(fr.position.x + 44.0, fr.position.y + 5.0), Vector2(fr.end.x - 44.0, fr.position.y + 5.0), Color(Tok.BLUE, 0.9), 6.0)
-	var cell_col := Color(str(look["cell"]))
+	for pass_i in 2:
+		var ctex: Texture2D = _lt["cell"] if pass_i == 1 else _lt["cell_alt"]
+		for i in world.cells.size():
+			if ((i % world.size + i / world.size) % 2 == 0) == (pass_i == 0):
+				c.draw_texture_rect(ctex, Rect2(_cell_centre(i) - Vector2(cs, cs) * 0.5, Vector2(cs, cs)), false)
 	for i in world.cells.size():
 		var ctr := _cell_centre(i)
-		var r := Rect2(ctr - Vector2(cs, cs) * 0.5 + Vector2(5, 5), Vector2(cs - 10.0, cs - 10.0))
-		ArtLib.rr(c, r, cell_col.darkened(0.12 if (i % world.size + i / world.size) % 2 == 0 else 0.0), 18)
 		var v: int = int(world.cells[i])
 		if v >= 0:
 			var k := float(_shown.get(i, 1.0))
 			var grow := 1.0 + (1.0 - k) * 0.35
 			_piece(c, ctr, cs * 0.36 * grow, v, 0.3 + 0.7 * k)
 			if i == world.last_cell:
-				c.draw_arc(ctr, cs * 0.44, 0.0, TAU, 32, Tok.GOLD, 5.0, true)
+				var lsz := cs * 0.36 * 2.0 / 0.875 * 1.05
+				c.draw_texture_rect(_lt["last_ring"], Rect2(ctr - Vector2(lsz, lsz) * 0.5, Vector2(lsz, lsz)), false)
 	for f in _fx:
 		var t := float(f["t"]) / float(f["life"])
 		var a := 1.0 - t
 		var pts: Array = f["cells"]
 		for j in range(pts.size() - 1):
-			c.draw_line(_cell_centre(int(pts[j])), _cell_centre(int(pts[j + 1])), Color(P_COL[int(f["p"])], a), 18.0, true)
+			var pa := _cell_centre(int(pts[j]))
+			var pb := _cell_centre(int(pts[j + 1]))
+			var ln := pa.distance_to(pb)
+			c.draw_set_transform((pa + pb) * 0.5, (pb - pa).angle(), Vector2.ONE)
+			c.draw_texture_rect(_lt["win_line"], Rect2(-ln * 0.5 - cs * 0.3, -cs * 0.17, ln + cs * 0.6, cs * 0.34), false, Color(P_COL[int(f["p"])], a))
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		for q in pts:
-			c.draw_arc(_cell_centre(int(q)), cs * (0.42 + 0.25 * t), 0.0, TAU, 32, Color(Tok.GOLD, a), 7.0, true)
+			var rs := cs * (0.9 + 0.35 * t)
+			var qc := _cell_centre(int(q))
+			c.draw_texture_rect(_lt["win_ring"], Rect2(qc - Vector2(rs, rs) * 0.5, Vector2(rs, rs)), false, Color(1, 1, 1, a))
+			var bi := mini(5, int(t * 6.0))
+			var bsz := cs * 1.1
+			c.draw_texture_rect_region(_lt["burst_strip"], Rect2(qc - Vector2(bsz, bsz) * 0.5, Vector2(bsz, bsz)), Rect2(bi * 192.0, 0, 192, 192))
 
 func _piece(c: CanvasItem, ctr: Vector2, r: float, ci: int, alpha: float) -> void:
-	var col := _col(ci)
-	c.draw_circle(ctr + Vector2(0, r * 0.14), r, Color(0, 0, 0, 0.3 * alpha))
-	c.draw_circle(ctr, r, Color(col.darkened(0.35), alpha))
-	c.draw_circle(ctr, r * 0.86, Color(col, alpha))
-	c.draw_circle(ctr + Vector2(-r * 0.3, -r * 0.34), r * 0.24, Color(1, 1, 1, 0.45 * alpha))
-	var g := str(LtuConfig.COLORS[ci]["glyph"])
-	var gr := r * 0.34
-	var white := Color(1, 1, 1, 0.9 * alpha)
-	match g:
-		"circle":
-			c.draw_circle(ctr + Vector2(0, r * 0.05), gr * 0.8, white)
-		"square":
-			c.draw_rect(Rect2(ctr + Vector2(-gr * 0.8, -gr * 0.8 + r * 0.05), Vector2(gr * 1.6, gr * 1.6)), white)
-		"triangle":
-			c.draw_colored_polygon(PackedVector2Array([ctr + Vector2(0, -gr + r * 0.05), ctr + Vector2(gr, gr * 0.8 + r * 0.05), ctr + Vector2(-gr, gr * 0.8 + r * 0.05)]), white)
-		_:
-			c.draw_colored_polygon(PackedVector2Array([ctr + Vector2(0, -gr * 1.1 + r * 0.05), ctr + Vector2(gr * 0.9, r * 0.05), ctr + Vector2(0, gr * 1.1 + r * 0.05), ctr + Vector2(-gr * 0.9, r * 0.05)]), white)
+	var sz := 2.0 * r / 0.875
+	var rect := Rect2(ctr - Vector2(sz, sz) * 0.5, Vector2(sz, sz))
+	c.draw_texture_rect(_lt["disc_shadow"], Rect2(rect.position + Vector2(r * 0.05, r * 0.1), rect.size), false, Color(1, 1, 1, alpha))
+	c.draw_texture_rect(_lt["disc_" + str(CNAMES[ci])], rect, false, Color(1, 1, 1, alpha))
 
 func _paint_palette(c: Control, p: int) -> void:
 	var active: bool = world.current == p and not world.over

@@ -31,6 +31,32 @@ var _last_move := [Vector2i(-1, -1), Vector2i(-1, -1)]
 var _quality := "high"
 var _thinking := false
 
+const BA := "res://assets/sprites/strategy2/barrier_battle/"
+var _bt: Dictionary = {}
+
+func _load_art() -> void:
+	var tid := str(thm["id"])
+	_bt["cell_a"] = load(BA + "board/cell_%s_a_112.png" % tid)
+	_bt["cell_b"] = load(BA + "board/cell_%s_b_112.png" % tid)
+	_bt["frame"] = load(BA + "board/frame_%s_128.png" % tid)
+	for k in ["goal_p1_112", "goal_p2_112", "move_dot_p1_96", "move_dot_p2_96", "turn_ring_128", "slot_valid_h", "slot_valid_v", "slot_invalid_h", "slot_invalid_v"]:
+		_bt[k] = load(BA + "markers/%s.png" % k)
+	_bt["pawn1"] = load(BA + "pieces/pawn_p1.png")
+	_bt["pawn2"] = load(BA + "pieces/pawn_p2.png")
+	for kind in ["", "_ghost", "_invalid"]:
+		for o in ["h", "v"]:
+			_bt["wall%s_%s" % [kind, o]] = load(BA + "walls/wall_%s%s_%s.png" % [tid, kind, o])
+
+func _nine(c: CanvasItem, tex: Texture2D, r: Rect2, m: float) -> void:
+	var ts := tex.get_size()
+	var xs := [r.position.x, r.position.x + m, r.end.x - m, r.end.x]
+	var ys := [r.position.y, r.position.y + m, r.end.y - m, r.end.y]
+	var sx := [0.0, m, ts.x - m, ts.x]
+	var sy := [0.0, m, ts.y - m, ts.y]
+	for i in 3:
+		for j in 3:
+			c.draw_texture_rect_region(tex, Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]))
+
 func _game_setup() -> void:
 	game_id = "barrierBattle"
 	sound_pack = "barrierBattle"
@@ -38,6 +64,7 @@ func _game_setup() -> void:
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
 	_read_args()
+	_load_art()
 	_gv = Control.new()
 	_gv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_gv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -269,15 +296,18 @@ func _paint() -> void:
 	var o := _org()
 	var cs := _cs()
 	var side := cs * n
-	ArtLib.rr(c, Rect2(o, Vector2(side, side)).grow(14.0), Color(_c(str(thm["groove"])), 0.95), 22.0)
+	_nine(c, _bt["frame"], Rect2(o, Vector2(side, side)).grow(14.0), 30.0)
 	var legal: Array[Vector2i] = []
 	if phase == "play" and not mode_wall:
 		legal = board.moves(board.turn)
-	for y in n:
-		for x in n:
-			var col := _c(str(thm["cell"])) if (x + y) % 2 == 0 else _c(str(thm["cell2"]))
-			var r := Rect2(o + Vector2(x, y) * cs, Vector2(cs, cs)).grow(-4.0)
-			ArtLib.rr(c, r, col, 10.0)
+	var ck := cs / 112.0
+	# all "a" cells, then all "b" cells: two texture batches instead of 81
+	for pass_i in 2:
+		var tex: Texture2D = _bt["cell_a" if pass_i == 0 else "cell_b"]
+		for y in n:
+			for x in n:
+				if (x + y) % 2 == pass_i:
+					c.draw_texture_rect(tex, Rect2(o + Vector2(x, y) * cs, Vector2(cs, cs)), false)
 	var half_rows := n / 2
 	ArtLib.duel_wash(c, Rect2(o, Vector2(side, cs * half_rows)), Rect2(o + Vector2(0.0, cs * (n - half_rows)), Vector2(side, cs * half_rows)), 10.0, 0.11)
 	if _quality != "low":
@@ -287,11 +317,11 @@ func _paint() -> void:
 		var gy := board.goal_row(p)
 		c.draw_rect(Rect2(o + Vector2(0, gy) * cs + Vector2(0, cs * 0.5 - 4.0), Vector2(side, 8.0)).grow(0.0), Color(PLAYER_COLORS[p], 0.0))
 		for x in n:
-			var gr := Rect2(o + Vector2(x, gy) * cs, Vector2(cs, cs)).grow(-4.0)
-			ArtLib.rr(c, gr, Color(PLAYER_COLORS[p], 0.22), 10.0)
+			c.draw_texture_rect(_bt["goal_p%d_112" % (p + 1)], Rect2(o + Vector2(x, gy) * cs, Vector2(cs, cs)), false, Color(1, 1, 1, 0.85))
 	for m in legal:
 		var ctr := _center(m)
-		c.draw_circle(ctr, cs * 0.17 + sin(_time * 6.0) * 2.0, Color(PLAYER_COLORS[board.turn], 0.9))
+		var ds := cs * (0.62 + 0.03 * sin(_time * 6.0))
+		c.draw_texture_rect(_bt["move_dot_p%d_96" % (board.turn + 1)], Rect2(ctr - Vector2(ds, ds) * 0.5, Vector2(ds, ds)), false)
 	# barriers
 	for r in n - 1:
 		for cc in n - 1:
@@ -305,12 +335,12 @@ func _paint() -> void:
 	for p in 2:
 		var ctr2 := _disp[p]
 		var rad := cs * 0.34
-		c.draw_circle(ctr2 + Vector2(3, 6), rad, Color(0, 0, 0, 0.3))
-		c.draw_circle(ctr2, rad, PLAYER_COLORS[p].darkened(0.25))
-		c.draw_circle(ctr2 - Vector2(0, 3), rad * 0.88, PLAYER_COLORS[p])
-		c.draw_circle(ctr2 - Vector2(rad * 0.25, rad * 0.35), rad * 0.22, Color(1, 1, 1, 0.45))
+		var pk := ck * 0.95
 		if board.turn == p and phase != "over" and phase != "gameover":
-			c.draw_arc(ctr2, rad + 7.0 + sin(_time * 6.0) * 2.0, 0.0, TAU, 28, Tok.GOLD, 4.0)
+			var rs := cs * (1.0 + 0.04 * sin(_time * 6.0))
+			c.draw_texture_rect(_bt["turn_ring_128"], Rect2(ctr2 - Vector2(rs, rs) * 0.5, Vector2(rs, rs)), false)
+		c.draw_texture_rect(_bt["pawn%d" % (p + 1)], Rect2(ctr2 - Vector2(64.0, 118.0) * pk, Vector2(128.0, 160.0) * pk), false)
+		rad = rad
 	_paint_buttons(c)
 	_paint_hud(c)
 	var st := _status()
@@ -329,19 +359,20 @@ func _paint_wall(c: Control, horiz: bool, cc: int, r: int, alpha: float, age: fl
 	var o := _org()
 	var cs := _cs()
 	var ctr := o + Vector2(cc + 1, r + 1) * cs
-	var half := cs * 0.96
-	var th := maxf(12.0, cs * 0.15)
+	var k := cs / 112.0
 	var grow := clampf(age / 0.15, 0.0, 1.0)
-	var a := ctr + (Vector2(-half, 0) if horiz else Vector2(0, -half)) * grow
-	var b := ctr + (Vector2(half, 0) if horiz else Vector2(0, half)) * grow
-	var wc := _c(str(thm["wall"]))
-	var ec := _c(str(thm["wall_edge"]))
-	if tint.a > 0.0:
-		wc = tint
-		ec = tint.darkened(0.4)
-	c.draw_line(a + Vector2(2, 4), b + Vector2(2, 4), Color(0, 0, 0, 0.3 * alpha), th)
-	c.draw_line(a, b, Color(ec, alpha), th + 4.0)
-	c.draw_line(a, b, Color(wc, alpha), th - 2.0)
+	var o_key := "h" if horiz else "v"
+	var kind := ""
+	if alpha < 1.0:
+		kind = "_invalid" if tint.a > 0.0 else "_ghost"
+		c.draw_texture_rect(_bt["slot_%s_%s" % ["invalid" if tint.a > 0.0 else "valid", o_key]], Rect2(ctr - (Vector2(256, 48) if horiz else Vector2(48, 256)) * k * 0.5, (Vector2(256, 48) if horiz else Vector2(48, 256)) * k), false, Color(1, 1, 1, 0.9))
+	var tex: Texture2D = _bt["wall%s_%s" % [kind, o_key]]
+	var sz := (Vector2(256, 48) if horiz else Vector2(48, 256)) * k
+	var gsz := Vector2(sz.x * grow, sz.y) if horiz else Vector2(sz.x, sz.y * grow)
+	if grow < 1.0:
+		c.draw_texture_rect(tex, Rect2(ctr - gsz * 0.5, gsz), false, Color(1, 1, 1, alpha))
+	else:
+		c.draw_texture_rect(tex, Rect2(ctr - sz * 0.5, sz), false, Color(1, 1, 1, alpha))
 
 func _button(c: Control, r: Rect2, text: String, active: bool, enabled: bool) -> void:
 	ArtLib.rr(c, Rect2(r.position + Vector2(0, 6), r.size), Color(0, 0, 0, 0.3), 36.0)

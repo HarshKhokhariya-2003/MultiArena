@@ -46,9 +46,34 @@ func _game_setup() -> void:
 	touch.max_per_player = 10
 	touch.touch_began.connect(_on_began)
 	_read_args()
+	_load_art()
 	_layout()
 	get_viewport().size_changed.connect(_layout)
 	_new_match()
+
+const QA := "res://assets/sprites/casual2/quick_tap/"
+var _qt: Dictionary = {}
+
+## Every texture a round can need is loaded up front, so showing GO never waits for a file.
+func _load_art() -> void:
+	var small := mode_id != "speed"
+	var sizes := "small" if small else "big"
+	var states: Array = ["idle", "wait", "go", "go_audio", "pressed", "false", "locked"] if small else ["wait", "go", "pressed", "locked"]
+	for st in states:
+		if st == "go_audio" and signal_kind != "audio":
+			continue
+		if st == "go" and small and signal_kind == "audio":
+			continue
+		for pl in [1, 2]:
+			var key := "pad_%s_%s_p%d" % [sizes, st, pl]
+			_qt[key] = load(QA + key + ".png")
+	_qt["glow"] = load(QA + "glow_pad_%s.png" % sizes)
+	_qt["ripple"] = load(QA + "fx_ripple.png")
+	_qt["bg"] = load(QA + "bg_%s.png" % str(stage["id"]))
+
+func _pad_tex(state: String, p: int) -> Texture2D:
+	var t = _qt.get("pad_%s_%s_p%d" % ["small" if mode_id != "speed" else "big", state, p + 1])
+	return t if t != null else _qt.get("pad_%s_idle_p%d" % ["small", p + 1])
 
 func _game_reset() -> void:
 	_new_match()
@@ -280,6 +305,9 @@ func _paint_static() -> void:
 	var c := _sv
 	var top := _c(stage["top"])
 	var bottom := _c(stage["bottom"])
+	if _qt.get("bg") != null:
+		c.draw_texture_rect(_qt["bg"], Rect2(Vector2.ZERO, _vp), false)
+		return
 	var bands := 24
 	for i in bands:
 		var y0 := _vp.y * i / bands
@@ -460,9 +488,22 @@ func _paint_pad(c: Control, p: int, d: QtDuel) -> void:
 	if float(d.lock_until[p]) > _now and mode_id == "color":
 		col = Tok.INK_DEEP
 		txt = "LOCKED"
-	ArtLib.rr(c, Rect2(pad.position + Vector2(0, 10), pad.size), Color(0, 0, 0, 0.4), 60)
-	ArtLib.rr(c, pad, col, 60, Tok.INK_DEEP, 8.0)
-	ArtLib.rr(c, Rect2(pad.position + Vector2(16, 14), Vector2(pad.size.x - 32, pad.size.y * 0.3)), Color(1, 1, 1, 0.14), 40)
+	var state := "idle"
+	if float(d.lock_until[p]) > _now and mode_id == "color":
+		state = "locked"
+	elif tp != null or float(d.shown[p]) >= 0.0:
+		state = "false" if (d.phase == "between" and d.last_reason == "falseStart" and d.last_false_starter == p and tp == null) else "pressed"
+	elif d.phase == "go":
+		state = "go" if signal_kind == "visual" else "go_audio"
+	elif d.phase == "wait":
+		state = "wait"
+	if d.phase == "between" and d.last_reason == "falseStart" and d.last_false_starter == p:
+		state = "false"
+	var pad_off := Vector2(0, 6) if state == "pressed" else Vector2.ZERO
+	if state in ["go", "go_audio", "false"]:
+		var gcol := Color("39B87F") if state == "go" else (Color("F5C34D") if state == "go_audio" else Color("F0524D"))
+		c.draw_texture_rect(_qt["glow"], Rect2(pad.position - Vector2(48, 48), pad.size + Vector2(96, 96)), false, Color(gcol, 0.55 + 0.35 * sin(_time * 8.0)))
+	c.draw_texture_rect(_pad_tex(state, p), Rect2(pad.position - Vector2(24, 24) + pad_off, pad.size + Vector2(48, 48)), false)
 	if mode_id == "duel":
 		_txt(c, txt, pad.get_center(), 110, Tok.IVORY, 14)
 	else:
@@ -548,9 +589,13 @@ func _paint_speed(c: Control, p: int) -> void:
 		if int(f["p"]) == p and f["kind"] == "ring":
 			pulse = maxf(pulse, 1.0 - float(f["t"]) / float(f["life"]))
 	var col: Color = Tok.RED if p == 0 else Tok.BLUE
-	ArtLib.rr(c, Rect2(pad.position + Vector2(0, 12), pad.size), Color(0, 0, 0, 0.4), 80)
-	ArtLib.rr(c, Rect2(pad.position + Vector2(0, 12 * (1.0 - pulse)), pad.size - Vector2(0, 12 * (1.0 - pulse) - 0.0)).grow(pulse * 6.0), col.lightened(pulse * 0.2), 80, Tok.INK_DEEP, 8.0)
-	ArtLib.rr(c, Rect2(pad.position + Vector2(24, 24), Vector2(pad.size.x - 48, pad.size.y * 0.22)), Color(1, 1, 1, 0.14), 50)
+	var sstate := "wait"
+	if sp.phase == "playing":
+		sstate = "pressed" if pulse > 0.35 else "go"
+	elif sp.phase == "over":
+		sstate = "locked"
+	c.draw_texture_rect(_pad_tex(sstate, p), Rect2(pad.position - Vector2(24, 24) + Vector2(0, 8.0 * pulse), pad.size + Vector2(48, 48)), false)
+	col = col
 	_txt(c, str(int(sp.counts[p])), pad.get_center() + Vector2(0, -30.0), 280, Tok.IVORY, 18)
 	var rate := 0.0
 	var ts: Array = sp.times[p]

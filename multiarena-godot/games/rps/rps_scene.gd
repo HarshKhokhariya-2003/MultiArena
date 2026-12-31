@@ -61,6 +61,31 @@ func _game_setup() -> void:
 	touch.touch_began.connect(func(_p: int, _i: int, pos: Vector2) -> void: _tap(pos))
 	_new_match()
 
+const RA := "res://assets/sprites/casual2/rps/"
+var _rt: Dictionary = {}
+
+func _load_art() -> void:
+	_rt.clear()
+	var sid := str(stage["id"])
+	var hid := str(hand_pal["id"])
+	_rt["bg"] = load(RA + "bg_%s.png" % sid)
+	_rt["panel"] = load(RA + "panel_%s.png" % sid)
+	for pose in RpsRules.choices(variant) + ["fistup", "fistdown"]:
+		for pl in [1, 2]:
+			_rt["%s_p%d" % [pose, pl]] = load(RA + "hands_%s/%s_p%d.png" % [hid, pose, pl])
+	for f in ["fx_burst", "glow_win", "glow_lose", "glow_draw", "hand_shadow"]:
+		_rt[f] = load(RA + f + ".png")
+
+func _nine(c: CanvasItem, tex: Texture2D, r: Rect2, m: float) -> void:
+	var ts := tex.get_size()
+	var xs := [r.position.x, r.position.x + m, r.end.x - m, r.end.x]
+	var ys := [r.position.y, r.position.y + m, r.end.y - m, r.end.y]
+	var sx := [0.0, m, ts.x - m, ts.x]
+	var sy := [0.0, m, ts.y - m, ts.y]
+	for i in 3:
+		for j in 3:
+			c.draw_texture_rect_region(tex, Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]))
+
 func _game_reset() -> void:
 	_new_match()
 
@@ -143,6 +168,7 @@ func _new_match() -> void:
 	timer_s = int(str(a.get("timer", "0")))
 	hand_pal = RpsData.find(RpsData.HANDS, str(a.get("hands", "classic")))
 	stage = RpsData.find(RpsData.STAGES, str(a.get("stage", "classic")))
+	_load_art()
 	quick = str(a.get("motion", "full")) == "quick" or bool(Save.setting("reduce_motion"))
 	history = []
 	_last = {}
@@ -346,6 +372,9 @@ func _paint_static() -> void:
 	var c := _sv
 	var top := _c(stage["top"])
 	var bottom := _c(stage["bottom"])
+	if _rt.get("bg") != null:
+		c.draw_texture_rect(_rt["bg"], Rect2(Vector2.ZERO, _vp), false)
+		return
 	var bands := 24
 	for i in bands:
 		var y0 := _vp.y * i / bands
@@ -438,8 +467,7 @@ func _ai_shown() -> bool:
 
 func _paint_stage(c: Control) -> void:
 	var sr := _stage_rect()
-	ArtLib.rr(c, Rect2(sr.position + Vector2(0, 8), sr.size), Color(0, 0, 0, 0.3), 48)
-	ArtLib.rr(c, sr, _c(stage["plate"]), 48, Color(1, 1, 1, 0.10), 4.0)
+	_nine(c, _rt["panel"], sr.grow(22.0), 84.0)
 	var mid := Vector2(_vp.x * 0.5, _mid_y())
 	if _quality != "low":
 		var hh := sr.size.y * 0.5
@@ -458,6 +486,9 @@ func _paint_stage(c: Control) -> void:
 		var rot := 0.0 if p == 0 else PI
 		var dir := -1.0 if p == 0 else 1.0     # towards the middle
 		var kind := "rock"
+		if phase == "pump":
+			var ph2 := fmod(phase_t, _beat_len()) / _beat_len()
+			kind = "fistup" if ph2 < 0.5 else "fistdown"
 		var sc := 1.0
 		var dim := 0.0
 		var shake := Vector2.ZERO
@@ -479,8 +510,14 @@ func _paint_stage(c: Control) -> void:
 				ctr.y -= dir * sz * 0.06
 			elif not quick:
 				shake = Vector2(sin(_time * 60.0) * 6.0 * maxf(0.0, 1.0 - phase_t * 1.2), 0.0)
-			if mine > 0:
-				c.draw_circle(ctr, sz * 0.95 * sc, Color(Tok.GOLD, 0.16 + 0.06 * sin(_time * 6.0)))
+			var gk := "glow_win" if mine > 0 else ("glow_lose" if mine < 0 else "glow_draw")
+			var gcol := Tok.GOLD if mine > 0 else (Tok.RED if mine < 0 else Color("B9C7E0"))
+			var gsz := sz * 1.5 * sc
+			c.draw_texture_rect(_rt[gk], Rect2(ctr - Vector2(gsz, gsz) * 0.5, Vector2(gsz, gsz)), false, Color(gcol, 0.5 + 0.2 * sin(_time * 6.0) if mine > 0 else 0.35))
+			if mine > 0 and phase_t < 0.6:
+				var bk := 0.3 + 1.1 * phase_t / 0.6
+				var bsz := sz * 1.6 * bk
+				c.draw_texture_rect(_rt["fx_burst"], Rect2(ctr - Vector2(bsz, bsz) * 0.5, Vector2(bsz, bsz)), false, Color(Tok.GOLD, 1.0 - phase_t / 0.6))
 		_hand(c, kind, ctr + shake, sz * sc, rot, dim)
 		if (phase == "choose" or phase == "pass") and locked[p] and not (p == 1 and mode == "ai" and not _ai_shown()):
 			var badge := Rect2(ctr.x - 120.0, ctr.y + (sz * 0.78 if p == 0 else -sz * 0.78) - 28.0, 240.0, 56.0)
@@ -720,36 +757,15 @@ static func _capsule(c: CanvasItem, a: Vector2, b: Vector2, w: float, col: Color
 
 ## Draws one hand in local units (about one unit tall) at ctr, turned by rot, sz pixels per unit. dim 0..1 greys it out.
 func _hand(c: CanvasItem, kind: String, ctr: Vector2, sz: float, rot: float, dim: float) -> void:
-	var parts := _hand_parts(kind)
-	var tint := Color("141923")
-	var skin := _c(hand_pal["fill"]).lerp(tint, dim)
-	var edge := _c(hand_pal["edge"]).lerp(tint, dim)
-	var cuff := _c(hand_pal["cuff"]).lerp(tint, dim)
-	var cuff_edge := _c(hand_pal["cuff_edge"]).lerp(tint, dim)
-	var gloss := skin.lightened(0.22)
-	var ow := 0.045 * sz
-	var wp := func(v: Vector2) -> Vector2: return ctr + v.rotated(rot) * sz
-	for part in parts:
-		if part["k"] == "cap":
-			var is_cuff: bool = part["r"] == "cuff"
-			_capsule(c, wp.call(part["a"]), wp.call(part["b"]), float(part["w"]) * sz + ow * 2.0, cuff_edge if is_cuff else edge)
-	for part in parts:
-		if part["k"] == "cap":
-			var is_cuff: bool = part["r"] == "cuff"
-			_capsule(c, wp.call(part["a"]), wp.call(part["b"]), float(part["w"]) * sz, cuff if is_cuff else skin)
-	for part in parts:
-		if part["k"] == "cap" and part["r"] == "skin" and float(part["w"]) > 0.14:
-			var off := Vector2(-0.035, -0.04)
-			_capsule(c, wp.call(part["a"] + off), wp.call(part["b"] + off), float(part["w"]) * sz * 0.34, gloss)
-	for part in parts:
-		match str(part["k"]):
-			"line":
-				c.draw_line(wp.call(part["a"]), wp.call(part["b"]), Color(edge, 0.75), maxf(2.0, float(part["w"]) * sz), true)
-			"poly":
-				var pts := PackedVector2Array()
-				for v in (part["pts"] as PackedVector2Array):
-					pts.append(wp.call(v))
-				if Geometry2D.triangulate_polygon(pts).size() >= 3:
-					c.draw_colored_polygon(pts, (part["col"] as Color).lerp(tint, dim))
-			"dot":
-				c.draw_circle(wp.call(part["p"]), float(part["r"]) * sz, (part["col"] as Color).lerp(tint, dim))
+	var pl := 2 if cos(rot) < 0.0 else 1
+	var tex: Texture2D = _rt.get("%s_p%d" % [kind, pl])
+	if tex == null:
+		return
+	var k := sz / 200.0
+	var tint := Color.WHITE.lerp(Color(0.35, 0.37, 0.45), clampf(dim / 0.45, 0.0, 1.0))
+	c.draw_set_transform(ctr, rot, Vector2.ONE)
+	if sz > 100.0:
+		var shs := Vector2(256.0, 96.0) * k
+		c.draw_texture_rect(_rt["hand_shadow"], Rect2(Vector2(-shs.x * 0.5, 60.0 * k - shs.y * 0.5), shs), false, Color(1, 1, 1, 0.5))
+	c.draw_texture_rect(tex, Rect2(-Vector2(160.0, 160.0) * k, Vector2(320.0, 360.0) * k), false, tint)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

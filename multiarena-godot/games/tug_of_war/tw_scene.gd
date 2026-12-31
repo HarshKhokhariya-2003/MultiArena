@@ -36,6 +36,7 @@ func _game_setup() -> void:
 	_sv.draw.connect(_paint_static)
 	add_child(_sv)
 	_gv = Control.new()
+	_gv.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_gv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_gv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gv.draw.connect(_paint)
@@ -44,6 +45,42 @@ func _game_setup() -> void:
 	touch.touch_began.connect(_on_began)
 	_new_match()
 	get_viewport().size_changed.connect(_layout)
+
+const TA := "res://assets/sprites/arcade2/tug_of_war/"
+const ANIM_FRAMES := {"rest": 2, "pull": 4, "strain": 2, "win": 4, "fall": 4}
+var _tt: Dictionary = {}
+
+func _load_art() -> void:
+	_tt.clear()
+	var lid := "meadow"
+	for k in TwConfig.LOOKS:
+		if TwConfig.LOOKS[k] == look:
+			lid = str(k)
+	for team in ["red", "blue"]:
+		for anim in ANIM_FRAMES:
+			for i in int(ANIM_FRAMES[anim]):
+				_tt["%s_%s_%d" % [team, anim, i]] = load(TA + "%s_%s_%d.png" % [team, anim, i])
+		_tt["zone_" + team] = load(TA + "zone_%s.png" % team)
+	for f in ["rope", "marker", "ground"]:
+		_tt[f] = load(TA + "%s_%s.png" % [f, lid])
+	_tt["flag"] = load(TA + "flag_%s_strip.png" % lid)
+	_tt["dust"] = load(TA + "dust_strip.png")
+	_tt["effort"] = load(TA + "effort_strip.png")
+
+## Which character frame a team shows, from the live game state only (no timers of its own that could lag a tap).
+func char_frame(p: int) -> Dictionary:
+	if world.phase == "between" and world.round_result >= 0:
+		if world.round_result == p:
+			return {"anim": "win", "i": int(world.t * 8.0) % 4}
+		return {"anim": "fall", "i": mini(3, int(world.t * 8.0))}
+	if world.phase != "play":
+		return {"anim": "rest", "i": int(_time * 2.0) % 2}
+	var near: float = world.m if p == 0 else -world.m
+	if (world.stamina_on and float(world.st[p]) < 0.3) or near < -0.6:
+		return {"anim": "strain", "i": int(_time * 14.0) % 2}
+	if float(_pad[p]) > 0.05:
+		return {"anim": "pull", "i": int(world.taps[p]) % 4}
+	return {"anim": "rest", "i": int(_time * 2.0) % 2}
 
 func _game_reset() -> void:
 	_new_match()
@@ -64,6 +101,7 @@ func _new_match() -> void:
 	_banner = ""
 	_pad = [0.0, 0.0]
 	world = TwWorld.new(randi() & 0x7fffffff, float(seconds), best_of, stamina_on, level if mode == "ai" else "")
+	_load_art()
 	_layout()
 	if _sv != null:
 		_sv.queue_redraw()
@@ -157,23 +195,14 @@ func _ltxt(c: CanvasItem, s: String, left: Vector2, size_: int, col: Color, w: f
 
 func _paint_static() -> void:
 	var c := _sv
-	var top := Color(str(look["top"]))
-	var bottom := Color(str(look["bottom"]))
-	var bands := 28
-	for i in bands:
-		var y0 := _vp.y * i / bands
-		c.draw_rect(Rect2(0, y0, _vp.x, _vp.y / bands + 1.0), top.lerp(bottom, float(i) / (bands - 1)))
-	var r := RandomNumberGenerator.new()
-	r.seed = 33
-	for k in 22:
-		c.draw_circle(Vector2(r.randf() * _vp.x, r.randf() * _vp.y), r.randf_range(12.0, 44.0), Color(1, 1, 1, 0.08))
+	c.draw_texture_rect(_tt["ground"], Rect2(Vector2.ZERO, _vp), false)
 	var halfh := _vp.y * 0.5
 	ArtLib.duel_wash(c, Rect2(0, 0, _vp.x, halfh), Rect2(0, halfh, _vp.x, halfh), 0.0, 0.1)
 	ArtLib.spark(c, Vector2(ROPE_X, (ROPE_TOP + ROPE_BOT) * 0.5), 150.0, Color(Tok.GOLD, 0.22))
 	# Winning zones at each end of the rope.
 	for p in 2:
 		var zr := Rect2(80.0, ROPE_TOP - 30.0 if p == 1 else ROPE_BOT - 150.0, _vp.x - 160.0, 180.0)
-		ArtLib.rr(c, zr, Color(P_COL[p], 0.28), 60, Color(P_COL[p], 0.7), 6.0)
+		c.draw_texture_rect(_tt["zone_red" if p == 0 else "zone_blue"], zr, false, Color(1, 1, 1, 0.9))
 
 func _paint() -> void:
 	if world == null:
@@ -217,25 +246,31 @@ func _paint_header(c: Control) -> void:
 	_ltxt(c, "FIRST TO %d  ·  %d s" % [world.need(), int(ceil(left))], pill.position + Vector2(0, 20), 26, Tok.IVORY, pill.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _paint_rope(c: Control) -> void:
-	var rope := Color(str(look["rope"]))
 	var my := _marker_y()
-	var sag := sin(_time * 3.0) * 4.0 * (1.0 - absf(world.m))
-	c.draw_line(Vector2(ROPE_X, ROPE_TOP), Vector2(ROPE_X, ROPE_BOT), rope.darkened(0.4), 26.0, true)
-	c.draw_line(Vector2(ROPE_X, ROPE_TOP), Vector2(ROPE_X, ROPE_BOT), rope, 20.0, true)
-	var n := 40
-	for i in n:
-		var y := lerpf(ROPE_TOP, ROPE_BOT, float(i) / n) + fmod(world.m * 400.0, 30.0)
-		if y > ROPE_TOP and y < ROPE_BOT:
-			c.draw_line(Vector2(ROPE_X - 10.0, y), Vector2(ROPE_X + 10.0, y + 12.0), rope.darkened(0.3), 4.0, true)
-	# Centre line and the marker flag.
+	var sag := 0.0
+	# Rope: a seamless strip scrolled by the marker position (0.5 scale, 32 units wide).
+	var off := fposmod(world.m * 400.0, 64.0) * 2.0
+	c.draw_texture_rect_region(_tt["rope"], Rect2(ROPE_X - 16.0, ROPE_TOP, 32.0, ROPE_BOT - ROPE_TOP), Rect2(0, off, 64, (ROPE_BOT - ROPE_TOP) * 2.0))
 	var cy := (ROPE_TOP + ROPE_BOT) * 0.5
 	c.draw_line(Vector2(ROPE_X - 120.0, cy), Vector2(ROPE_X + 120.0, cy), Color(1, 1, 1, 0.55), 6.0, true)
-	var mc := Color(str(look["mark"]))
-	c.draw_circle(Vector2(ROPE_X, my + 6.0), 46.0, Color(0, 0, 0, 0.3))
-	c.draw_circle(Vector2(ROPE_X, my), 46.0, mc.darkened(0.3))
-	c.draw_circle(Vector2(ROPE_X, my), 38.0, mc)
-	c.draw_colored_polygon(PackedVector2Array([Vector2(ROPE_X + 36.0, my - 70.0 + sag), Vector2(ROPE_X + 36.0 + 110.0, my - 40.0 + sag), Vector2(ROPE_X + 36.0, my - 10.0 + sag)]), Color(1, 1, 1, 0.9))
-	c.draw_line(Vector2(ROPE_X + 36.0, my - 80.0), Vector2(ROPE_X + 36.0, my), Tok.INK_DEEP, 6.0, true)
+	c.draw_texture_rect(_tt["marker"], Rect2(Vector2(ROPE_X, my) - Vector2(48, 48), Vector2(96, 96)), false)
+	var ff := int(_time * 8.0) % 4
+	c.draw_texture_rect_region(_tt["flag"], Rect2(ROPE_X + 36.0 - 8.0, my - 112.0 + sag, 160, 112), Rect2(ff * 160.0, 0, 160, 112))
+	# Teams: red at the bottom pulling up, blue at the top pulled down (rotated half a turn), each leaning with the marker.
+	for p in 2:
+		var cf := char_frame(p)
+		var tex: Texture2D = _tt["%s_%s_%d" % ["red" if p == 0 else "blue", cf["anim"], cf["i"]]]
+		var lean := (world.m if p == 0 else -world.m) * 50.0
+		var pivot := Vector2(ROPE_X, ROPE_BOT + 120.0 - lean) if p == 0 else Vector2(ROPE_X, ROPE_TOP - 120.0 + lean)
+		var k := 1.25
+		c.draw_set_transform(pivot, 0.0 if p == 0 else PI, Vector2(k, k))
+		c.draw_texture_rect(tex, Rect2(Vector2(-128.0, -222.0), Vector2(256, 256)), false)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if cf["anim"] == "strain":
+			var ei := int(_time * 12.0) % 6
+			c.draw_set_transform(pivot, 0.0 if p == 0 else PI, Vector2.ONE)
+			c.draw_texture_rect_region(_tt["effort"], Rect2(Vector2(-90.0, -300.0), Vector2(180, 180)), Rect2(ei * 160.0, 0, 160, 160))
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Who is winning: arrow hint on the near zone.
 	for p in 2:
 		var near: float = world.m if p == 0 else -world.m
@@ -267,8 +302,6 @@ func _paint_pad(c: Control, p: int) -> void:
 
 func _paint_fx(c: Control, f: Dictionary) -> void:
 	var t := float(f["t"]) / float(f["life"])
-	var col: Color = P_COL[int(f["p"])]
 	var pos: Vector2 = f["pos"]
-	for k in 5:
-		var ang := TAU * k / 5.0 + 0.7
-		c.draw_circle(pos + Vector2(cos(ang), sin(ang)) * (24.0 + 60.0 * t), 9.0 * (1.0 - t), Color(col, 0.8 * (1.0 - t)))
+	var fi := mini(5, int(t * 6.0))
+	c.draw_texture_rect_region(_tt["dust"], Rect2(pos - Vector2(64, 64), Vector2(128, 128)), Rect2(fi * 128.0, 0, 128, 128), Color(1, 1, 1, 1.0 - t * 0.4))

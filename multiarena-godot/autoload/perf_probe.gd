@@ -13,6 +13,39 @@ func _ready() -> void:
 	_on = FileAccess.file_exists("user://perf_on")
 	set_process(_on)
 	process_priority = 1000
+	if OS.is_debug_build() and FileAccess.file_exists("user://autostart.json"):
+		_autostart()
+
+## Debug-only test hook: user://autostart.json = {"game": "racingCars", "args": {...}} opens that game straight from Home
+## (adb: run-as com.multiarena.godot sh -c 'echo ... > files/autostart.json'). The file is consumed once.
+func _autostart() -> void:
+	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://autostart.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://autostart.json"))
+	if typeof(cfg) != TYPE_DICTIONARY:
+		print("AUTOSTART bad json")
+		return
+	for _i in 200:
+		await get_tree().create_timer(0.25).timeout
+		var cur := get_tree().current_scene
+		if cur != null and cur.scene_file_path.contains("home"):
+			break
+	await get_tree().create_timer(1.0).timeout
+	while bool(Router._busy):
+		await get_tree().create_timer(0.25).timeout
+	var id := str(cfg.get("game", ""))
+	print("AUTOSTART game=", id)
+	var g: Dictionary = Games.by_id.get(id, {})
+	var scene := str(g.get("scene", ""))
+	if bool(cfg.get("setup", false)):
+		Router.go("res://scenes/setup/setup.tscn", {"game": id})
+		return
+	if scene == "":
+		print("AUTOSTART no scene")
+		return
+	print("AUTOSTART go ", scene)
+	var args: Dictionary = {"game": id, "mode": "ai", "difficulty": "medium", "points": 3, "rounds": 1}
+	args.merge(cfg.get("args", {}), true)
+	Router.go(scene, args)
 
 func _process(delta: float) -> void:
 	_times.append(delta * 1000.0)

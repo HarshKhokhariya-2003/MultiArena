@@ -32,6 +32,29 @@ var _quality := "high"
 var stats: Array[Dictionary] = [{"boxes": 0, "chains": 0, "best": 0}, {"boxes": 0, "chains": 0, "best": 0}]
 var _run := 0
 
+const DA := "res://assets/sprites/strategy2/dots_boxes/"
+var _dt: Dictionary = {}
+
+func _load_art() -> void:
+	var tid := str(thm["id"])
+	_dt["bg"] = load(DA + "bg/bg_%s_512.png" % tid)
+	_dt["dot"] = load(DA + "dots/dot_%s_64.png" % tid)
+	_dt["ring"] = load(DA + "dots/dot_select_ring_96.png")
+	for pl in [1, 2]:
+		_dt["box%d" % pl] = load(DA + "boxes/box_%s_p%d_240.png" % [tid, pl])
+		for v in [1, 2]:
+			_dt["line_p%d_v%d" % [pl, v]] = load(DA + "lines/line_%s_p%d_v%d_h.png" % [tid, pl, v])
+	_dt["empty"] = load(DA + "lines/line_%s_empty_h.png" % tid)
+	_dt["last"] = load(DA + "lines/last_glow_h.png")
+	_dt["hover"] = load(DA + "lines/hover_glow_h.png")
+
+## A 288x48 stroke between two dots (the dot centres sit at x = 16 and x = 272, 256 px apart), drawn up to `frac` of its length.
+func _stroke(c: Control, tex: Texture2D, a: Vector2, b: Vector2, frac: float, col: Color = Color.WHITE) -> void:
+	var s := a.distance_to(b) / 256.0
+	c.draw_set_transform(a, (b - a).angle(), Vector2(s, s))
+	c.draw_texture_rect_region(tex, Rect2(-16.0, -24.0, 288.0 * frac, 48.0), Rect2(0, 0, 288.0 * frac, 48), col)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func _game_setup() -> void:
 	game_id = "dotsAndBoxes"
 	sound_pack = "dotsAndBoxes"
@@ -39,6 +62,7 @@ func _game_setup() -> void:
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
 	_read_args()
+	_load_art()
 	_gv = Control.new()
 	_gv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_gv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -281,17 +305,7 @@ func _c(hex: String) -> Color:
 
 func _paint() -> void:
 	var c := _gv
-	var bg: Array = thm["bg"]
-	c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(_vp.x, 0), _vp, Vector2(0, _vp.y)]), PackedColorArray([_c(bg[0]), _c(bg[0]), _c(bg[1]), _c(bg[1])]))
-	var gc := _c(str(thm["grid"]))
-	var gx := 0.0
-	while gx < _vp.x:
-		c.draw_line(Vector2(gx, 0), Vector2(gx, _vp.y), Color(gc, 0.25), 1.5)
-		gx += 60.0
-	var gy := 0.0
-	while gy < _vp.y:
-		c.draw_line(Vector2(0, gy), Vector2(_vp.x, gy), Color(gc, 0.25), 1.5)
-		gy += 60.0
+	c.draw_texture_rect(_dt["bg"], Rect2(Vector2.ZERO, _vp), true)
 	if _quality != "low":
 		var bw := _cell * n
 		var fr := Rect2(_org, Vector2(bw, bw)).grow(14.0)
@@ -316,10 +330,7 @@ func _paint_board(c: Control) -> void:
 		var size := _cell * 0.9 * minf(1.0, pop)
 		var centre := tl + Vector2(_cell, _cell) * 0.5
 		var rect := Rect2(centre - Vector2(size, size) * 0.5, Vector2(size, size))
-		ArtLib.rr(c, rect, Color(PLAYER_COLORS[o], 0.30 + 0.12 * k), _cell * 0.12, Color(PLAYER_COLORS[o], 0.9), 4.0)
-		var letter := ("Y" if o == 0 else "C") if mode == "ai" else str(o + 1)
-		var fs := int(_cell * 0.46)
-		c.draw_string(Tok.FONT, centre + Vector2(-_cell * 0.5, fs * 0.34), letter, HORIZONTAL_ALIGNMENT_CENTER, _cell, fs, Color(PLAYER_COLORS[o].lightened(0.25), minf(1.0, k * 1.4)))
+		c.draw_texture_rect(_dt["box%d" % (o + 1)], rect.grow(_cell * 0.02), false, Color(1, 1, 1, minf(1.0, k * 1.6)))
 	# almost-complete warning: boxes with three sides
 	if phase == "play" and _quality != "low":
 		for b in n * n:
@@ -327,19 +338,17 @@ func _paint_board(c: Control) -> void:
 				var tl2 := _dot_pos(b % n, b / n)
 				c.draw_rect(Rect2(tl2 + Vector2(_cell, _cell) * 0.2, Vector2(_cell, _cell) * 0.6), Color(Tok.GOLD, 0.22 + 0.12 * sin(_time * 6.0)))
 	# free lines
-	var empty := _c(str(thm["empty"]))
 	var lw := maxf(8.0, _cell * 0.07)
 	for e in board.edge_total():
 		if board.has(e):
 			continue
 		var p := _edge_pts(e)
-		var dir := (p[1] - p[0]).normalized()
-		c.draw_line(p[0] + dir * _cell * 0.16, p[1] - dir * _cell * 0.16, empty, lw * 0.6)
+		_stroke(c, _dt["empty"], p[0], p[1], 1.0)
 	# hover preview
 	if hover >= 0 and phase == "play":
 		var hp := _edge_pts(hover)
-		c.draw_line(hp[0], hp[1], Color(PLAYER_COLORS[board.current], 0.55), lw * 2.2)
-		c.draw_line(hp[0], hp[1], PLAYER_COLORS[board.current], lw)
+		_stroke(c, _dt["hover"], hp[0], hp[1], 1.0, Color(PLAYER_COLORS[board.current], 0.9))
+		_stroke(c, _dt["line_p%d_v1" % (board.current + 1)], hp[0], hp[1], 1.0, Color(1, 1, 1, 0.55))
 	# drawn lines
 	for e in board.edge_total():
 		if not board.has(e):
@@ -347,20 +356,17 @@ func _paint_board(c: Control) -> void:
 		var p2 := _edge_pts(e)
 		var age2: float = _line_age.get(e, 1.0)
 		var k2 := clampf(age2 / 0.18, 0.0, 1.0)
-		var tip := p2[0].lerp(p2[1], k2)
-		var col2: Color = PLAYER_COLORS[int(_edge_who.get(e, 0))].darkened(0.1)
-		var thick := lw
+		var who := int(_edge_who.get(e, 0))
 		if e == board.last_edge:
-			col2 = Tok.GOLD.lerp(col2, clampf(age2 / 1.2, 0.0, 1.0))
-			thick = lw * 1.25
-		c.draw_line(p2[0], tip, col2, thick)
+			_stroke(c, _dt["last"], p2[0], p2[1], k2, Color(1, 1, 1, 1.0 - clampf(age2 / 1.6, 0.0, 0.7)))
+		_stroke(c, _dt["line_p%d_v%d" % [who + 1, 1 + e % 2]], p2[0], p2[1], maxf(0.05, k2))
 	# dots
 	var dc := _c(str(thm["dot"]))
 	var dr := maxf(11.0, _cell * 0.075)
 	for r in n + 1:
 		for col3 in n + 1:
 			var dp := _dot_pos(col3, r)
-			c.draw_circle(dp, dr, dc)
+			c.draw_texture_rect(_dt["dot"], Rect2(dp - Vector2(dr, dr) * 1.9, Vector2(dr, dr) * 3.8), false)
 	# ai thinking dots
 	if phase == "ai":
 		var tx := _vp.x * 0.5

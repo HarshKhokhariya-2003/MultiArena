@@ -1,0 +1,455 @@
+{
+ "frame_size": [
+  144,
+  144
+ ],
+ "pivot": [
+  72,
+  99
+ ],
+ "camera": "orthographic, 52 deg pitch (38 deg tilt from vertical), 22.5 px per world unit at frame scale; same camera angle as sumo2",
+ "directions": [
+  "front",
+  "frontright",
+  "right",
+  "backright",
+  "back"
+ ],
+ "mirror_rule": "Render headings front, frontright, right, backright, back (screen-relative, facing: front=down-screen, back=up-screen). For left-side headings flip the sprite horizontally about the pivot x (x=72 of the 144 frame): draw with scale.x = -1 and region offset mirrored: off_x_mirrored = 144 - (off_x + w). The sword is in the right hand, so mirrored (left) headings show it in the left hand.",
+ "strip_layout": "Each PNG is a horizontal strip of N cropped frames of size crop.w x crop.h. crop.x/crop.y is the top-left of the crop inside the 144x144 frame; the pivot stays (72,99) in frame coordinates, so draw the strip frame at (-72 + crop.x, -99 + crop.y) relative to the ground contact point.",
+ "variants": {
+  "p1": "coral outfit #F16A55",
+  "p2": "blue outfit #548EFF"
+ },
+ "files": "{p1|p2}_{anim}_{dir}.png",
+ "animations": {
+  "idle": {
+   "frames": 4,
+   "fps": 5,
+   "loop": true
+  },
+  "walk": {
+   "frames": 6,
+   "fps": 12,
+   "loop": true
+  },
+  "attack": {
+   "frames": 6,
+   "fps": 15,
+   "loop": false
+  },
+  "heavy": {
+   "frames": 6,
+   "fps": 12,
+   "loop": false
+  },
+  "block": {
+   "frames": 3,
+   "fps": 8,
+   "loop": false
+  },
+  "dodge": {
+   "frames": 4,
+   "fps": 14,
+   "loop": false
+  },
+  "hit": {
+   "frames": 3,
+   "fps": 12,
+   "loop": false
+  },
+  "guardbreak": {
+   "frames": 3,
+   "fps": 6,
+   "loop": true
+  },
+  "victory": {
+   "frames": 4,
+   "fps": 7,
+   "loop": true
+  },
+  "defeat": {
+   "frames": 4,
+   "fps": 5,
+   "loop": false
+  }
+ },
+ "crops": {
+  "idle": {
+   "front": {
+    "x": 40,
+    "y": 40,
+    "w": 64,
+    "h": 74
+   },
+   "frontright": {
+    "x": 48,
+    "y": 42,
+    "w": 62,
+    "h": 70
+   },
+   "right": {
+    "x": 52,
+    "y": 40,
+    "w": 81,
+    "h": 71
+   },
+   "backright": {
+    "x": 51,
+    "y": 35,
+    "w": 77,
+    "h": 80
+   },
+   "back": {
+    "x": 40,
+    "y": 17,
+    "w": 64,
+    "h": 95
+   }
+  },
+  "walk": {
+   "front": {
+    "x": 40,
+    "y": 42,
+    "w": 65,
+    "h": 79
+   },
+   "frontright": {
+    "x": 45,
+    "y": 43,
+    "w": 66,
+    "h": 73
+   },
+   "right": {
+    "x": 45,
+    "y": 40,
+    "w": 88,
+    "h": 72
+   },
+   "backright": {
+    "x": 45,
+    "y": 34,
+    "w": 84,
+    "h": 82
+   },
+   "back": {
+    "x": 39,
+    "y": 18,
+    "w": 65,
+    "h": 97
+   }
+  },
+  "attack": {
+   "front": {
+    "x": 29,
+    "y": 7,
+    "w": 93,
+    "h": 113
+   },
+   "frontright": {
+    "x": 14,
+    "y": 38,
+    "w": 108,
+    "h": 73
+   },
+   "right": {
+    "x": 32,
+    "y": 19,
+    "w": 112,
+    "h": 94
+   },
+   "backright": {
+    "x": 40,
+    "y": 8,
+    "w": 102,
+    "h": 108
+   },
+   "back": {
+    "x": 22,
+    "y": 1,
+    "w": 93,
+    "h": 113
+   }
+  },
+  "heavy": {
+   "front": {
+    "x": 43,
+    "y": 32,
+    "w": 72,
+    "h": 109
+   },
+   "frontright": {
+    "x": 39,
+    "y": 41,
+    "w": 73,
+    "h": 99
+   },
+   "right": {
+    "x": 35,
+    "y": 38,
+    "w": 108,
+    "h": 81
+   },
+   "backright": {
+    "x": 44,
+    "y": 28,
+    "w": 88,
+    "h": 88
+   },
+   "back": {
+    "x": 29,
+    "y": 8,
+    "w": 72,
+    "h": 106
+   }
+  },
+  "block": {
+   "front": {
+    "x": 41,
+    "y": 31,
+    "w": 61,
+    "h": 74
+   },
+   "frontright": {
+    "x": 42,
+    "y": 44,
+    "w": 66,
+    "h": 57
+   },
+   "right": {
+    "x": 45,
+    "y": 38,
+    "w": 53,
+    "h": 73
+   },
+   "backright": {
+    "x": 49,
+    "y": 34,
+    "w": 57,
+    "h": 84
+   },
+   "back": {
+    "x": 42,
+    "y": 40,
+    "w": 61,
+    "h": 75
+   }
+  },
+  "dodge": {
+   "front": {
+    "x": 34,
+    "y": 27,
+    "w": 79,
+    "h": 91
+   },
+   "frontright": {
+    "x": 43,
+    "y": 31,
+    "w": 67,
+    "h": 94
+   },
+   "right": {
+    "x": 40,
+    "y": 27,
+    "w": 77,
+    "h": 85
+   },
+   "backright": {
+    "x": 42,
+    "y": 23,
+    "w": 82,
+    "h": 94
+   },
+   "back": {
+    "x": 31,
+    "y": 17,
+    "w": 79,
+    "h": 97
+   }
+  },
+  "hit": {
+   "front": {
+    "x": 43,
+    "y": 25,
+    "w": 75,
+    "h": 87
+   },
+   "frontright": {
+    "x": 39,
+    "y": 33,
+    "w": 69,
+    "h": 77
+   },
+   "right": {
+    "x": 32,
+    "y": 31,
+    "w": 74,
+    "h": 83
+   },
+   "backright": {
+    "x": 26,
+    "y": 26,
+    "w": 76,
+    "h": 90
+   },
+   "back": {
+    "x": 25,
+    "y": 22,
+    "w": 76,
+    "h": 89
+   }
+  },
+  "guardbreak": {
+   "front": {
+    "x": 45,
+    "y": 27,
+    "w": 73,
+    "h": 86
+   },
+   "frontright": {
+    "x": 31,
+    "y": 33,
+    "w": 76,
+    "h": 77
+   },
+   "right": {
+    "x": 21,
+    "y": 28,
+    "w": 75,
+    "h": 87
+   },
+   "backright": {
+    "x": 30,
+    "y": 34,
+    "w": 59,
+    "h": 82
+   },
+   "back": {
+    "x": 26,
+    "y": 50,
+    "w": 73,
+    "h": 65
+   }
+  },
+  "victory": {
+   "front": {
+    "x": 45,
+    "y": 9,
+    "w": 64,
+    "h": 100
+   },
+   "frontright": {
+    "x": 48,
+    "y": 16,
+    "w": 58,
+    "h": 93
+   },
+   "right": {
+    "x": 49,
+    "y": 27,
+    "w": 41,
+    "h": 86
+   },
+   "backright": {
+    "x": 45,
+    "y": 36,
+    "w": 48,
+    "h": 78
+   },
+   "back": {
+    "x": 35,
+    "y": 38,
+    "w": 64,
+    "h": 72
+   }
+  },
+  "defeat": {
+   "front": {
+    "x": 39,
+    "y": 47,
+    "w": 72,
+    "h": 86
+   },
+   "frontright": {
+    "x": 52,
+    "y": 49,
+    "w": 65,
+    "h": 89
+   },
+   "right": {
+    "x": 56,
+    "y": 44,
+    "w": 60,
+    "h": 91
+   },
+   "backright": {
+    "x": 50,
+    "y": 39,
+    "w": 73,
+    "h": 91
+   },
+   "back": {
+    "x": 33,
+    "y": 32,
+    "w": 72,
+    "h": 84
+   }
+  }
+ },
+ "baked_shadow": false,
+ "phases": {
+  "attack": {
+   "windup": [
+    0,
+    1
+   ],
+   "active": [
+    2,
+    3
+   ],
+   "recovery": [
+    4,
+    5
+   ]
+  },
+  "heavy": {
+   "windup": [
+    0,
+    2
+   ],
+   "active": [
+    3,
+    4
+   ],
+   "recovery": [
+    5,
+    5
+   ]
+  },
+  "block": {
+   "raise": [
+    0,
+    0
+   ],
+   "hold": [
+    1,
+    2
+   ]
+  },
+  "dodge": {
+   "dash": [
+    0,
+    2
+   ],
+   "recover": [
+    3,
+    3
+   ]
+  }
+ },
+ "notes": "dodge = backward hop with tucked legs (character faces the opponent); defeat = kneel and slump with sword planted; guardbreak = staggered, sword flung up; block is non-looping: play frames then hold the last frame (or ping-pong frames 1-2).",
+ "memory_bytes_uncompressed_rgba": 11390656,
+ "memory_mb": 10.86,
+ "total_frames": 430,
+ "memory_mb_uncropped_equivalent": 34.01
+}

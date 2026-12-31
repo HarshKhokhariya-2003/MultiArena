@@ -61,6 +61,32 @@ func _game_setup() -> void:
 	_new_match()
 	get_viewport().size_changed.connect(_layout)
 
+const MA := "res://assets/sprites/casual2/memory_match/"
+var _mt: Dictionary = {}
+
+func _load_art() -> void:
+	var eid := str(Router.args.get("env", "wood"))
+	if not MmEnv.ENVS.has(eid):
+		eid = "wood"
+	_mt["bg"] = load(MA + "bg_%s.png" % eid)
+	_mt["panel"] = load(MA + "panel_%s.png" % eid)
+	_mt["back"] = load(MA + "card_back_%s.png" % coll)
+	_mt["blank"] = load(MA + "card_blank.png")
+	_mt["shadow"] = load(MA + "card_shadow.png")
+	_mt["faces"] = load(MA + "faces_%s.png" % coll)
+	_mt["rim"] = load(MA + "rim_match.png")
+	_mt["glow"] = load(MA + "glow_match.png")
+
+func _nine(c: CanvasItem, tex: Texture2D, r: Rect2, m: float) -> void:
+	var ts := tex.get_size()
+	var xs := [r.position.x, r.position.x + m, r.end.x - m, r.end.x]
+	var ys := [r.position.y, r.position.y + m, r.end.y - m, r.end.y]
+	var sx := [0.0, m, ts.x - m, ts.x]
+	var sy := [0.0, m, ts.y - m, ts.y]
+	for i in 3:
+		for j in 3:
+			c.draw_texture_rect_region(tex, Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]))
+
 func _game_reset() -> void:
 	_new_match()
 
@@ -85,6 +111,7 @@ func _read_args() -> void:
 
 func _new_match() -> void:
 	_read_args()
+	_load_art()
 	_session += 1
 	_tasks = []
 	_fx = []
@@ -342,6 +369,11 @@ func _paint_static() -> void:
 	var c := _sv
 	var top := _c(str(env["top"]))
 	var bottom := _c(str(env["bottom"]))
+	if _mt.get("bg") != null:
+		c.draw_texture_rect(_mt["bg"], Rect2(Vector2.ZERO, _vp), false)
+		if _panel.size.x > 0.0:
+			_nine(c, _mt["panel"], _panel.grow(22.0), 84.0)
+		return
 	var bands := 28
 	for i in bands:
 		var y0 := _vp.y * i / bands
@@ -479,24 +511,30 @@ func _paint_card(c: Control, i: int) -> void:
 	var xf := Transform2D(0.0, Vector2(maxf(0.02, sx) * sc, lift * sc), 0.0, ctr)
 	c.draw_set_transform_matrix(xf)
 	var local := Rect2(-r.size * 0.5, r.size)
-	var radius := r.size.x * 0.12
-	ArtLib.rr(c, Rect2(local.position + Vector2(0, 8), local.size), Color(0, 0, 0, 0.35), radius)
+	var k := Vector2(r.size.x / 300.0, r.size.y / 390.0)
+	var shadow_sz := Vector2(360.0, 450.0) * k
+	c.draw_texture_rect(_mt["shadow"], Rect2(-shadow_sz * 0.5 + Vector2(0, 8), shadow_sz), false)
+	var matched: bool = engine.state[i] == MmEngine.MATCHED
 	if f < 0.5:
-		_paint_back(c, local, radius)
+		# hidden side only: nothing about the card's identity is drawn before the flip passes the edge
+		c.draw_texture_rect(_mt["back"], local, false)
 	else:
-		var matched: bool = engine.state[i] == MmEngine.MATCHED
-		var edge: Color = Color("2B1B3A")
-		var w := 4.0
+		var tint := Color.WHITE if not matched else Color(0.95, 0.95, 0.95)
+		c.draw_texture_rect(_mt["blank"], local, false, tint)
+		var fid: int = _face_of[engine.identity[i]]
+		var cell := Vector2(192.0, 192.0)
+		var fs := minf(r.size.x, r.size.y) * 0.86
+		var face_rect := Rect2(Vector2(-fs, -fs) * 0.5, Vector2(fs, fs))
+		c.draw_texture_rect_region(_mt["faces"], face_rect, Rect2(Vector2(fid % 6, fid / 6) * cell, cell), Color(1, 1, 1, 0.9 if matched else 1.0))
 		if matched:
-			edge = P_COL[int(engine.owner[i])] if _two_players() else Tok.GOLD
-			w = 9.0
+			var edge: Color = P_COL[int(engine.owner[i])] if _two_players() else Tok.GOLD
+			c.draw_texture_rect(_mt["rim"], local, false, edge)
 		elif _shake[i] > 0.0:
-			edge = Tok.RED
-			w = 8.0
-		ArtLib.rr(c, local, CREAM if not matched else CREAM.darkened(0.06), radius, edge, w)
-		var s := minf(r.size.x, r.size.y) * 0.0088
-		c.draw_set_transform_matrix(xf * Transform2D(0.0, Vector2(s, s), 0.0, Vector2.ZERO))
-		MmFaces.draw(c, coll, _face_of[engine.identity[i]], 0.1 if matched else 0.0)
+			c.draw_texture_rect(_mt["rim"], local, false, Tok.RED)
+	if matched and f >= 0.5:
+		var gcol: Color = P_COL[int(engine.owner[i])] if _two_players() else Tok.GOLD
+		var gsz := Vector2(420.0, 510.0) * k
+		c.draw_texture_rect(_mt["glow"], Rect2(-gsz * 0.5, gsz), false, Color(gcol, 0.25 + 0.2 * sin(_time * 3.0 + float(i))))
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _paint_back(c: Control, local: Rect2, radius: float) -> void:

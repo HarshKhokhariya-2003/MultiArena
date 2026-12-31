@@ -42,6 +42,27 @@ func _game_setup() -> void:
 	_new_match()
 	get_viewport().size_changed.connect(_layout)
 
+const HA := "res://assets/sprites/arcade2/hungry_hippos/"
+var _ht: Dictionary = {}
+
+func _load_art() -> void:
+	_ht.clear()
+	var aid := "wood"
+	for k in HhConfig.ARENAS:
+		if HhConfig.ARENAS[k] == arena:
+			aid = str(k)
+	_ht["bowl"] = load(HA + "bowl_%s.png" % aid)
+	for pl in [1, 2]:
+		_ht["body%d" % pl] = load(HA + "body_p%d.png" % pl)
+		_ht["neck%d" % pl] = load(HA + "neck_p%d.png" % pl)
+		_ht["tray%d" % pl] = load(HA + "tray_p%d.png" % pl)
+		for st in ["open0", "open1", "open2", "open3", "open4", "open5", "happy", "sad"]:
+			_ht["head%d_%s" % [pl, st]] = load(HA + "head_p%d_%s.png" % [pl, st])
+	for i in 7:
+		_ht["marble_%d" % i] = load(HA + "marble_%d.png" % i)
+	for f in ["marble_gold", "marble_shadow", "chomp_burst_strip", "gold_sparkle_strip"]:
+		_ht[f] = load(HA + f + ".png")
+
 func _game_reset() -> void:
 	_new_match()
 
@@ -54,6 +75,7 @@ func _read_args() -> void:
 		amount = "normal"
 	speedup = str(a.get("speedup", "on")) == "on"
 	arena = HhConfig.arena(str(a.get("arena", "wood")))
+	_load_art()
 	quick = str(a.get("motion", "full")) == "quick" or bool(Save.setting("reduce_motion"))
 
 func _new_match() -> void:
@@ -165,29 +187,15 @@ func _paint_static() -> void:
 	r.seed = 9
 	for k in 30:
 		c.draw_circle(Vector2(r.randf() * _vp.x, r.randf() * _vp.y), r.randf_range(10.0, 40.0), Color(1, 1, 1, 0.04))
-	# The bowl: shadow, rim, floor.
-	var R := HhWorld.R
-	c.draw_circle(_c + Vector2(0, 16), R + 56.0, Color(0, 0, 0, 0.35))
-	c.draw_circle(_c, R + 50.0, _col(str(arena["rim"])))
-	c.draw_arc(_c, R + 36.0, 0.0, TAU, 96, _col(str(arena["rim2"])), 10.0, true)
-	c.draw_circle(_c, R + 8.0, Color(0, 0, 0, 0.35))
-	var floor_top := _col(str(arena["top"]))
-	var floor_bottom := _col(str(arena["bottom"]))
-	var rings := 14
-	for i in rings:
-		var t := float(i) / (rings - 1)
-		c.draw_circle(_c, lerpf(R, 40.0, t), floor_top.lerp(floor_bottom, t))
-	c.draw_arc(_c, R * 0.5, 0.0, TAU, 72, Color(1, 1, 1, 0.08), 5.0, true)
-	c.draw_arc(_c, R * 0.22, 0.0, TAU, 48, Color(1, 1, 1, 0.1), 5.0, true)
+	# The bowl: one baked sprite (shadow, rim, floor and guide rings), 1 px = 1 game unit.
+	c.draw_texture_rect(_ht["bowl"], Rect2(_c - Vector2(560, 560), Vector2(1120, 1120)), false)
 	# Duel identity: red half under player one (bottom), blue half under player two (top).
 	for p in 2:
 		var half := PackedVector2Array()
 		for k in 33:
 			var a := PI * float(k) / 32.0 * (1.0 if p == 0 else -1.0)
-			half.append(_c + Vector2(cos(a), sin(a)) * R)
-		c.draw_colored_polygon(half, Color(P_COL[p], 0.12))
-	var floor_c := _col(str(arena["floor"]))
-	c.draw_circle(_c, 16.0, Color(floor_c, 0.5))
+			half.append(_c + Vector2(cos(a), sin(a)) * HhWorld.R)
+		c.draw_colored_polygon(half, Color(P_COL[p], 0.10))
 
 func _paint() -> void:
 	var c := _gv
@@ -232,23 +240,15 @@ func _paint_header(c: Control) -> void:
 	_ltxt(c, info, pill.position + Vector2(0, 27), 28, Tok.RED if left < 10.0 else Tok.IVORY, pill.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _paint_marble(c: CanvasItem, pos: Vector2, gold: bool, col_i: int, s: float) -> void:
-	var r := HhWorld.MR * s
-	c.draw_circle(pos + Vector2(3, 6), r, Color(0, 0, 0, 0.3))
-	var base := Color("F5C23A") if gold else _col(str(HhConfig.MARBLE_COLORS[col_i]))
-	c.draw_circle(pos, r, base.darkened(0.35))
-	c.draw_circle(pos, r * 0.88, base)
-	c.draw_circle(pos + Vector2(-r * 0.3, -r * 0.35), r * 0.3, Color(1, 1, 1, 0.65))
-	if gold:
-		var star := PackedVector2Array()
-		for k in 10:
-			var a := -PI * 0.5 + TAU * k / 10.0
-			star.append(pos + Vector2(cos(a), sin(a)) * (r * (0.5 if k % 2 == 0 else 0.22)))
-		c.draw_colored_polygon(star, Color("FFF3B0"))
+	var sz := 2.5 * HhWorld.MR * s
+	var sh: Texture2D = _ht["marble_shadow"]
+	c.draw_texture_rect(sh, Rect2(pos + Vector2(3, 6) - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false)
+	var tex: Texture2D = _ht["marble_gold"] if gold else _ht["marble_%d" % (col_i % 7)]
+	c.draw_texture_rect(tex, Rect2(pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false)
 
 func _paint_tray(c: Control, p: int) -> void:
 	var r := Rect2(60.0, 285.0 if p == 1 else 2095.0, _vp.x - 120.0, 270.0)
-	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Color(0, 0, 0, 0.3), 36)
-	ArtLib.rr(c, r, Color(0, 0, 0, 0.38), 36, Color(P_COL[p], 0.7), 5.0)
+	c.draw_texture_rect(_ht["tray%d" % (p + 1)], r, false)
 	var items: Array = world.tray[p]
 	var per_row := 15
 	for i in items.size():
@@ -262,54 +262,38 @@ func _paint_tray(c: Control, p: int) -> void:
 func _paint_hippo(c: Control, p: int) -> void:
 	var hp: Dictionary = world.hip[p]
 	var pal: Dictionary = HhConfig.HIPPOS[p]
-	var body := _col(str(pal["body"]))
-	var dark := _col(str(pal["dark"]))
-	var belly := _col(str(pal["belly"]))
 	var ext: float = float(hp["ext"])
+	var pl := p + 1
 	# Drawn for the bottom hippo; the top one is the same picture mirrored about the bowl's centre line.
 	var xf := Transform2D(0.0, Vector2.ONE, 0.0, _c) if p == 0 else Transform2D(0.0, Vector2(1, -1), 0.0, _c)
 	c.draw_set_transform_matrix(xf)
 	var base_y := HhWorld.BASE
 	var tip_y := base_y - HhWorld.REACH * ext
 	# Body behind the bowl rim.
-	c.draw_circle(Vector2(0, base_y + 96.0), 1.0, Color(0, 0, 0, 0))
-	_ellipse(c, Vector2(0, base_y + 100.0), 200.0, 118.0, dark)
-	_ellipse(c, Vector2(0, base_y + 92.0), 184.0, 106.0, body)
-	_ellipse(c, Vector2(0, base_y + 128.0), 112.0, 52.0, belly)
-	# Neck.
-	ArtLib.rr(c, Rect2(-72.0, tip_y, 144.0, base_y + 60.0 - tip_y), body, 60.0, dark, 5.0)
-	# Head.
-	_ellipse(c, Vector2(0, tip_y), 108.0, 96.0, dark)
-	_ellipse(c, Vector2(0, tip_y), 100.0, 88.0, body)
-	# Ears and eyes sit at the back of the head.
-	for sx in [-1.0, 1.0]:
-		c.draw_circle(Vector2(sx * 74.0, tip_y + 62.0), 22.0, dark)
-		c.draw_circle(Vector2(sx * 74.0, tip_y + 62.0), 14.0, belly)
-		c.draw_circle(Vector2(sx * 46.0, tip_y + 30.0), 20.0, Color.WHITE)
-		c.draw_circle(Vector2(sx * 46.0, tip_y + 26.0), 10.0, Tok.INK_DEEP)
-		c.draw_circle(Vector2(sx * 42.0, tip_y + 22.0), 3.5, Color.WHITE)
-		_ellipse(c, Vector2(sx * 28.0, tip_y - 66.0), 9.0, 6.0, dark)
-	# Mouth at the front (towards the bowl's centre). Open while ready, wide on the lunge, shut on the bite.
+	var bt: Texture2D = _ht["body%d" % pl]
+	c.draw_texture_rect(bt, Rect2(Vector2(-240.0, base_y + 100.0 - 160.0), Vector2(480, 320)), false)
+	# Neck: a vertical strip, 144 units wide, tiled along its length.
+	var neck_top := tip_y + 105.0
+	var neck_len := base_y + 60.0 - neck_top
+	if neck_len > 0.0:
+		c.draw_set_transform_matrix(xf * Transform2D(0.0, Vector2(0.8, 0.8), 0.0, Vector2(0.0, neck_top)))
+		c.draw_texture_rect(_ht["neck%d" % pl], Rect2(-90.0, 0.0, 180.0, neck_len / 0.8), true)
+		c.draw_set_transform_matrix(xf)
+	# Head frame from the engine's bite state (visual only).
 	var st := str(hp["state"])
-	var open := 0.75
+	var frame := "open4"
 	match st:
 		"out":
-			open = 1.0
+			frame = "open5"
 		"hold":
-			open = clampf(1.0 - float(hp["t"]) / HhWorld.HOLD_T, 0.0, 1.0) * 0.9 + 0.05
+			frame = "open%d" % clampi(int(round(5.0 * (1.0 - float(hp["t"]) / HhWorld.HOLD_T))), 0, 5)
 		"back":
-			open = lerpf(0.05, 0.75, clampf(float(hp["t"]) / 0.2, 0.0, 1.0))
-	var mw := 70.0
-	var mh := 14.0 + 40.0 * open
-	var mc := Vector2(0, tip_y - 42.0)
-	_ellipse(c, mc, mw, mh, Color("5B1A2A"))
-	if open > 0.3:
-		_ellipse(c, mc + Vector2(0, mh * 0.35), mw * 0.6, mh * 0.45, Color("F08AA0"))
-		for k in 5:
-			var tx := -mw * 0.7 + k * mw * 0.35
-			c.draw_colored_polygon(PackedVector2Array([Vector2(tx - 9, mc.y - mh * 0.8), Vector2(tx + 9, mc.y - mh * 0.8), Vector2(tx, mc.y - mh * 0.8 + 14)]), Color.WHITE)
-	else:
-		c.draw_line(mc + Vector2(-mw, 0), mc + Vector2(mw, 0), Tok.INK_DEEP, 8.0, true)
+			frame = "open%d" % clampi(int(round(4.0 * clampf(float(hp["t"]) / 0.2, 0.0, 1.0))), 0, 4)
+	if world.over:
+		var mine := int(world.hip[p]["score"])
+		var theirs := int(world.hip[1 - p]["score"])
+		frame = "happy" if mine > theirs else ("sad" if mine < theirs else "open4")
+	c.draw_texture_rect(_ht["head%d_%s" % [pl, frame]], Rect2(Vector2(-160.0, tip_y + 105.0 - 215.0), Vector2(320, 320)), false)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _ellipse(c: CanvasItem, ctr: Vector2, rx: float, ry: float, col: Color) -> void:
@@ -330,7 +314,5 @@ func _paint_fx(c: Control, f: Dictionary) -> void:
 			c.draw_string_outline(Tok.FONT, p + Vector2(-300, 0), str(f["text"]), HORIZONTAL_ALIGNMENT_CENTER, 600.0, 56, 10, Color(0, 0, 0, col.a * 0.6))
 			c.draw_string(Tok.FONT, p + Vector2(-300, 0), str(f["text"]), HORIZONTAL_ALIGNMENT_CENTER, 600.0, 56, col)
 		"burst":
-			var col2: Color = f["col"]
-			for k in 10:
-				var ang := TAU * k / 10.0
-				c.draw_circle(pos + Vector2(cos(ang), sin(ang)) * (30.0 + 110.0 * t), 11.0 * (1.0 - t), Color(col2, 1.0 - t))
+			var fi := mini(7, int(t * 8.0))
+			c.draw_texture_rect_region(_ht["chomp_burst_strip"], Rect2(pos - Vector2(128, 128), Vector2(256, 256)), Rect2(fi * 256.0, 0, 256, 256), Color(f["col"], 1.0 - t * 0.4))

@@ -50,6 +50,7 @@ func _game_setup() -> void:
 	life.points_to_win = 9999
 	life.rounds_to_win = 1
 	_read_args()
+	_load_art()
 	_gv = Control.new()
 	_gv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_gv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -95,6 +96,34 @@ func _read_args() -> void:
 	rng.randomize()
 
 # ---- geometry -----------------------------------------------------------------------------
+const TA := "res://assets/sprites/boards2/ttt/"
+var _board_tex: Texture2D
+var _marks: Dictionary = {}
+var _fx: Dictionary = {}
+
+static func _img(path: String) -> Image:
+	var t: Texture2D = load(path)
+	var im := t.get_image()
+	if im.is_compressed():
+		im.decompress()
+	im.convert(Image.FORMAT_RGBA8)
+	return im
+
+## Board art: the base and the grid overlay are merged once into one texture (halves the memory).
+func _load_art() -> void:
+	var tid := str(thm["id"])
+	var base := _img(TA + "base_%s.png" % tid)
+	var grid_path := TA + "grid_%s_%d.png" % [tid, bw]
+	if ResourceLoader.exists(grid_path):
+		var g := _img(grid_path)
+		base.blend_rect(g, Rect2i(Vector2i.ZERO, g.get_size()), Vector2i.ZERO)
+	_board_tex = ImageTexture.create_from_image(base)
+	for m in ["x", "o"]:
+		var nm := ("classic_%s_%s" % [tid, m]) if style == "classic" else ("%s_%s" % [style, m])
+		_marks[1 if m == "x" else 2] = load(TA + "pieces/%s.png" % nm)
+	for f in ["winline", "hint_cell", "mark_shadow"]:
+		_fx[f] = load(TA + "fx/%s.png" % f)
+
 func _layout() -> void:
 	_vp = get_viewport_rect().size
 
@@ -445,20 +474,10 @@ func _status() -> String:
 func _paint_board(c: Control) -> void:
 	var b := _box()
 	var cs := _cs()
-	var grid := _c(str(thm["grid"]))
+	var k := b.size.x / 960.0
+	c.draw_texture_rect(_board_tex, Rect2(b.position - Vector2(40, 40) * k, Vector2(1040, 1040) * k), false)
 	if not bool(thm["flat"]):
-		ArtLib.rr(c, Rect2(b.position + Vector2(0, 8), b.size).grow(14.0), Color(0, 0, 0, 0.28), 30.0)
-		ArtLib.rr(c, b.grow(14.0), _c(str(thm["edge"])), 30.0)
 		_duel_edge(c, b.grow(14.0))
-		ArtLib.rr(c, b.grow(6.0), _c(str(thm["surface"])), 24.0)
-	for i in range(1, bw):
-		var o := cs * i
-		if bool(thm["glow"]):
-			c.draw_line(b.position + Vector2(o, 16), b.position + Vector2(o, b.size.y - 16), Color(grid, 0.18), 14.0)
-			c.draw_line(b.position + Vector2(16, o), b.position + Vector2(b.size.x - 16, o), Color(grid, 0.18), 14.0)
-		var wdt := 13.0 if bool(thm["flat"]) else 6.0
-		c.draw_line(b.position + Vector2(o, 16), b.position + Vector2(o, b.size.y - 16), grid, wdt)
-		c.draw_line(b.position + Vector2(16, o), b.position + Vector2(b.size.x - 16, o), grid, wdt)
 	if _flash_t > 0.0 and _flash_cell >= 0:
 		ArtLib.rr(c, Rect2(b.position + Vector2(_flash_cell % bw, _flash_cell / bw) * cs, Vector2(cs, cs)).grow(-8.0), Color(1, 0.3, 0.3, 0.4 * _flash_t / 0.4), 16.0)
 
@@ -485,7 +504,8 @@ func _paint_marks(c: Control) -> void:
 	if hint_cell >= 0 and board.cells[hint_cell] == 0:
 		var ctr := _center(hint_cell)
 		var pulse := 0.5 + 0.5 * sin(_time * 6.0)
-		ArtLib.rr(c, Rect2(ctr - Vector2(cs, cs) * 0.5, Vector2(cs, cs)).grow(-10.0), Color(_c(str(thm["accent"])), 0.2 + 0.2 * pulse), 18.0, _c(str(thm["accent"])), 5.0)
+		var hs := cs * 256.0 / 176.0
+		c.draw_texture_rect(_fx["hint_cell"], Rect2(ctr - Vector2(hs, hs) * 0.5, Vector2(hs, hs)), false, Color(_c(str(thm["accent"])), 0.45 + 0.4 * pulse))
 		_mark(c, ctr, r, board.turn, 1.0, 0.45)
 	if board.outcome in [1, 2] and won.size() >= 2:
 		var t := clampf((_time - 0.0) * 0.0 + 1.0, 0.0, 1.0)
@@ -514,45 +534,25 @@ func _paint_marks(c: Control) -> void:
 			a2 = _center(top)
 			z = _center(bot)
 		var dirn := (z - a2).normalized()
-		c.draw_line(a2 - dirn * cs * 0.36, z + dirn * cs * 0.36, Color(0, 0, 0, 0.35), maxf(10.0, cs * 0.09) + 6.0)
-		c.draw_line(a2 - dirn * cs * 0.36, z + dirn * cs * 0.36, _c(str(thm["accent"])), maxf(8.0, cs * 0.07))
+		var p0 := a2 - dirn * cs * 0.4
+		var p1 := z + dirn * cs * 0.4
+		var wl: Texture2D = _fx["winline"]
+		var wth := maxf(24.0, cs * 0.2)
+		c.draw_set_transform((p0 + p1) * 0.5, dirn.angle(), Vector2.ONE)
+		var wlen := p0.distance_to(p1)
+		var m := wth * 0.5
+		c.draw_texture_rect_region(wl, Rect2(-wlen * 0.5, -wth * 0.5, m, wth), Rect2(0, 0, 32, 64), _c(str(thm["accent"])))
+		c.draw_texture_rect_region(wl, Rect2(-wlen * 0.5 + m, -wth * 0.5, wlen - 2.0 * m, wth), Rect2(32, 0, 192, 64), _c(str(thm["accent"])))
+		c.draw_texture_rect_region(wl, Rect2(wlen * 0.5 - m, -wth * 0.5, m, wth), Rect2(224, 0, 32, 64), _c(str(thm["accent"])))
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _mark(c: Control, ctr: Vector2, r: float, mark: int, a: float, dim: float) -> void:
-	var col := _c(str(thm["p1"])) if mark == 1 else _c(str(thm["p2"]))
-	var th := r * 0.42
+	var sz := 2.4 * r
 	var alpha := a * dim
-	var dark := col.darkened(0.45)
-	match style:
-		"metallic":
-			col = Color("B7C2CE") if mark == 1 else Color("D98F55")
-			dark = Color("5E6A77") if mark == 1 else Color("7F4A22")
-		"neon":
-			col = Color("27E8FF") if mark == 1 else Color("FF3FA8")
-			dark = col
-		"wooden":
-			col = Color("B5783E") if mark == 1 else Color("8A5328")
-			dark = Color("4C2C12")
-		"crystal":
-			col = Color("8FE3FF") if mark == 1 else Color("FFA3D7")
-			dark = col.darkened(0.35)
-		"starMoon":
-			col = Color("FFD25A") if mark == 1 else Color("DDE6FF")
-			dark = col.darkened(0.45)
-	if style == "starMoon":
-		_star_moon(c, ctr, r, mark, col, dark, alpha)
-		return
-	if style == "neon":
-		_shape(c, ctr, r, mark, Color(col, 0.16 * alpha), th * 2.6)
-		_shape(c, ctr, r, mark, Color(col, 0.35 * alpha), th * 1.6)
-		_shape(c, ctr, r, mark, Color(1, 1, 1, 0.9 * alpha), th * 0.5)
-		return
-	_shape(c, ctr + Vector2(2, 5), r, mark, Color(0, 0, 0, 0.25 * alpha), th)
-	_shape(c, ctr, r, mark, Color(dark, alpha), th)
-	_shape(c, ctr - Vector2(0, 2), r, mark, Color(col, alpha * (0.62 if style == "crystal" else 1.0)), th * 0.74)
-	if style == "metallic" or style == "crystal":
-		_shape(c, ctr - Vector2(2, 5), r, mark, Color(1, 1, 1, 0.32 * alpha), th * 0.22)
-	if style == "wooden":
-		_shape(c, ctr, r, mark, Color(dark, 0.35 * alpha), th * 0.12)
+	var rect := Rect2(ctr - Vector2(sz, sz) * 0.5, Vector2(sz, sz))
+	if style != "neon" and style != "starMoon":
+		c.draw_texture_rect(_fx["mark_shadow"], Rect2(rect.position + Vector2(0, 2), rect.size), false, Color(1, 1, 1, 0.8 * alpha))
+	c.draw_texture_rect(_marks[mark], rect, false, Color(1, 1, 1, alpha))
 
 func _shape(c: Control, ctr: Vector2, r: float, mark: int, col: Color, w: float) -> void:
 	if mark == 1:

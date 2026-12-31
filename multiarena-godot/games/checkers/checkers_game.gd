@@ -90,6 +90,7 @@ func _new_game() -> void:
 	variant = "international" if str(a.get("variant", "american")) == "international" else "american"
 	thm = CkData.find(CkData.THEMES, str(a.get("theme", "classicWood")))
 	pst = CkData.find(CkData.STYLES, str(a.get("pieces", "wooden")))
+	_load_art()
 	level = CkAI.level_for(difficulty, str(a.get("strength", "auto")))
 	practice = str(a.get("practice", "off")) == "on"
 	undo_on = practice or str(a.get("undo", "off")) == "on"
@@ -546,6 +547,23 @@ func _paint_info(c: Control) -> void:
 		c.draw_string(Tok.FONT, Vector2(60.0, y0), "MOVES", HORIZONTAL_ALIGNMENT_LEFT, 200.0, 26, Color(_c(str(thm["ink"])), 0.6))
 		c.draw_string(Tok.FONT, Vector2(60.0, y0 + 46.0), "   ".join(notes), HORIZONTAL_ALIGNMENT_LEFT, _vp.x - 120.0, 30, _c(str(thm["ink"])))
 
+const KA := "res://assets/sprites/boards2/ck/"
+var _board_tex: Texture2D
+var _pieces: Dictionary = {}
+var _fx: Dictionary = {}
+
+func _load_art() -> void:
+	_board_tex = load(KA + "board_%s_%s.png" % [str(thm["id"]), variant])
+	var sid := str(pst["id"])
+	for side in ["p1", "p2"]:
+		for kind in ["man", "king"]:
+			_pieces["%s_%s" % [side, kind]] = load(KA + "pieces/%s_%s_%s.png" % [sid, side, kind])
+	for f in ["piece_shadow", "sq_select", "sq_last", "sq_target_dot", "ring_movable", "winline"]:
+		_fx[f] = load(KA + "fx/%s.png" % f)
+
+func _fx_sq(c: Control, name: String, sq: int, col: Color) -> void:
+	c.draw_texture_rect(_fx[name], _sq_rect(sq), false, col)
+
 func _sq_rect(sq: int) -> Rect2:
 	var cs := _cs()
 	return Rect2(_center(sq) - Vector2(cs, cs) * 0.5, Vector2(cs, cs))
@@ -553,51 +571,39 @@ func _sq_rect(sq: int) -> Rect2:
 func _paint_board(c: Control) -> void:
 	var b := _box()
 	var cs := _cs()
-	var neon := str(thm["id"]) == "neon"
-	ArtLib.rr(c, Rect2(b.position + Vector2(0, 10), b.size).grow(22.0), Color(0, 0, 0, 0.35), 30.0)
-	ArtLib.rr(c, b.grow(22.0), _c(str(thm["frame"])), 30.0)
+	var bk := b.size.x / 960.0
+	c.draw_texture_rect(_board_tex, Rect2(b.position - Vector2(34, 34) * bk, _board_tex.get_size() * bk), false)
 	_duel_edge(c, b.grow(22.0))
-	ArtLib.rr(c, b.grow(10.0), _c(str(thm["frame2"])), 24.0)
-	for r in n:
-		for cc in n:
-			var sq := r * n + cc
-			var rect := _sq_rect(sq)
-			var dark := (r + cc) % 2 == 1
-			c.draw_rect(rect, _c(str(thm["dark"])) if dark else _c(str(thm["light"])))
-			if neon and dark:
-				c.draw_rect(rect.grow(-3.0), Color(_c(str(thm["frame2"])), 0.35), false, 3.0)
+	var acc := _c(str(thm["accent"]))
 	# last move, selection
 	if game.move_count() > 0 and phase != "anim":
 		var lm := game.last_move()
-		c.draw_rect(_sq_rect(lm["from"]), Color(_c(str(thm["accent"])), 0.28))
-		c.draw_rect(_sq_rect((lm["path"] as Array).back()), Color(_c(str(thm["accent"])), 0.4))
+		_fx_sq(c, "sq_last", lm["from"], Color(acc, 0.7))
+		_fx_sq(c, "sq_last", (lm["path"] as Array).back(), acc)
 	if sel >= 0:
-		c.draw_rect(_sq_rect(sel), Color(_c(str(thm["accent"])), 0.55))
+		_fx_sq(c, "sq_select", sel, acc)
 		for s in prefix:
-			c.draw_rect(_sq_rect(s), Color(_c(str(thm["accent"])), 0.35))
+			_fx_sq(c, "sq_select", s, Color(acc, 0.6))
 	if _flash_t > 0.0 and _flash_sq >= 0:
 		c.draw_rect(_sq_rect(_flash_sq), Color(1, 0.3, 0.3, 0.5 * _flash_t / 0.4))
 	if not hint_move.is_empty():
 		var pulse := 0.5 + 0.5 * sin(_time * 6.0)
-		c.draw_rect(_sq_rect(hint_move["from"]), Color(_c(str(thm["accent"])), 0.3 + 0.3 * pulse))
+		_fx_sq(c, "sq_select", hint_move["from"], Color(acc, 0.4 + 0.6 * pulse))
 		var hp: Array = hint_move["path"]
 		for s in hp:
-			c.draw_rect(_sq_rect(s), Color(_c(str(thm["accent"])), 0.2 + 0.25 * pulse))
+			_fx_sq(c, "sq_select", s, Color(acc, 0.3 + 0.5 * pulse))
 		var pts: Array[Vector2] = [_center(hint_move["from"])]
 		for s in hp:
 			pts.append(_center(s))
 		for i in pts.size() - 1:
-			c.draw_line(pts[i], pts[i + 1], Color(_c(str(thm["accent"])), 0.8), 8.0)
+			c.draw_line(pts[i], pts[i + 1], Color(acc, 0.8), 8.0)
 	var must := phase == "play" and sel < 0 and not game.legal().is_empty() and (game.legal()[0]["caps"] as Array).size() > 0
 	if must:
 		var pu := 0.5 + 0.5 * sin(_time * 5.0)
 		for k in _movable().keys():
-			var ctr := _center(k)
-			c.draw_arc(ctr, cs * 0.46, 0.0, TAU, 32, Color(_c(str(thm["accent"])), 0.4 + 0.5 * pu), 6.0)
+			_fx_sq(c, "ring_movable", k, Color(_c(str(thm["accent"])), 0.4 + 0.6 * pu))
 	for t in targets:
-		var tc := _center(t)
-		c.draw_circle(tc, cs * 0.17, Color(0, 0, 0, 0.35))
-		c.draw_circle(tc, cs * 0.12, Color(_c(str(thm["accent"])), 0.95))
+		_fx_sq(c, "sq_target_dot", t, _c(str(thm["accent"])))
 
 func _paint_pieces(c: Control) -> void:
 	var cs := _cs()
@@ -651,61 +657,12 @@ func _paint_pieces(c: Control) -> void:
 		_piece(c, _drag_pos - Vector2(0, cs * 0.25), r * 1.1, absi(v3) == 2, v3 > 0, 1.0)
 
 func _piece(c: Control, ctr: Vector2, r: float, king: bool, first: bool, a: float) -> void:
-	var top := _c(str(pst["t1"] if first else pst["t2"]))
-	var hi := _c(str(pst["h1"] if first else pst["h2"]))
-	var side := _c(str(pst["s1"] if first else pst["s2"]))
-	var th := r * 0.3
-	var fin := str(pst["finish"])
-	c.draw_circle(ctr + Vector2(r * 0.06, th + r * 0.2), r * 1.04, Color(0, 0, 0, 0.3 * a))
-	var layers := 2 if king else 1
-	for k in layers:
-		var o := Vector2(0, -float(k) * th * 1.1)
-		var edge := side.darkened(0.45)
-		c.draw_circle(ctr + o + Vector2(0, th), r, Color(edge, a))
-		c.draw_rect(Rect2(ctr.x - r, ctr.y + o.y, r * 2.0, th), Color(side, a))
-		c.draw_circle(ctr + o + Vector2(0, th), r * 0.985, Color(side, a))
-		c.draw_circle(ctr + o, r, Color(edge, a))
-		c.draw_circle(ctr + o, r * 0.94, Color(top, a * (0.8 if fin == "crystal" else 1.0)))
-		c.draw_arc(ctr + o, r * 0.7, 0.0, TAU, 32, Color(hi, 0.5 * a), maxf(2.0, r * 0.06))
-		match fin:
-			"wood":
-				c.draw_arc(ctr + o, r * 0.45, 0.0, TAU, 28, Color(side, 0.55 * a), maxf(2.0, r * 0.05))
-				c.draw_arc(ctr + o, r * 0.82, 0.5, 4.0, 20, Color(side, 0.35 * a), maxf(1.5, r * 0.04))
-			"gloss":
-				c.draw_arc(ctr + o, r * 0.55, 3.4, 5.6, 14, Color(1, 1, 1, 0.55 * a), maxf(3.0, r * 0.1))
-			"metal":
-				c.draw_arc(ctr + o, r * 0.86, 0.0, TAU, 32, Color(hi, 0.8 * a), maxf(2.0, r * 0.07))
-				for q in 12:
-					var ang := TAU * float(q) / 12.0
-					c.draw_line(ctr + o + Vector2(cos(ang), sin(ang)) * r * 0.86, ctr + o + Vector2(cos(ang), sin(ang)) * r * 0.94, Color(side, 0.8 * a), 2.0)
-			"marble":
-				c.draw_arc(ctr + o + Vector2(r * 0.1, 0), r * 0.5, 0.6, 2.5, 12, Color(hi, 0.5 * a), maxf(1.5, r * 0.05))
-				c.draw_arc(ctr + o - Vector2(r * 0.12, 0), r * 0.3, 3.3, 5.3, 10, Color(side, 0.5 * a), maxf(1.5, r * 0.04))
-			"crystal":
-				for q in 6:
-					var ang2 := TAU * float(q) / 6.0 + 0.3
-					c.draw_line(ctr + o, ctr + o + Vector2(cos(ang2), sin(ang2)) * r * 0.9, Color(1, 1, 1, 0.4 * a), maxf(1.2, r * 0.04))
-			"champion":
-				var pts := PackedVector2Array()
-				for i in 10:
-					var rad := r * 0.42 if i % 2 == 0 else r * 0.18
-					var ang3 := -PI / 2.0 + TAU * float(i) / 10.0
-					pts.append(ctr + o + Vector2(cos(ang3), sin(ang3)) * rad)
-				if not Geometry2D.triangulate_polygon(pts).is_empty():
-					c.draw_colored_polygon(pts, Color(hi, 0.9 * a))
-		c.draw_circle(ctr + o - Vector2(r * 0.32, r * 0.36), r * 0.13, Color(1, 1, 1, 0.5 * a))
-	if king:
-		var o2 := Vector2(0, -th * 1.1)
-		var cr := PackedVector2Array([
-			ctr + o2 + Vector2(-r * 0.4, r * 0.18), ctr + o2 + Vector2(-r * 0.46, -r * 0.3), ctr + o2 + Vector2(-r * 0.2, -r * 0.08),
-			ctr + o2 + Vector2(0, -r * 0.42), ctr + o2 + Vector2(r * 0.2, -r * 0.08), ctr + o2 + Vector2(r * 0.46, -r * 0.3), ctr + o2 + Vector2(r * 0.4, r * 0.18)])
-		if not Geometry2D.triangulate_polygon(cr).is_empty():
-			var gold := Color("F5C542")
-			c.draw_colored_polygon(cr, Color(gold.darkened(0.45), a))
-			var inner := PackedVector2Array()
-			for p in cr:
-				inner.append(ctr + o2 + (p - ctr - o2) * 0.82)
-			c.draw_colored_polygon(inner, Color(gold, a))
+	var k := 2.4 * r / 256.0
+	var org := ctr - Vector2(128.0, 158.7) * k
+	var sz := Vector2(256.0, 256.0) * k
+	var tex: Texture2D = _pieces[("p1_" if first else "p2_") + ("king" if king else "man")]
+	c.draw_texture_rect(_fx["piece_shadow"], Rect2(org, sz), false, Color(1, 1, 1, 0.9 * a))
+	c.draw_texture_rect(tex, Rect2(org, sz), false, Color(1, 1, 1, a))
 
 func _paint_buttons(c: Control) -> void:
 	if undo_req >= 0:

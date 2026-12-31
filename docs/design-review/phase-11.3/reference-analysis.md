@@ -1,0 +1,2 @@
+# Reference analysis
+The reference URLs in the brief are YouTube search links. In this session I did not open them or any video, so there are **no** verified reference videos, URLs or timestamps, and none are claimed. Art direction came from the three benchmark games and the established pipeline. No proprietary assets or interfaces were copied; every asset was produced from scratch in Blender/Pillow.

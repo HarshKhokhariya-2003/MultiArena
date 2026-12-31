@@ -20,6 +20,13 @@ var _quality := "high"
 var _reduce := false
 var _theme_id := "classic"
 var _stars: Array[Vector3] = []
+var _room: Control
+var _tex_table: Texture2D
+var _tex_mallet: Array[Texture2D] = []
+var _tex_puck: Texture2D
+var _tex_shadow: Texture2D
+var _goal_pop := {"t": 0.0, "p": 0}
+const SPR := "res://assets/sprites/airhockey/"
 
 func _game_setup() -> void:
 	game_id = "airHockey"
@@ -39,8 +46,16 @@ func _game_setup() -> void:
 	rs.seed = 7
 	for i in 40:
 		_stars.append(Vector3(rs.randf(), rs.randf(), rs.randf()))
-	var bd := Backdrop.new()
-	add_child(bd)
+	_tex_table = load(SPR + "table_%s.png" % th["id"])
+	_tex_mallet = [load(SPR + "mallet_%s_p1.png" % th["id"]), load(SPR + "mallet_%s_p2.png" % th["id"])]
+	_tex_puck = load(SPR + "puck_%s.png" % th["id"])
+	_tex_shadow = load(SPR + "shadow.png")
+	# the arcade room behind the table: painted once (it only changes on resize), so it costs nothing per frame
+	_room = Control.new()
+	_room.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_room.draw.connect(_paint_room)
+	add_child(_room)
 	_view = Control.new()
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -48,6 +63,7 @@ func _game_setup() -> void:
 	add_child(_view)
 	_layout()
 	get_viewport().size_changed.connect(_layout)
+	_room.resized.connect(_room.queue_redraw)
 	touch.max_per_player = 1
 	touch.touch_began.connect(func(p: int, _i: int, pos: Vector2) -> void:
 		eng.touching[p] = true
@@ -91,6 +107,7 @@ func _game_reset() -> void:
 	_sparks.clear()
 	_shake = 0.0
 	_flash = {"player": -1, "t": 0.0}
+	_goal_pop = {"t": 0.0, "p": 0}
 
 func _game_step(dt: float) -> void:
 	if bot != null:
@@ -125,6 +142,7 @@ func _on_event(ev: Dictionary) -> void:
 				Audio.play("airHockey/goal", "Gameplay", -2.0, 0.02)
 				Save.haptic(34)
 				_flash = {"player": scorer, "t": 1.2}
+				_goal_pop = {"t": 1.0, "p": scorer}
 				var y := AHParams.TOP_Y + 6.0 if scorer == 0 else AHParams.BOTTOM_Y - 6.0
 				_spark(Vector2((ev["pos"] as Vector2).x, y), 18, 180.0, Color(th["glow"] as String))
 				if not _reduce:
@@ -168,6 +186,7 @@ func _game_process(delta: float, _a: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 14.0)
 	if float(_flash["t"]) > 0.0:
 		_flash["t"] = maxf(0.0, float(_flash["t"]) - delta)
+	_goal_pop["t"] = maxf(0.0, float(_goal_pop["t"]) - delta)
 	_view.queue_redraw()
 
 # ---- drawing -------------------------------------------------------------------
@@ -177,13 +196,31 @@ func _c(key: String, a: float = 1.0) -> Color:
 func _pcol(p: int) -> Color:
 	return _c("p1") if p == 0 else _c("p2")
 
+func _paint_room() -> void:
+	var r := _room
+	var vp := r.size
+	r.draw_rect(Rect2(Vector2.ZERO, vp), _c("backdrop"))
+	# floor-to-wall gradient, a spotlight pool under the table and a darker vignette: an arcade room, not a flat colour
+	var top := _c("backdrop").lightened(0.10)
+	r.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(vp.x, 0), vp, Vector2(0, vp.y)]), PackedColorArray([top, top, _c("backdrop").darkened(0.45), _c("backdrop").darkened(0.45)]))
+	var c := vp * 0.5
+	for k in 7:
+		var f := 1.0 - k / 7.0
+		var pts := PackedVector2Array()
+		for i in 40:
+			var an := TAU * i / 40.0
+			pts.append(c + Vector2(cos(an) * vp.x * (0.62 + 0.5 * f), sin(an) * vp.y * (0.50 + 0.25 * f)))
+		r.draw_colored_polygon(pts, Color(0.75, 0.85, 1.0, 0.03))
+	# faint wall panels and floor tiles for scale
+	for i in 8:
+		var x := vp.x * (i + 0.5) / 8.0
+		r.draw_line(Vector2(x, 0), Vector2(x - (x - c.x) * 0.25, vp.y * 0.18), Color(1, 1, 1, 0.035), 3.0)
+	if _theme_id == "galaxy":
+		for st in _stars:
+			r.draw_circle(Vector2(st.x * vp.x, st.y * vp.y), 1.0 + st.z * 1.8, Color(1, 1, 1, 0.25 + 0.4 * st.z))
+
 func _paint() -> void:
 	var v := _view
-	var vp := v.size
-	v.draw_rect(Rect2(Vector2.ZERO, vp), _c("backdrop"))
-	if _theme_id == "galaxy" and _quality != "low":
-		for st in _stars:
-			v.draw_circle(Vector2(st.x * vp.x, st.y * vp.y), 1.0 + st.z * 1.6, Color(1, 1, 1, 0.25 + 0.5 * (0.5 + 0.5 * sin(_clock * (1.0 + st.z * 2.0) + st.x * 20.0))))
 	var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake if _shake > 0.0 else Vector2.ZERO
 	v.draw_set_transform(_org + off, 0.0, Vector2(_s, _s))
 	_draw_table(v)
@@ -195,52 +232,16 @@ func _paint() -> void:
 		_draw_striker(v, i)
 	_draw_effects(v)
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_goal_pop(v)
 	_draw_scoreboard(v)
 
+## Table: one Blender-rendered sprite (cabinet, rails, glossy field, air holes, markings). Only the cabinet's shadow is extra.
 func _draw_table(v: Control) -> void:
-	var a := AHParams.ARENA
-	var frame := a.grow(12.0)
+	var frame := AHParams.ARENA.grow(12.0)
 	if _quality != "low":
 		for k in 3:
-			ArtLib.rr(v, _mv(frame.grow(5.0 + k * 5.0), Vector2(0.0, 14.0)), Color(0, 0, 0, 0.14), 26.0)
-	ArtLib.rr(v, _mv(frame, Vector2(0.0, 7.0)), _c("rail").darkened(0.5), 24.0)
-	ArtLib.rr(v, frame, _c("rail"), 24.0)
-	ArtLib.rr(v, frame.grow(-2.0), _c("rail_hi", 0.55), 22.0, Color(0, 0, 0, 0), 0.0)
-	ArtLib.rr(v, frame.grow(-4.0), _c("rail"), 20.0)
-	var neon: bool = th["neon"]
-	if neon and _quality != "low":
-		ArtLib.rr(v, a.grow(4.0), Color(0, 0, 0, 0), 18.0, _c("rail_hi", 0.55), 1.6)
-	# surface: soft vertical gradient made of a few bands
-	ArtLib.rr(v, a, _c("surface"), 14.0)
-	var my := AHParams.MID_Y
-	ArtLib.duel_wash(v, Rect2(a.position, Vector2(a.size.x, my - a.position.y)), Rect2(Vector2(a.position.x, my), Vector2(a.size.x, a.end.y - my)), 14.0, 0.13)
-	ArtLib.spark(v, Vector2(a.position.x + a.size.x * 0.5, my), 70.0, Color(Tok.GOLD, 0.3))
-	if _quality != "low" and _theme_id == "classic":
-		ArtLib.rr(v, Rect2(a.position, Vector2(a.size.x, a.size.y * 0.5)), Color(1, 1, 1, 0.05), 14.0)
-	# air holes
-	if _quality == "high":
-		var gap := 12.0
-		var y := a.position.y + 10.0
-		var row := 0
-		while y < a.end.y - 8.0:
-			var x := a.position.x + 10.0 + (gap * 0.5 if row % 2 == 1 else 0.0)
-			while x < a.end.x - 8.0:
-				v.draw_circle(Vector2(x, y), 0.9, _c("surface2", 0.9).darkened(0.12))
-				x += gap
-			y += gap * 0.85
-			row += 1
-	# markings
-	var mid := AHParams.MID_Y
-	var line := _c("line", 0.9)
-	v.draw_line(Vector2(a.position.x + 4.0, mid), Vector2(a.end.x - 4.0, mid), line, 2.0, true)
-	v.draw_arc(Vector2(AHParams.CENTER_X, mid), 46.0, 0.0, TAU, 48, line, 2.0, true)
-	v.draw_circle(Vector2(AHParams.CENTER_X, mid), 4.0, line)
-	for gy in [AHParams.TOP_Y, AHParams.BOTTOM_Y]:
-		var dir := 1.0 if gy == AHParams.TOP_Y else -1.0
-		v.draw_arc(Vector2(AHParams.CENTER_X, gy), AHParams.GOAL_WIDTH * 0.5 + 24.0, (0.0 if dir > 0 else PI), (PI if dir > 0 else TAU), 32, Color(line, 0.7), 1.8, true)
-	# corner guards
-	for seg in AHParams.corner_segments():
-		v.draw_line(seg[0], seg[1], _c("rail_hi", 0.8), 3.0, true)
+			ArtLib.rr(v, _mv(frame.grow(4.0 + k * 5.0), Vector2(0.0, 14.0)), Color(0, 0, 0, 0.14), 26.0)
+	v.draw_texture_rect(_tex_table, frame, false)
 
 func _draw_goals(v: Control) -> void:
 	var lit_p := int(_flash["player"])
@@ -264,41 +265,43 @@ func _unused(_x: Variant) -> void:
 	pass
 
 func _draw_shadows(v: Control) -> void:
+	var rs := AHParams.STRIKER_RADIUS * 1.05 / 88.0 * 256.0 * 0.5
 	for i in 2:
-		v.draw_circle(eng.str_pos[i] + Vector2(3.0, 6.0), AHParams.STRIKER_RADIUS, Color(0, 0, 0, 0.22))
-	v.draw_circle(eng.puck + Vector2(1.5, 3.0), AHParams.PUCK_RADIUS, Color(0, 0, 0, 0.3))
+		v.draw_texture_rect(_tex_shadow, Rect2(eng.str_pos[i] + Vector2(3.0, 6.0) - Vector2(rs, rs), Vector2(rs, rs) * 2.0), false)
+	var rp := AHParams.PUCK_RADIUS * 1.05 / 88.0 * 256.0 * 0.5
+	v.draw_texture_rect(_tex_shadow, Rect2(eng.puck + Vector2(1.5, 3.5) - Vector2(rp, rp), Vector2(rp, rp) * 2.0), false)
 
+## Speed-dependent motion: nothing at rest, a growing stretched streak and fading echo discs as the puck speeds up.
 func _draw_trail(v: Control) -> void:
 	if _quality == "low" or _trail.size() < 2:
 		return
 	var k := clampf(eng.pvel.length() / AHParams.MAX_PUCK_SPEED, 0.0, 1.0)
+	if k < 0.22:
+		return
 	var n := _trail.size()
 	for i in n - 1:
 		var t := float(i + 1) / n
-		v.draw_circle(_trail[i], AHParams.PUCK_RADIUS * (0.35 + 0.5 * t), Color(_c("glow"), (0.05 + 0.3 * k) * t))
+		v.draw_circle(_trail[i], AHParams.PUCK_RADIUS * (0.4 + 0.5 * t), Color(_c("glow"), (0.04 + 0.30 * k) * t))
+	var dir := eng.pvel.normalized()
+	var tail := eng.puck - dir * (AHParams.PUCK_RADIUS + 70.0 * k)
+	v.draw_line(eng.puck - dir * AHParams.PUCK_RADIUS, tail, Color(1, 1, 1, 0.10 + 0.25 * k), AHParams.PUCK_RADIUS * 1.1, true)
 
 func _draw_puck(v: Control) -> void:
 	var r := AHParams.PUCK_RADIUS
 	var b := eng.puck
 	if eng.phase == "serve":
 		v.draw_arc(b, r * (1.9 + 0.12 * sin(_clock * 8.0)), 0.0, TAU, 32, Color(1, 1, 1, 0.5), 1.4, true)
-	v.draw_circle(b + Vector2(0.0, 2.0), r, _c("puck").darkened(0.5))      # puck thickness
-	v.draw_circle(b, r, _c("puck_rim"))
-	v.draw_circle(b, r * 0.8, _c("puck"))
-	v.draw_arc(b, r * 0.55, 0.0, TAU, 20, Color(_c("puck_rim"), 0.5), 1.0, true)
-	v.draw_circle(b - Vector2(r * 0.3, r * 0.35), r * 0.22, Color(1, 1, 1, 0.5))
+	# sprite: 128 px = 33.28 units, disc radius 50 px = 13 units = AHParams.PUCK_RADIUS (visual size equals collision size)
+	var half := r * 1.28
+	v.draw_texture_rect(_tex_puck, Rect2(b - Vector2(half, half), Vector2(half, half) * 2.0), false)
 
 func _draw_striker(v: Control, p: int) -> void:
 	var r := AHParams.STRIKER_RADIUS
 	var c := eng.str_pos[p]
 	var base := _pcol(p)
-	v.draw_circle(c + Vector2(0.0, 3.0), r, base.darkened(0.55))            # thick base
-	v.draw_circle(c, r, base.darkened(0.25))
-	v.draw_circle(c, r * 0.9, base)
-	v.draw_arc(c, r * 0.88, PI * 1.1, PI * 1.8, 16, Color(1, 1, 1, 0.5), 2.0, true)
-	v.draw_circle(c + Vector2(1.5, 2.0), r * 0.5, base.darkened(0.35))     # raised handle
-	v.draw_circle(c, r * 0.5, base.lightened(0.12))
-	v.draw_circle(c - Vector2(r * 0.14, r * 0.16), r * 0.18, Color(1, 1, 1, 0.65))
+	# sprite: 256 px = 69.12 units, collision disc radius 27 units = 100 px (matches AHParams.STRIKER_RADIUS exactly)
+	var half := r * 1.28
+	v.draw_texture_rect(_tex_mallet[p], Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0), false)
 	if eng.touching[p]:
 		v.draw_arc(c, r + 7.0, 0.0, TAU, 40, Color(base, 0.55), 1.8, true)
 
@@ -310,6 +313,21 @@ func _draw_effects(v: Control) -> void:
 		var t := float(p["life"]) / float(p["max"])
 		v.draw_circle(p["p"], 2.4 * (1.0 - t) + 0.5, Color(p["col"], 1.0 - t))
 
+func _draw_goal_pop(v: Control) -> void:
+	var t := float(_goal_pop["t"])
+	if t <= 0.0:
+		return
+	var vp := v.size
+	var e := 1.0 - t
+	var sc := 0.7 + 0.5 * clampf(e * 5.0, 0.0, 1.0) - 0.0 * e
+	var col := _pcol(int(_goal_pop["p"]))
+	var rot := PI if (mode != "ai" and int(_goal_pop["p"]) == 1) else 0.0
+	v.draw_set_transform(vp * 0.5, rot, Vector2(sc, sc))
+	var a := clampf(t * 2.0, 0.0, 1.0)
+	v.draw_string(Tok.FONT_BOLD, Vector2(-300, 38) + Vector2(4, 6), "GOAL!", HORIZONTAL_ALIGNMENT_CENTER, 600, 150, Color(0, 0, 0, 0.45 * a))
+	v.draw_string(Tok.FONT_BOLD, Vector2(-300, 38), "GOAL!", HORIZONTAL_ALIGNMENT_CENTER, 600, 150, Color(col.lightened(0.25), a))
+	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func _draw_scoreboard(v: Control) -> void:
 	var vp := v.size
 	var a := AHParams.ARENA
@@ -318,8 +336,8 @@ func _draw_scoreboard(v: Control) -> void:
 	for p in 2:
 		var col := _pcol(p)
 		var lit := int(_flash["player"]) == p and float(_flash["t"]) > 0.0
-		var cy := (bot_y + vp.y) * 0.5 if p == 0 else top_y * 0.5
+		var cy := (bot_y + vp.y) * 0.5 if p == 0 else maxf(top_y * 0.5, safe.y + 64.0)
 		var rot := 0.0 if (p == 0 or mode == "ai") else PI
 		v.draw_set_transform(Vector2(vp.x * 0.5, cy), rot, Vector2.ONE)
-		ArtLib.score_badge(v, player_names[p].to_upper(), str(life.scores[p]), col, lit, 480.0, 104.0)
+		ControlArt.score_plate(v, player_names[p].to_upper(), life.scores[p], col, lit)
 		v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

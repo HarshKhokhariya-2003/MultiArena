@@ -1,0 +1,44 @@
+{
+ "frame_size": [
+  256,
+  256
+ ],
+ "pivot": [
+  128,
+  222.4
+ ],
+ "px_per_unit_model": 60.95,
+ "teams": {
+  "red": "player 1 (bottom, P_COL[0])",
+  "blue": "player 2 / computer (top, P_COL[1])"
+ },
+ "anims": {
+  "rest": {
+   "frames": 2,
+   "fps": 2,
+   "loop": true
+  },
+  "pull": {
+   "frames": 4,
+   "fps": 10,
+   "loop": true,
+   "note": "one cycle per tap, play a frame per tap or at 10 fps"
+  },
+  "strain": {
+   "frames": 2,
+   "fps": 14,
+   "loop": true
+  },
+  "win": {
+   "frames": 4,
+   "fps": 8,
+   "loop": true
+  },
+  "fall": {
+   "frames": 4,
+   "fps": 8,
+   "loop": false,
+   "note": "hold last frame"
+  }
+ }
+}

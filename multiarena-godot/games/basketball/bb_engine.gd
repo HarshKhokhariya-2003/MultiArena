@@ -359,7 +359,7 @@ func _step_flight(l: Lane, dt: float) -> void:
 	for e in l.contacts:
 		var id: String = e["id"]
 		var imp := float(e["impact"])
-		_events.append({"type": "impact", "id": id, "impact": imp})
+		_events.append({"type": "impact", "id": id, "impact": imp, "lane": l.index, "pos": l.ball.p})
 		if id == "rim" or id == "bracket":
 			shot.rim_hits += 1
 		elif id == "board":

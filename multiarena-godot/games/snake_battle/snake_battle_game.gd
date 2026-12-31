@@ -31,6 +31,13 @@ var _decor: Array[Vector3] = []
 var _trail_t := [0.0, 0.0]
 var _last_boost_snd := -9.0
 var _off := Vector2.ZERO
+const SPR := "res://assets/sprites/snake2/"
+var _static: Control
+var _snk: Node2D
+var _top: Control
+var _sn: Array[Dictionary] = []
+var _tex: Dictionary = {}
+var _fx: Array[Dictionary] = []
 
 func _game_setup() -> void:
 	game_id = "snakeBattle"
@@ -59,18 +66,150 @@ func _game_setup() -> void:
 	rs.seed = 11
 	for i in 120:
 		_decor.append(Vector3(rs.randf(), rs.randf(), rs.randf()))
+	_load_art()
 	add_child(Backdrop.new())
-	_view = Control.new()
-	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_view.draw.connect(_paint)
-	add_child(_view)
+	_static = _layer(_paint_static)       # room + arena image, painted once
+	_view = _layer(_paint)                # obstacles, food, power-ups
+	_snk = Node2D.new()                   # snakes: one textured Line2D per snake (a single draw call however long it grows)
+	add_child(_snk)
+	_top = _layer(_paint_top)             # auras, sparks, HUD, controls
+	_build_snakes()
 	_layout()
 	get_viewport().size_changed.connect(_layout)
+	_static.resized.connect(_static.queue_redraw)
 	touch.max_per_player = 1
 	touch.touch_began.connect(_on_began)
 	touch.touch_moved.connect(_on_moved)
 	touch.touch_ended.connect(_on_ended)
+
+func _layer(painter: Callable) -> Control:
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(painter)
+	add_child(c)
+	return c
+
+func _t(name: String) -> Texture2D:
+	if not _tex.has(name):
+		_tex[name] = load(SPR + name + ".png")
+	return _tex[name]
+
+func _load_art() -> void:
+	for n in ["snake2_arena_%s" % _arena["id"], "snake2_shadow", "snake2_fx_sparkle", "snake2_fx_puff", "snake2_fx_boost_streak", "snake2_tongue"]:
+		_t(n)
+	for k in SnakeData.FOOD:
+		_t("snake2_food_%s" % k)
+	for k in SnakeData.POWER_COLOR:
+		_t("snake2_power_%s" % k)
+	if ResourceLoader.exists(SPR + "snake2_obstacle_%s.png" % _arena["id"]):
+		_t("snake2_obstacle_%s" % _arena["id"])
+	for sk in _skins:
+		for part in ["bodyH", "head", "tail"]:
+			_t("snake2_%s_%s" % [part, sk])
+
+func _build_snakes() -> void:
+	_sn.clear()
+	for i in 2:
+		var sk := _skins[i]
+		var d := {}
+		var shadow := Line2D.new()
+		shadow.default_color = Color(0, 0, 0, 0.25)
+		shadow.position = Vector2(1.2, 2.4)
+		var glow := Line2D.new()
+		var body := Line2D.new()
+		for ln: Line2D in [shadow, glow, body]:
+			ln.joint_mode = Line2D.LINE_JOINT_ROUND
+			ln.begin_cap_mode = Line2D.LINE_CAP_ROUND
+			ln.end_cap_mode = Line2D.LINE_CAP_ROUND
+			ln.round_precision = 4
+			_snk.add_child(ln)
+		body.texture = _t("snake2_bodyH_%s" % sk)
+		body.texture_mode = Line2D.LINE_TEXTURE_TILE
+		body.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		body.begin_cap_mode = Line2D.LINE_CAP_NONE
+		body.end_cap_mode = Line2D.LINE_CAP_NONE
+		var cv := Curve.new()
+		cv.add_point(Vector2(0.0, 1.0))
+		cv.add_point(Vector2(0.86, 1.0))
+		cv.add_point(Vector2(1.0, 0.6))
+		body.width_curve = cv
+		var tail := Sprite2D.new()
+		tail.texture = _t("snake2_tail_%s" % sk)
+		tail.centered = false
+		tail.offset = Vector2(-48.0, 0.0)
+		tail.scale = Vector2.ONE * (ART / 8.0)
+		_snk.add_child(tail)
+		var head := Sprite2D.new()
+		head.texture = _t("snake2_head_%s" % sk)
+		head.centered = false
+		head.offset = Vector2(-80.0, -96.0)
+		head.scale = Vector2.ONE * (ART * 1.2 / 8.0)
+		_snk.add_child(head)
+		var tongue := Sprite2D.new()
+		tongue.texture = _t("snake2_tongue")
+		tongue.centered = false
+		tongue.offset = Vector2(-24.0, -60.0)
+		tongue.position = Vector2(0.0, -70.0)
+		tongue.show_behind_parent = true
+		head.add_child(tongue)
+		d = {"shadow": shadow, "glow": glow, "body": body, "tail": tail, "head": head, "tongue": tongue}
+		_sn.append(d)
+
+## Moves the per-snake nodes to the engine's state (called every frame, no drawing).
+func _update_snake_nodes() -> void:
+	_snk.position = _org + _off
+	_snk.scale = Vector2(_s, _s)
+	for i in 2:
+		var u := eng.units[i]
+		var d := _sn[i]
+		var fade := 1.0 if u.alive else clampf(1.0 - u.dead_t / 0.9, 0.0, 1.0)
+		var vis := fade > 0.0
+		for k in d:
+			(d[k] as CanvasItem).visible = vis
+		if not vis:
+			continue
+		var sk := SnakeData.skin(_skins[i])
+		var n := SnakeEngine.segs_of(u.length)
+		var pts := PackedVector2Array()
+		pts.append(u.pos)
+		pts.append_array(u.trail.samples(SnakeData.SEG_GAP * 0.5, n * 2))
+		var cnt := pts.size()
+		var w := SnakeData.BODY_R * 2.0 * ART * (1.0 + 0.14 * u.grow_pulse)
+		(d["body"] as Line2D).points = pts
+		(d["body"] as Line2D).width = w
+		(d["body"] as CanvasItem).modulate = Color(1, 1, 1, fade)
+		(d["shadow"] as Line2D).points = pts
+		(d["shadow"] as Line2D).width = w
+		(d["shadow"] as CanvasItem).modulate = Color(1, 1, 1, fade)
+		var glow := d["glow"] as Line2D
+		glow.visible = u.boosting and _quality != "low" and u.alive
+		if glow.visible:
+			glow.points = pts
+			glow.width = w * 1.7
+			glow.default_color = Color(_col(str(sk["glow"])), 0.22 * fade)
+		var head := d["head"] as Sprite2D
+		head.position = u.pos
+		head.rotation = u.dir + PI * 0.5
+		head.modulate = Color(1, 1, 1, fade)
+		var tail := d["tail"] as Sprite2D
+		tail.visible = cnt > 3
+		if cnt > 3:
+			tail.position = pts[cnt - 1]
+			tail.rotation = (pts[cnt - 2] - pts[cnt - 1]).angle() + PI * 0.5
+			tail.modulate = Color(1, 1, 1, fade)
+		# tongue flick (same cycle as before)
+		var tl := 0.0
+		if u.alive:
+			var cyc := fmod(_clock * 0.9 + i * 0.5, 1.3)
+			if cyc < 0.3:
+				tl = sin(cyc / 0.3 * PI)
+			elif u.eat > 0.0:
+				tl = 0.6
+		var tg := d["tongue"] as Sprite2D
+		tg.visible = tl > 0.0
+		tg.scale = Vector2(1.0, tl * 0.9)
 
 func _layout() -> void:
 	_vp = get_viewport_rect().size
@@ -134,6 +273,7 @@ func _game_reset() -> void:
 		bot.reset()
 	_result_sent = false
 	_sparks.clear()
+	_fx.clear()
 	_pops.clear()
 	_banner = ""
 	_shake = 0.0
@@ -170,6 +310,8 @@ func _on_event(ev: Dictionary) -> void:
 			Audio.play("snakeBattle/rare" if rare else "snakeBattle/eat", "Gameplay", -3.0 if rare else -6.0, 0.08)
 			Save.haptic(10)
 			_burst(pos, 12 if k != "normal" else 6, 120.0, Color(str(SnakeData.FOOD[k]["color"])))
+			if _quality != "low":
+				_fx.append({"tex": _t("snake2_fx_sparkle"), "pos": pos, "age": 0.0, "dur": 0.32, "size": 20.0, "col": Color(1, 1, 1)})
 			_pops.append({"pos": pos + Vector2(0, -8), "text": "+%d" % int(ev["pts"]), "age": 0.0, "col": Color(str(SnakeData.FOOD[k]["color"]))})
 		"power":
 			Audio.play("snakeBattle/power", "Gameplay", -3.0, 0.03)
@@ -189,6 +331,7 @@ func _on_event(ev: Dictionary) -> void:
 			Save.haptic(40)
 			var sk := SnakeData.skin(_skins[int(ev["who"])])
 			_burst(pos, 22, 190.0, Color(str(sk["primary"])))
+			_fx.append({"tex": _t("snake2_fx_puff"), "pos": pos, "age": 0.0, "dur": 0.5, "size": 28.0, "col": Color(str(sk["primary"])).lerp(Color.WHITE, 0.5)})
 			_burst(pos, 10, 150.0, Color(str(sk["secondary"])))
 			if not _reduce:
 				_shake = maxf(_shake, 10.0)
@@ -227,6 +370,9 @@ func _game_process(delta: float, _a: float) -> void:
 		d["p"] = (d["p"] as Vector2) + (d["v"] as Vector2) * delta
 		d["v"] = (d["v"] as Vector2) * (1.0 - 3.5 * delta)
 	_sparks = _sparks.filter(func(d: Dictionary) -> bool: return float(d["life"]) < float(d["max"]))
+	for e in _fx:
+		e["age"] = float(e["age"]) + delta
+	_fx = _fx.filter(func(e: Dictionary) -> bool: return float(e["age"]) < float(e["dur"]))
 	for p in _pops:
 		p["age"] = float(p["age"]) + delta
 	_pops = _pops.filter(func(p: Dictionary) -> bool: return float(p["age"]) < 0.8)
@@ -234,7 +380,9 @@ func _game_process(delta: float, _a: float) -> void:
 	_banner_t = maxf(0.0, _banner_t - delta)
 	if _banner_t <= 0.0 and eng.resolution.is_empty():
 		_banner = ""
+	_update_snake_nodes()
 	_view.queue_redraw()
+	_top.queue_redraw()
 
 # ---- drawing: arena ----------------------------------------------------------------
 func _col(hex: String) -> Color:
@@ -243,13 +391,19 @@ func _col(hex: String) -> Color:
 func _xf(v: Control, off: Vector2 = Vector2.ZERO) -> void:
 	v.draw_set_transform(_org + off, 0.0, Vector2(_s, _s))
 
+func _paint_static() -> void:
+	var v := _static
+	_draw_bg(v)
+	_xf(v)
+	v.draw_texture_rect(_t("snake2_arena_%s" % _arena["id"]), Rect2(4.0, 94.0, 352.0, 352.0), false)
+	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func _paint() -> void:
 	var v := _view
-	_draw_bg(v)
 	var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake if _shake > 0.0 else Vector2.ZERO
 	_off = off
+	_static.position = off
 	_xf(v, off)
-	_draw_field(v)
 	for o: Vector3 in eng.obstacles:
 		_draw_obstacle(v, o)
 	if eng.field_active:
@@ -264,8 +418,19 @@ func _paint() -> void:
 	for p in eng.powers:
 		if p.active:
 			_draw_power(v, p)
+	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _paint_top() -> void:
+	var v := _top
+	_xf(v, _off)
 	for i in 2:
-		_draw_snake(v, i)
+		_draw_auras(v, i)
+	for e in _fx:
+		var tex: Texture2D = e["tex"]
+		var t := float(e["age"]) / float(e["dur"])
+		var fr := mini(int(t * 4.0), 3)
+		var sz := float(e["size"]) * (0.8 + 0.4 * t)
+		v.draw_texture_rect_region(tex, Rect2((e["pos"] as Vector2) - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), Rect2(fr * 128.0, 0.0, 128.0, 128.0), Color(e["col"] as Color, 1.0 - t * 0.5))
 	for d in _sparks:
 		var t := float(d["life"]) / float(d["max"])
 		v.draw_circle(d["p"], float(d["r"]) * (1.0 - 0.6 * t), Color(d["c"] as Color, 1.0 - t))
@@ -303,94 +468,14 @@ func _draw_bg(v: Control) -> void:
 			for st in _decor:
 				v.draw_circle(Vector2(st.x * _vp.x, st.y * _vp.y), 1.0 + st.z * 2.2, Color(1, 1, 1, 0.25 + 0.5 * (0.5 + 0.5 * sin(_clock * (0.8 + st.z * 2.0) + st.x * 30.0))))
 
-func _draw_field(v: Control) -> void:
-	var fl := SnakeData.FIELD
-	var a := _arena
-	var id := str(a["id"])
-	var wall := _col(a["wall"])
-	var border := _col(a["border"])
-	var m := 9.0
-	var outer := fl.grow(m)
-	for k in 3:
-		ArtLib.rr(v, Rect2(outer.position + Vector2(0, 5.0 + k * 2.0), outer.size), Color(0, 0, 0, 0.14), 14.0)
-	ArtLib.rr(v, Rect2(outer.position + Vector2(0, 5.0), outer.size), wall.darkened(0.5), 14.0)
-	ArtLib.rr(v, outer, wall if id != "neon" and id != "space" else wall.darkened(0.45), 14.0)
-	if id == "neon" or id == "space":
-		for k in 4:
-			ArtLib.rr(v, outer.grow(-k * 1.2), Color(border, 0.18 + k * 0.05), 14.0)
-		ArtLib.rr(v, outer.grow(-2.0), Color(border, 0.9), 12.0)
-		ArtLib.rr(v, outer.grow(-4.2), _col(a["bg"]), 11.0)
-	elif id == "garden":
-		# hedge: leafy bumps along the rim
-		ArtLib.rr(v, outer, border, 14.0)
-		for k in 54:
-			var t := float(k) / 54.0
-			var per := 2.0 * (outer.size.x + outer.size.y)
-			var d := t * per
-			var pt := Vector2.ZERO
-			if d < outer.size.x:
-				pt = outer.position + Vector2(d, 3.0)
-			elif d < outer.size.x + outer.size.y:
-				pt = outer.position + Vector2(outer.size.x - 3.0, d - outer.size.x)
-			elif d < 2.0 * outer.size.x + outer.size.y:
-				pt = outer.position + Vector2(outer.size.x - (d - outer.size.x - outer.size.y), outer.size.y - 3.0)
-			else:
-				pt = outer.position + Vector2(3.0, outer.size.y - (d - 2.0 * outer.size.x - outer.size.y))
-			v.draw_circle(pt, 4.2, wall.lightened(0.12 + 0.1 * fmod(k * 0.37, 1.0)))
-	else:
-		ArtLib.rr(v, outer.grow(-1.5), border, 13.0)
-	ArtLib.rr(v, fl.grow(1.2), wall.darkened(0.55), 4.0)
-	var c1 := _col(a["field"])
-	var c2 := _col(a["field2"])
-	var line := _col(a["line"])
-	var step := 20.0
-	var cols := int(fl.size.x / step) + 1
-	var rows := int(fl.size.y / step) + 1
-	if id == "garden":
-		for r in rows:
-			v.draw_rect(Rect2(fl.position.x, fl.position.y + r * step, fl.size.x, minf(step, fl.size.y - r * step)), c1 if r % 2 == 0 else c2)
-	else:
-		v.draw_rect(fl, c1)
-		for r in rows:
-			for c in cols:
-				if (r + c) % 2 == 1:
-					v.draw_rect(Rect2(fl.position.x + c * step, fl.position.y + r * step, minf(step, fl.end.x - (fl.position.x + c * step)), minf(step, fl.end.y - (fl.position.y + r * step))), c2)
-	if id == "neon" or id == "space":
-		for c in cols + 1:
-			v.draw_line(Vector2(fl.position.x + c * step, fl.position.y), Vector2(fl.position.x + c * step, fl.end.y), Color(line, 0.55), 0.6)
-		for r in rows + 1:
-			v.draw_line(Vector2(fl.position.x, fl.position.y + r * step), Vector2(fl.end.x, fl.position.y + r * step), Color(line, 0.55), 0.6)
-	var hh := fl.size.y * 0.5
-	ArtLib.duel_wash(v, Rect2(fl.position, Vector2(fl.size.x, hh)), Rect2(fl.position + Vector2(0.0, hh), Vector2(fl.size.x, hh)), 4.0, 0.1)
-	if _quality == "low":
-		return
-	ArtLib.spark(v, fl.get_center(), 70.0, Color(Tok.GOLD, 0.2))
-	for st in _decor:
-		var p := fl.position + Vector2(st.x * fl.size.x, st.y * fl.size.y)
-		match id:
-			"garden":
-				if st.z > 0.55:
-					v.draw_circle(p, 1.1, Color("FFF2B0", 0.85))
-					v.draw_circle(p + Vector2(1.6, 0.4), 0.9, Color("FFFFFF", 0.7))
-			"desert":
-				v.draw_arc(p, 3.0 + st.z * 3.0, 0.3, 2.4, 8, Color(0, 0, 0, 0.1), 0.8, true)
-			"frozen":
-				if st.z > 0.7:
-					var tw := 0.5 + 0.5 * sin(_clock * 2.0 + st.x * 40.0)
-					v.draw_line(p - Vector2(2.2, 0), p + Vector2(2.2, 0), Color(1, 1, 1, 0.6 * tw), 0.6)
-					v.draw_line(p - Vector2(0, 2.2), p + Vector2(0, 2.2), Color(1, 1, 1, 0.6 * tw), 0.6)
-			"space":
-				if st.z > 0.75:
-					v.draw_circle(p, 0.7, Color(1, 1, 1, 0.5))
-	if id == "frozen" and _quality == "high":
-		for k in 5:
-			var p0 := fl.position + Vector2(_decor[k].x * fl.size.x, _decor[k].y * fl.size.y)
-			v.draw_polyline(PackedVector2Array([p0, p0 + Vector2(10, 6), p0 + Vector2(16, 3), p0 + Vector2(26, 11)]), Color(1, 1, 1, 0.45), 0.7)
-
 func _draw_obstacle(v: Control, o: Vector3) -> void:
 	var a := _arena
 	var c := Vector2(o.x, o.y)
 	var r := o.z
+	if _tex.has("snake2_obstacle_%s" % a["id"]):
+		var sz := r * 2.0 * 1.28
+		v.draw_texture_rect(_tex["snake2_obstacle_%s" % a["id"]], Rect2(c - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false)
+		return
 	var base := _col(a["obstacle"])
 	var top := _col(a["obstacle_top"])
 	v.draw_circle(c + Vector2(1.5, 3.2), r * 1.05, Color(0, 0, 0, 0.3))
@@ -433,35 +518,11 @@ func _draw_food(v: Control, f: SnakeEngine.FoodItem) -> void:
 		al = 0.45 + 0.55 * (0.5 + 0.5 * sin(_clock * 14.0))
 	var p := f.pos + Vector2(0.0, bob)
 	var r := SnakeData.FOOD_R * k
-	v.draw_circle(p + Vector2(1.0, 2.6), r, Color(0, 0, 0, 0.25 * al))
-	match f.kind:
-		"normal":
-			v.draw_circle(p, r, Color(col.darkened(0.25), al))
-			v.draw_circle(p - Vector2(0.4, 0.4), r * 0.88, Color(col, al))
-			v.draw_circle(p - Vector2(r * 0.35, r * 0.4), r * 0.28, Color(1, 1, 1, 0.65 * al))
-			v.draw_line(p + Vector2(0, -r * 0.8), p + Vector2(0.8, -r * 1.35), Color("5A3C1E", al), 0.9, true)
-			v.draw_colored_polygon(PackedVector2Array([p + Vector2(0.8, -r * 1.2), p + Vector2(r * 0.9, -r * 1.55), p + Vector2(r * 0.7, -r * 0.8)]), Color("4CD14C", al))
-		"golden":
-			v.draw_circle(p, r * 1.5, Color(col, 0.18 * al))
-			v.draw_circle(p, r, Color(col.darkened(0.3), al))
-			v.draw_circle(p - Vector2(0.4, 0.4), r * 0.88, Color(col, al))
-			v.draw_circle(p - Vector2(r * 0.35, r * 0.4), r * 0.28, Color(1, 1, 1, 0.8 * al))
-			var tw := 0.5 + 0.5 * sin(_clock * 6.0 + f.id)
-			v.draw_line(p + Vector2(r * 0.7, -r * 0.9) - Vector2(2.2 * tw, 0), p + Vector2(r * 0.7, -r * 0.9) + Vector2(2.2 * tw, 0), Color(1, 1, 1, al), 0.8)
-			v.draw_line(p + Vector2(r * 0.7, -r * 0.9) - Vector2(0, 2.2 * tw), p + Vector2(r * 0.7, -r * 0.9) + Vector2(0, 2.2 * tw), Color(1, 1, 1, al), 0.8)
-		"energy":
-			v.draw_circle(p, r * 1.4, Color(col, 0.2 * al))
-			v.draw_circle(p, r, Color(col.darkened(0.3), al))
-			v.draw_circle(p - Vector2(0.3, 0.3), r * 0.86, Color(col, al))
-			v.draw_colored_polygon(PackedVector2Array([p + Vector2(1.0, -r * 0.85), p + Vector2(-r * 0.55, r * 0.15), p + Vector2(r * 0.35, r * 0.15)]), Color(1, 1, 1, 0.95 * al))
-			v.draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.35, -r * 0.15), p + Vector2(r * 0.55, -r * 0.15), p + Vector2(-1.0, r * 0.85)]), Color(1, 1, 1, 0.95 * al))
-		"crystal":
-			v.draw_circle(p, r * 1.5, Color(col, 0.2 * al))
-			var pts := PackedVector2Array([p + Vector2(0, -r * 1.2), p + Vector2(r * 0.95, -r * 0.3), p + Vector2(r * 0.6, r * 1.0), p + Vector2(-r * 0.6, r * 1.0), p + Vector2(-r * 0.95, -r * 0.3)])
-			v.draw_colored_polygon(pts, Color(col.darkened(0.2), al))
-			v.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * 1.2), p + Vector2(r * 0.95, -r * 0.3), p + Vector2(0, r * 0.1)]), Color(col.lightened(0.25), al))
-			v.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * 1.2), p + Vector2(-r * 0.95, -r * 0.3), p + Vector2(0, r * 0.1)]), Color(col, al))
-			v.draw_line(p + Vector2(-r * 0.3, -r * 0.5), p + Vector2(-r * 0.1, -r * 0.1), Color(1, 1, 1, 0.8 * al), 0.8)
+	var sw := 14.0 * k
+	v.draw_texture_rect(_t("snake2_shadow"), Rect2(p + Vector2(1.0, 2.6) - Vector2(sw, sw) * 0.5, Vector2(sw, sw)), false, Color(1, 1, 1, al))
+	if f.kind == "golden" or f.kind == "crystal" or f.kind == "energy":
+		v.draw_circle(p, r * 1.45, Color(col, 0.16 * al))
+	v.draw_texture_rect(_t("snake2_food_%s" % f.kind), Rect2(p - Vector2(sw, sw) * 0.5, Vector2(sw, sw)), false, Color(1, 1, 1, al))
 
 func _draw_power(v: Control, p: SnakeEngine.PowerItem) -> void:
 	var col := Color(str(SnakeData.POWER_COLOR[p.kind]))
@@ -469,284 +530,38 @@ func _draw_power(v: Control, p: SnakeEngine.PowerItem) -> void:
 	var r := SnakeData.POWER_R
 	var pulse := 0.5 + 0.5 * sin(_clock * 5.0 + p.id)
 	v.draw_circle(c, r + 5.0 + 2.0 * pulse, Color(col, 0.18))
-	v.draw_circle(c + Vector2(0.8, 2.2), r, Color(0, 0, 0, 0.3))
-	v.draw_circle(c, r, Color("F6F2E6"))
-	v.draw_circle(c, r - 1.6, col.darkened(0.2))
-	v.draw_circle(c - Vector2(0.4, 0.8), r - 2.2, col)
-	var ic := Color.WHITE
-	match p.kind:
-		"speed":
-			v.draw_colored_polygon(PackedVector2Array([c + Vector2(1.6, -5.2), c + Vector2(-3.2, 0.6), c + Vector2(-0.2, 0.6), c + Vector2(-1.6, 5.2), c + Vector2(3.2, -0.8), c + Vector2(0.2, -0.8)]), ic)
-		"shield":
-			v.draw_colored_polygon(PackedVector2Array([c + Vector2(-3.6, -4.2), c + Vector2(3.6, -4.2), c + Vector2(3.6, 0.6), c + Vector2(0, 5.0), c + Vector2(-3.6, 0.6)]), ic)
-		"magnet":
-			v.draw_arc(c + Vector2(0, 0.6), 3.0, PI, TAU, 10, ic, 2.2, true)
-			v.draw_line(c + Vector2(-3.0, 0.6), c + Vector2(-3.0, 4.0), ic, 2.2)
-			v.draw_line(c + Vector2(3.0, 0.6), c + Vector2(3.0, 4.0), ic, 2.2)
-		"double":
-			v.draw_string(Tok.FONT, c + Vector2(-8.0, 3.4), "2x", HORIZONTAL_ALIGNMENT_CENTER, 16.0, 9, ic)
-		"slow":
-			v.draw_arc(c, 4.2, 0.0, TAU * 0.8, 14, ic, 1.4, true)
-			v.draw_arc(c, 2.0, PI, PI + TAU * 0.8, 10, ic, 1.4, true)
+	v.draw_texture_rect(_t("snake2_shadow"), Rect2(c + Vector2(0.8, 2.2) - Vector2(9.0, 9.0), Vector2(18.0, 18.0)), false)
+	v.draw_texture_rect(_t("snake2_power_%s" % p.kind), Rect2(c - Vector2(9.0, 9.0), Vector2(18.0, 18.0)), false)
 
 # ---- drawing: snakes ----------------------------------------------------------------
-func _ellipse(c: Vector2, rx: float, ry: float, rot: float = 0.0) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for k in 18:
-		var ang := TAU * k / 18.0
-		var q := Vector2(cos(ang) * rx, sin(ang) * ry).rotated(rot)
-		pts.append(c + q)
-	return pts
-
-func _seg_color(sk: Dictionary, i: int, n: int) -> Color:
-	var prim := _col(str(sk["primary"]))
-	var sec := _col(str(sk["secondary"]))
-	match str(sk["pattern"]):
-		"bands":
-			return prim.lerp(sec, 0.55) if (i / 4) % 2 == 1 else prim
-		"rainbow":
-			return Color.from_hsv(fmod(i * 0.022 + _clock * 0.25, 1.0), 0.65, 1.0)
-		"scales":
-			return prim.lightened(0.08) if i % 4 < 2 else prim
-		"mist":
-			return prim.lerp(sec, 0.12 + 0.1 * sin(_clock * 2.0 + i * 0.3))
-	return prim
-
-func _draw_snake(v: Control, i: int) -> void:
+## Power-up auras and boost streaks (the snake itself is Line2D/Sprite2D nodes in _snk).
+func _draw_auras(v: Control, i: int) -> void:
 	var u := eng.units[i]
-	var sk := SnakeData.skin(_skins[i])
-	var alive := u.alive
-	if not alive and u.dead_t > 0.9 and eng.mode != "score":
-		pass
-	var fade := 1.0 if alive else clampf(1.0 - u.dead_t / 0.9, 0.0, 1.0)
-	if fade <= 0.0:
+	if not u.alive:
 		return
-	var n := SnakeEngine.segs_of(u.length)
-	var half := u.trail.samples(SnakeData.SEG_GAP * 0.5, n * 2)
-	var pts := PackedVector2Array()
-	pts.append(u.pos)
-	pts.append_array(half)
-	var cnt := pts.size()
-	var prim := _col(str(sk["primary"]))
-	var belly := _col(str(sk["belly"]))
-	var glow := _col(str(sk["glow"]))
-	var sec := _col(str(sk["secondary"]))
-	var flash := 0.0 if alive else clampf(1.0 - u.dead_t * 6.0, 0.0, 1.0)
-	# boost glow under the body
+	if u.fx_shield > 0.0 and (u.fx_shield > 3.0 or int(_clock * 8.0) % 2 == 0):
+		v.draw_circle(u.pos, 11.5, Color("5BC8FF", 0.16))
+		v.draw_arc(u.pos, 11.5, _clock * 2.0, _clock * 2.0 + TAU * 0.75, 24, Color("BFE9FF", 0.9), 1.3, true)
+	if u.grace > 0.0 and u.fx_shield <= 0.0:
+		v.draw_arc(u.pos, 10.0, 0.0, TAU, 24, Color(1, 1, 1, 0.35 + 0.35 * sin(_clock * 18.0)), 1.1, true)
+	if u.fx_magnet > 0.0:
+		v.draw_arc(u.pos, SnakeData.MAGNET_RADIUS * (0.35 + 0.65 * fmod(_clock * 1.2, 1.0)), 0.0, TAU, 40, Color("FF5CA8", 0.35 * (1.0 - fmod(_clock * 1.2, 1.0))), 1.2, true)
 	if u.boosting and _quality != "low":
-		for k in range(cnt - 1):
-			v.draw_line(pts[k], pts[k + 1], Color(glow, 0.22 * fade), 2.0 * (SnakeData.BODY_R + 3.2) * ART, true)
-	# shadow
-	for k in range(cnt - 1):
-		var rr := _radius_at(u, k, cnt)
-		v.draw_line(pts[k] + Vector2(1.2, 2.4), pts[k + 1] + Vector2(1.2, 2.4), Color(0, 0, 0, 0.25 * fade), 2.0 * rr, true)
-	# outline then fill
-	for k in range(cnt - 1, -1, -1):
-		var rr2 := _radius_at(u, k, cnt)
-		var nxt := pts[mini(k + 1, cnt - 1)]
-		v.draw_line(pts[k], nxt, Color(belly, fade), 2.0 * rr2 + 1.6, true)
-		v.draw_circle(pts[k], rr2 + 0.8, Color(belly, fade))
-	for k in range(cnt - 1, -1, -1):
-		var rr3 := _radius_at(u, k, cnt)
-		var c := _seg_color(sk, k, cnt)
-		if flash > 0.0:
-			c = c.lerp(Color.WHITE, flash)
-		var nxt2 := pts[mini(k + 1, cnt - 1)]
-		v.draw_line(pts[k], nxt2, Color(c, fade), 2.0 * rr3, true)
-		v.draw_circle(pts[k], rr3, Color(c, fade))
-	# light along the back
-	for k in range(cnt - 1):
-		var rr4 := _radius_at(u, k, cnt)
-		v.draw_line(pts[k] + Vector2(-0.5, -0.8), pts[k + 1] + Vector2(-0.5, -0.8), Color(1, 1, 1, 0.16 * fade), rr4 * 0.8, true)
-	_draw_pattern(v, str(sk["pattern"]), pts, u, prim, sec, belly, fade)
-	if cnt > 3:
-		_draw_tail(v, str(sk["tail"]), pts, cnt, prim, sec, fade)
-	_draw_head(v, i, u, sk, fade, flash)
-	# power-up auras
-	if alive:
-		if u.fx_shield > 0.0 and (u.fx_shield > 3.0 or int(_clock * 8.0) % 2 == 0):
-			v.draw_circle(u.pos, 11.5, Color("5BC8FF", 0.16))
-			v.draw_arc(u.pos, 11.5, _clock * 2.0, _clock * 2.0 + TAU * 0.75, 24, Color("BFE9FF", 0.9), 1.3, true)
-		if u.grace > 0.0 and u.fx_shield <= 0.0:
-			v.draw_arc(u.pos, 10.0, 0.0, TAU, 24, Color(1, 1, 1, 0.35 + 0.35 * sin(_clock * 18.0)), 1.1, true)
-		if u.fx_magnet > 0.0:
-			v.draw_arc(u.pos, SnakeData.MAGNET_RADIUS * (0.35 + 0.65 * fmod(_clock * 1.2, 1.0)), 0.0, TAU, 40, Color("FF5CA8", 0.35 * (1.0 - fmod(_clock * 1.2, 1.0))), 1.2, true)
-		if u.fx_speed > 0.0 and _quality != "low":
-			for k in 3:
-				var back := -Vector2.from_angle(u.dir) * (10.0 + k * 5.0)
-				var side := Vector2.from_angle(u.dir + PI * 0.5) * (k - 1) * 4.0
-				v.draw_line(u.pos + back + side, u.pos + back * 1.6 + side, Color("FFD23F", 0.55), 1.0, true)
-		if u.fx_double > 0.0:
-			v.draw_string(Tok.FONT, u.pos + Vector2(-10.0, -11.0), "2x", HORIZONTAL_ALIGNMENT_CENTER, 20.0, 9, Color("7CFF6B"))
+		var k := 6.4
+		v.draw_set_transform(_org + _off + (u.pos - Vector2.from_angle(u.dir) * 4.0) * _s, u.dir + PI * 0.5 + PI, Vector2(_s, _s) * 0.1)
+		v.draw_texture_rect(_t("snake2_fx_boost_streak"), Rect2(Vector2(-32.0, 0.0), Vector2(64.0, 192.0)), false, Color(1, 1, 1, 0.6))
+		v.draw_set_transform(_org + _off, 0.0, Vector2(_s, _s))
+		_unused(k)
+	if u.fx_speed > 0.0 and _quality != "low":
+		for k in 3:
+			var back := -Vector2.from_angle(u.dir) * (10.0 + k * 5.0)
+			var side := Vector2.from_angle(u.dir + PI * 0.5) * (k - 1) * 4.0
+			v.draw_line(u.pos + back + side, u.pos + back * 1.6 + side, Color("FFD23F", 0.55), 1.0, true)
+	if u.fx_double > 0.0:
+		v.draw_string(Tok.FONT, u.pos + Vector2(-10.0, -11.0), "2x", HORIZONTAL_ALIGNMENT_CENTER, 20.0, 9, Color("7CFF6B"))
 
-func _radius_at(u: SnakeEngine.Unit, k: int, cnt: int) -> float:
-	var r := SnakeData.BODY_R * ART
-	var taper := 14
-	if k > cnt - taper:
-		r *= lerpf(1.0, 0.35, float(k - (cnt - taper)) / float(taper))
-	if k > 0 and k < 8 and u.grow_pulse > 0.0:
-		r *= 1.0 + 0.18 * u.grow_pulse * sin(PI * float(k) / 8.0)
-	if k == 0:
-		r *= 1.12
-	return r
-
-func _draw_pattern(v: Control, pattern: String, pts: PackedVector2Array, u: SnakeEngine.Unit, _prim: Color, sec: Color, belly: Color, fade: float) -> void:
-	var cnt := pts.size()
-	match pattern:
-		"stripes":
-			for k in range(2, cnt - 1):
-				v.draw_line(pts[k], pts[k + 1], Color(sec, 0.85 * fade), _radius_at(u, k, cnt) * 0.55, true)
-		"dots":
-			for k in range(4, cnt - 2, 4):
-				v.draw_circle(pts[k], _radius_at(u, k, cnt) * 0.38, Color(sec, 0.9 * fade))
-		"diamond":
-			for k in range(5, cnt - 3, 5):
-				var d := (pts[k - 1] - pts[k + 1]).normalized()
-				var r := _radius_at(u, k, cnt)
-				var nrm := Vector2(-d.y, d.x)
-				v.draw_colored_polygon(PackedVector2Array([pts[k] + d * r * 0.9, pts[k] + nrm * r * 0.7, pts[k] - d * r * 0.9, pts[k] - nrm * r * 0.7]), Color(sec, 0.95 * fade))
-		"spots":
-			for k in range(6, cnt - 3, 6):
-				var d2 := (pts[k - 1] - pts[k + 1]).normalized()
-				var nrm2 := Vector2(-d2.y, d2.x)
-				var r2 := _radius_at(u, k, cnt)
-				var side := 1.0 if (k / 6) % 2 == 0 else -1.0
-				v.draw_circle(pts[k] + nrm2 * r2 * 0.32 * side, r2 * 0.42, Color(sec, 0.9 * fade))
-				v.draw_circle(pts[k] - nrm2 * r2 * 0.4 * side, r2 * 0.28, Color(sec, 0.7 * fade))
-		"scales":
-			for k in range(3, cnt - 2, 2):
-				var d3 := (pts[k - 1] - pts[k + 1]).angle()
-				v.draw_arc(pts[k], _radius_at(u, k, cnt) * 0.6, d3 + PI - 1.0, d3 + PI + 1.0, 8, Color(belly, 0.5 * fade), 0.7, true)
-		"mist":
-			if _quality != "low":
-				for k in range(3, cnt - 2, 3):
-					var wob := Vector2(sin(_clock * 2.0 + k), cos(_clock * 1.7 + k * 0.7)) * 1.6
-					v.draw_circle(pts[k] + wob, _radius_at(u, k, cnt) * 0.9, Color(sec, 0.12 * fade))
-
-func _draw_tail(v: Control, kind: String, pts: PackedVector2Array, cnt: int, prim: Color, sec: Color, fade: float) -> void:
-	var tip := pts[cnt - 1]
-	var d := (tip - pts[maxi(cnt - 5, 0)]).normalized()
-	var nrm := Vector2(-d.y, d.x)
-	match kind:
-		"rattle":
-			for k in 3:
-				v.draw_circle(tip + d * (1.0 + k * 2.4), 2.4 - k * 0.35, Color(sec, 0.9 * fade))
-				v.draw_arc(tip + d * (1.0 + k * 2.4), 2.4 - k * 0.35, 0.0, TAU, 10, Color(0, 0, 0, 0.3 * fade), 0.5, true)
-		"fin":
-			v.draw_colored_polygon(PackedVector2Array([tip - d * 1.0, tip + d * 7.0 + nrm * 5.0, tip + d * 4.0, tip + d * 7.0 - nrm * 5.0]), Color(sec, 0.85 * fade))
-		"flame":
-			for k in 3:
-				var wag := sin(_clock * 12.0 + k) * 1.2
-				var flame_cols: Array[Color] = [Color("FF5A1F"), Color("FF9A2E"), Color("FFE066")]
-				var col: Color = flame_cols[k]
-				v.draw_colored_polygon(PackedVector2Array([tip + nrm * (3.2 - k * 0.8), tip + d * (9.0 - k * 2.0) + nrm * wag, tip - nrm * (3.2 - k * 0.8)]), Color(col, 0.9 * fade))
-		"spade":
-			v.draw_colored_polygon(PackedVector2Array([tip, tip + d * 4.0 + nrm * 3.4, tip + d * 9.0, tip + d * 4.0 - nrm * 3.4]), Color(sec, 0.9 * fade))
-		_:
-			v.draw_circle(tip + d * 1.0, 1.1, Color(prim.darkened(0.2), fade))
-
-func _draw_head(v: Control, i: int, u: SnakeEngine.Unit, sk: Dictionary, fade: float, flash: float) -> void:
-	var prim := _col(str(sk["primary"]))
-	var sec := _col(str(sk["secondary"]))
-	var belly := _col(str(sk["belly"]))
-	var eye_col := _col(str(sk["eye_color"]))
-	var hc := prim.lerp(Color.WHITE, flash)
-	var rot := u.dir
-	v.draw_set_transform(_org + _off + u.pos * _s, rot, Vector2(_s * ART, _s * ART))
-	var kind := str(sk["head"])
-	var a := fade
-	# tongue
-	if u.alive:
-		var cyc := fmod(_clock * 0.9 + i * 0.5, 1.3)
-		var tl := 0.0
-		if cyc < 0.3:
-			tl = sin(cyc / 0.3 * PI)
-		elif u.eat > 0.0:
-			tl = 0.6
-		if tl > 0.0:
-			var base := Vector2(7.5, 0.0)
-			var tip := base + Vector2(5.0 * tl, 0.0)
-			v.draw_line(base, tip, Color("E5304A", a), 0.9, true)
-			v.draw_line(tip, tip + Vector2(1.8, -1.4), Color("E5304A", a), 0.8, true)
-			v.draw_line(tip, tip + Vector2(1.8, 1.4), Color("E5304A", a), 0.8, true)
-	match kind:
-		"dragon":
-			v.draw_colored_polygon(PackedVector2Array([Vector2(-2.0, -4.6), Vector2(-8.5, -8.0), Vector2(-4.0, -2.4)]), Color(sec, a))
-			v.draw_colored_polygon(PackedVector2Array([Vector2(-2.0, 4.6), Vector2(-8.5, 8.0), Vector2(-4.0, 2.4)]), Color(sec, a))
-			v.draw_colored_polygon(_ellipse(Vector2(1.2, 0), 8.2, 6.6), Color(belly, a))
-			v.draw_colored_polygon(_ellipse(Vector2(1.2, 0), 7.4, 5.8), Color(hc, a))
-			v.draw_line(Vector2(3.4, -3.8), Vector2(7.0, -2.4), Color(belly, a), 1.0, true)
-			v.draw_line(Vector2(3.4, 3.8), Vector2(7.0, 2.4), Color(belly, a), 1.0, true)
-		"viper":
-			var hp := PackedVector2Array([Vector2(9.0, 0), Vector2(5.0, -4.2), Vector2(-3.0, -6.4), Vector2(-5.0, 0), Vector2(-3.0, 6.4), Vector2(5.0, 4.2)])
-			v.draw_colored_polygon(hp, Color(belly, a))
-			var hp2 := PackedVector2Array()
-			for q in hp:
-				hp2.append(q * 0.88)
-			v.draw_colored_polygon(hp2, Color(hc, a))
-			v.draw_line(Vector2(-3.0, 0), Vector2(6.0, 0), Color(sec, 0.8 * a), 1.0, true)
-		"python":
-			v.draw_colored_polygon(_ellipse(Vector2(0.8, 0), 8.6, 7.2), Color(belly, a))
-			v.draw_colored_polygon(_ellipse(Vector2(0.8, 0), 7.8, 6.4), Color(hc, a))
-			v.draw_colored_polygon(_ellipse(Vector2(-1.2, 0), 3.2, 2.2), Color(sec, 0.85 * a))
-		"cobra":
-			v.draw_colored_polygon(_ellipse(Vector2(-4.0, 0), 6.4, 10.4), Color(belly, a))
-			v.draw_colored_polygon(_ellipse(Vector2(-4.0, 0), 5.4, 9.2), Color(hc.lightened(0.05), a))
-			v.draw_circle(Vector2(-4.0, 0), 2.8, Color(sec, 0.85 * a))
-			v.draw_colored_polygon(_ellipse(Vector2(2.0, 0), 6.6, 5.2), Color(belly, a))
-			v.draw_colored_polygon(_ellipse(Vector2(2.0, 0), 5.8, 4.4), Color(hc, a))
-		"frost":
-			for k in 3:
-				var an := PI + (k - 1) * 0.55
-				v.draw_colored_polygon(PackedVector2Array([Vector2(cos(an - 0.22), sin(an - 0.22)) * 5.0, Vector2(cos(an), sin(an)) * 10.0, Vector2(cos(an + 0.22), sin(an + 0.22)) * 5.0]), Color(sec, 0.95 * a))
-			v.draw_colored_polygon(_ellipse(Vector2(1.0, 0), 7.8, 6.4), Color(belly, a))
-			v.draw_colored_polygon(_ellipse(Vector2(1.0, 0), 7.0, 5.6), Color(hc, a))
-		"shadow":
-			v.draw_circle(Vector2(-3.0, 0), 9.0, Color(sec, 0.12 * a))
-			v.draw_colored_polygon(_ellipse(Vector2(1.0, 0), 8.0, 6.6), Color(belly, a))
-			v.draw_colored_polygon(_ellipse(Vector2(1.0, 0), 7.2, 5.8), Color(hc.lightened(0.04), a))
-		"runner":
-			v.draw_circle(Vector2(1.0, 0), 7.8, Color(belly, a))
-			v.draw_circle(Vector2(1.0, 0), 7.0, Color(hc, a))
-		_:   # round
-			v.draw_colored_polygon(_ellipse(Vector2(1.0, 0), 7.8, 6.6), Color(belly, a))
-			v.draw_colored_polygon(_ellipse(Vector2(1.0, 0), 7.0, 5.8), Color(hc, a))
-	v.draw_colored_polygon(_ellipse(Vector2(-0.4, -1.4), 3.2, 2.0), Color(1, 1, 1, 0.14 * a))
-	# nostrils
-	v.draw_circle(Vector2(7.2, -1.2), 0.5, Color(0, 0, 0, 0.6 * a))
-	v.draw_circle(Vector2(7.2, 1.2), 0.5, Color(0, 0, 0, 0.6 * a))
-	# mouth opens when it eats
-	if u.eat > 0.0 and u.alive:
-		v.draw_colored_polygon(_ellipse(Vector2(6.8, 0), 2.6 * u.eat + 0.6, 2.4 * u.eat + 0.6), Color("3A0E18", a))
-	# eyes look toward where the snake is turning
-	var look := clampf(wrapf(u.target - u.dir, -PI, PI), -1.0, 1.0) * 0.9
-	var style := str(sk["eye"])
-	var big := kind == "runner" or style == "wide"
-	var er := 2.9 if big else 2.4
-	var dead := not u.alive
-	for s: float in [-1.0, 1.0]:
-		var ep := Vector2(3.2, s * 3.5)
-		if dead:
-			v.draw_line(ep + Vector2(-1.4, -1.4), ep + Vector2(1.4, 1.4), Color(0, 0, 0, a), 0.9, true)
-			v.draw_line(ep + Vector2(-1.4, 1.4), ep + Vector2(1.4, -1.4), Color(0, 0, 0, a), 0.9, true)
-			continue
-		match style:
-			"glow":
-				v.draw_circle(ep, er + 1.4, Color(eye_col, 0.25 * a))
-				v.draw_circle(ep, er, Color(eye_col, a))
-				v.draw_circle(ep + Vector2(0.5, look * 0.6), er * 0.38, Color(0, 0, 0, 0.8 * a))
-			"slit":
-				v.draw_circle(ep, er, Color(eye_col, a))
-				v.draw_circle(ep, er, Color(0, 0, 0, 0.25 * a))
-				v.draw_circle(ep, er * 0.92, Color(eye_col, a))
-				v.draw_line(ep + Vector2(0, -er * 0.9 + look * 0.2), ep + Vector2(0, er * 0.9 + look * 0.2), Color(0, 0, 0, a), 0.9, true)
-			_:
-				v.draw_circle(ep, er, Color(1, 1, 1, a) if eye_col.get_luminance() > 0.7 or style == "wide" else Color(eye_col, a))
-				v.draw_circle(ep + Vector2(0.5, look * 0.9), er * 0.55, Color(eye_col, a) if style == "wide" and eye_col.get_luminance() <= 0.7 else Color(0.08, 0.06, 0.1, a))
-				v.draw_circle(ep + Vector2(0.9, look * 0.9 - 0.6), er * 0.2, Color(1, 1, 1, 0.9 * a))
-	if kind == "dragon" or kind == "viper":
-		pass
-	v.draw_set_transform(_org + _off, 0.0, Vector2(_s, _s))
+func _unused(_x: Variant) -> void:
+	pass
 
 func _draw_pops(v: Control) -> void:
 	for p in _pops:
@@ -799,23 +614,15 @@ func _draw_hud(v: Control) -> void:
 	var cy := _org.y + SnakeData.FIELD.get_center().y * _s
 	var half := SnakeData.FIELD.size.y * 0.5 * _s + 14.0 * _s * 0.6
 	_hud_chip(v, 0, Vector2(_vp.x * 0.5, cy + half + 90.0), 0.0)
-	_hud_chip(v, 1, Vector2(_vp.x * 0.5, maxf(cy - half - 90.0, 130.0)), PI if mode == "local" else 0.0)
+	_hud_chip(v, 1, Vector2(_vp.x * 0.5, maxf(cy - half - 90.0, safe.y + 120.0)), PI if mode == "local" else 0.0)
 
 func _draw_boost_button(v: Control, i: int, rot: float) -> void:
 	var u := eng.units[i]
 	var col := _player_col(i)
-	var c := _boost_btn[i]
 	var can := u.energy >= SnakeData.BOOST_MIN_START or u.boosting
-	var pressed := _boost_down[i]
-	var rad := 135.0 * (0.94 if pressed else 1.0)
-	v.draw_circle(c + Vector2(0.0, 10.0), rad, Color(0, 0, 0, 0.35))
-	v.draw_circle(c, rad, (col if can else col.darkened(0.6)).darkened(0.35))
-	v.draw_circle(c - Vector2(0.0, 6.0), rad * 0.9, col if can else col.darkened(0.55))
-	v.draw_arc(c - Vector2(0, 6.0), rad * 0.72, PI * 1.1, PI * 1.6, 12, Color(1, 1, 1, 0.35 if can else 0.12), 8.0, true)
-	v.draw_arc(c, rad + 13.0, -PI * 0.5, -PI * 0.5 + TAU * (u.energy / SnakeData.BOOST_MAX), 48, Color("3DD6FF") if u.energy > 25.0 else Tok.GOLD, 8.0, true)
-	v.draw_set_transform(c, rot, Vector2.ONE)
-	var cc := Tok.IVORY if can else Color(Tok.IVORY, 0.4)
-	v.draw_colored_polygon(PackedVector2Array([Vector2(10, -66), Vector2(-34, 6), Vector2(-4, 6), Vector2(-12, 66), Vector2(36, -8), Vector2(4, -8)]), cc)
+	v.draw_set_transform(_boost_btn[i], rot, Vector2.ONE)
+	ControlArt.round_button(v, Vector2.ZERO, 120.0, col, "boost", {"down": _boost_down[i], "disabled": not can, "active": u.boosting})
+	v.draw_arc(Vector2.ZERO, 134.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(u.energy / SnakeData.BOOST_MAX, 0.0, 1.0), 48, Color("3DD6FF") if u.energy > 25.0 else Tok.GOLD, 8.0, true)
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_stick(v: Control, i: int) -> void:
@@ -827,14 +634,7 @@ func _draw_stick(v: Control, i: int) -> void:
 	if active:
 		base = vis["center"]
 		knob = vis["pos"]
-	var al := 0.9 if active else 0.45
-	v.draw_circle(base, 150.0, Color(0, 0, 0, 0.28 * al))
-	v.draw_arc(base, 150.0, 0.0, TAU, 56, Color(col, al), 8.0, true)
-	v.draw_arc(base, 106.0, 0.0, TAU, 48, Color(Tok.IVORY, 0.12 * al), 3.0, true)
-	v.draw_circle(knob + Vector2(0.0, 7.0), 70.0, Color(0, 0, 0, 0.35 * al))
-	v.draw_circle(knob, 70.0, Color(col.darkened(0.3), al))
-	v.draw_circle(knob - Vector2(0, 5.0), 62.0, Color(col, al))
-	v.draw_arc(knob - Vector2(0, 5.0), 44.0, PI * 1.1, PI * 1.6, 10, Color(1, 1, 1, 0.4 * al), 6.0, true)
+	ControlArt.joystick(v, base, 140.0, knob - base, active, col)
 
 func _draw_controls(v: Control) -> void:
 	_draw_stick(v, 0)

@@ -17,8 +17,9 @@ var _bursts: Array[Dictionary] = []
 var _clock := 0.0
 var _end_wait := -1.0
 var _shake := 0.0
-var _crowd: Array[Vector3] = []
-var _crowd_cols: Array[Color] = []
+var _bt: Dictionary = {}
+var _fx: Array[Dictionary] = []     # {lane, kind, t, pos}
+var _pass_t: Array[float] = [99.0, 99.0]
 
 func _game_setup() -> void:
 	game_id = "basketball"
@@ -31,18 +32,7 @@ func _game_setup() -> void:
 		player_names = [Save.profile_name("You"), "Computer"]
 	_new_engine()
 	_court = BbData.court(eng.court_id)
-	for c in _court["crowd"]:
-		_crowd_cols.append(Color(str(c)))
-	var rs := RandomNumberGenerator.new()
-	rs.seed = 77
-	if _crowd_cols.size() > 0:
-		var y := 40.0
-		while y < 150.0:
-			var x := rs.randf() * 9.0
-			while x < 380.0:
-				_crowd.append(Vector3(x, y + rs.randf_range(-1.5, 1.5), float(rs.randi() % _crowd_cols.size())))
-				x += 10.0 if _quality == "high" else 14.0
-			y += 13.0
+	_load_art()
 	for i in eng.lanes_n:
 		var c := Control.new()
 		c.clip_contents = true
@@ -69,6 +59,20 @@ func _game_setup() -> void:
 					l.owned = false
 		else:
 			_finger(pl, "end", pos))
+
+const BA := "res://assets/sprites/basket2/"
+
+func _load_art() -> void:
+	var cid := eng.court_id
+	for n in ["backdrop", "floor", "board", "pole"]:
+		_bt[n] = load("%s%s_%s.png" % [BA, n, cid])
+	var rc := "green" if cid == "neon" else "orange"
+	for n in ["rim_back", "rim_front", "bracket"]:
+		_bt[n] = load("%s%s_%s.png" % [BA, n, rc])
+	for n in ["net_idle", "net_sway", "net_pass", "fx_rim_spark", "fx_score_burst", "ball_shadow"]:
+		_bt[n] = load("%s%s.png" % [BA, n])
+	for id in eng.ball_ids:
+		_bt["ball_" + str(id)] = load("%sball_%s.png" % [BA, id])
 
 func _new_engine() -> void:
 	var a := Router.args
@@ -146,9 +150,11 @@ func _on_event(ev: Dictionary) -> void:
 			var imp := float(ev["impact"])
 			var v := clampf(imp / 9.0, 0.0, 1.0)
 			if id == "rim" or id == "bracket":
+				_spark(ev)
 				Audio.play("basketballShoot/rim", "Gameplay", lerpf(-16.0, -3.0, v), 0.05)
 				Save.haptic(10)
 			elif id == "board":
+				_spark(ev)
 				Audio.play("basketballShoot/backboard", "Gameplay", lerpf(-16.0, -3.0, v), 0.04)
 			elif id == "floor" and imp > 1.0:
 				Audio.play("basketballShoot/bounce", "Gameplay", lerpf(-22.0, -4.0, v), 0.06)
@@ -158,9 +164,16 @@ func _on_event(ev: Dictionary) -> void:
 				Audio.play("basketballShoot/combo", "Gameplay", -6.0)
 			Save.haptic(25 if bool(ev["clean"]) else 12)
 			_confetti(int(ev["lane"]), bool(ev["clean"]))
+			_pass_t[int(ev["lane"]) % 2] = 0.0
+			_fx.append({"lane": int(ev["lane"]), "kind": "burst", "t": 0.0, "pos": Vector3.ZERO, "big": bool(ev["clean"])})
 		"resolved":
 			if not bool(ev["made"]):
 				Audio.play("basketballShoot/miss", "Gameplay", -8.0, 0.05)
+
+func _spark(ev: Dictionary) -> void:
+	if _quality == "low" or _reduce or not ev.has("pos"):
+		return
+	_fx.append({"lane": int(ev["lane"]), "kind": "spark", "t": 0.0, "pos": ev["pos"], "big": false})
 
 func _confetti(lane_i: int, big: bool) -> void:
 	if _reduce:
@@ -189,6 +202,12 @@ func _game_process(delta: float, _a: float) -> void:
 		b["p"] = (b["p"] as Vector2) + (b["v"] as Vector2) * delta
 		if float(b["age"]) > float(b["life"]):
 			_bursts.remove_at(i)
+	for q in 2:
+		_pass_t[q] += delta
+	for i in range(_fx.size() - 1, -1, -1):
+		_fx[i]["t"] += delta
+		if float(_fx[i]["t"]) > 0.55:
+			_fx.remove_at(i)
 	for l in eng.lanes:
 		eng.update_preview(l)
 	for c in _lanes_ui:
@@ -236,27 +255,29 @@ func _paint_lane(c: Control, l: BbEngine.Lane) -> void:
 	var left := -ext_x
 	var right := l.width + ext_x
 	var base_y := v.project(l.hoop_x, 0.0, BbData.HOOP_Z + 2.0).y
-	# wall
-	var cs := PackedColorArray([_col("wall_top"), _col("wall_top"), _col("wall_bottom"), _col("wall_bottom")])
-	c.draw_polygon(PackedVector2Array([Vector2(left, -ext_y), Vector2(right, -ext_y), Vector2(right, base_y), Vector2(left, base_y)]), cs)
-	_draw_deco(c, l, base_y, left, right)
-	# floor
-	c.draw_rect(Rect2(left, base_y, right - left, BbData.H + ext_y - base_y + 4.0), _col("floor_a"))
-	var fc := _col("floor_b")
-	var d := 0
-	var z := BbData.BACK_WALL_Z
-	while z > l.pos["z"] - 3.0:
-		var y1 := v.project(l.hoop_x, 0.0, z).y
-		var y2 := v.project(l.hoop_x, 0.0, z - 1.0).y
-		if d % 2 == 0 and y2 > y1 and y1 < BbData.H + ext_y:
-			c.draw_rect(Rect2(left, maxf(base_y, y1), right - left, minf(y2, BbData.H + ext_y) - maxf(base_y, y1)), fc)
-		z -= 1.0
-		d += 1
-	c.draw_rect(Rect2(left, base_y - 2.0, right - left, 3.0), Color(0, 0, 0, 0.2))
+	var w := l.width
+	var srcw := w * 1.5
+	var sx := (540.0 - srcw) * 0.5
+	var dy := base_y - 580.0
+	var bd: Texture2D = _bt["backdrop"]
+	var fl: Texture2D = _bt["floor"]
+	c.draw_texture_rect_region(bd, Rect2(0.0, dy, w, 600.0), Rect2(sx, 0.0, srcw, 900.0))
+	c.draw_texture_rect_region(bd, Rect2(left, -ext_y, right - left, dy + ext_y), Rect2(sx, 0.0, srcw, 1.0))
+	c.draw_texture_rect_region(fl, Rect2(0.0, base_y, w, 320.0), Rect2(sx, 0.0, srcw, 480.0))
+	if left < 0.0:
+		c.draw_texture_rect_region(bd, Rect2(left, dy, -left, 600.0), Rect2(sx, 0.0, 1.0, 900.0))
+		c.draw_texture_rect_region(fl, Rect2(left, base_y, -left, 320.0), Rect2(sx, 0.0, 1.0, 480.0))
+	if right > w:
+		c.draw_texture_rect_region(bd, Rect2(w, dy, right - w, 600.0), Rect2(sx + srcw - 1.0, 0.0, 1.0, 900.0))
+		c.draw_texture_rect_region(fl, Rect2(w, base_y, right - w, 320.0), Rect2(sx + srcw - 1.0, 0.0, 1.0, 480.0))
+	var floor_end := base_y + 320.0
+	if floor_end < BbData.H + ext_y:
+		c.draw_texture_rect_region(fl, Rect2(left, floor_end, right - left, BbData.H + ext_y - floor_end + 4.0), Rect2(sx, 479.0, srcw, 1.0))
 	_draw_markings(c, l)
 	_draw_pole_board(c, l)
 	_draw_hoop_and_ball(c, l)
 	_draw_preview(c, l)
+	_draw_lane_fx(c, l)
 	for b in _bursts:
 		if int(b["lane"]) != l.index:
 			continue
@@ -266,29 +287,6 @@ func _paint_lane(c: Control, l: BbEngine.Lane) -> void:
 		var a := float(b["rot"]) + float(b["age"]) * 9.0
 		c.draw_line(p - Vector2(cos(a), sin(a)) * rr, p + Vector2(cos(a), sin(a)) * rr, Color(b["c"] as Color, clampf(f * 1.6, 0.0, 1.0)), rr * 0.9)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-func _draw_deco(c: Control, l: BbEngine.Lane, base_y: float, left: float, right: float) -> void:
-	var deco := str(_court["deco"])
-	if _crowd.size() > 0 and (deco == "arena" or deco == "neon"):
-		for q in _crowd:
-			if q.x < right + 4.0:
-				var bob := sin(_clock * 1.3 + q.x * 0.3) * 0.5 if _quality != "low" and not _reduce else 0.0
-				c.draw_circle(Vector2(q.x + (left if q.x < 0.0 else 0.0), q.y + bob), 3.0, Color(_crowd_cols[int(q.z)], 0.45))
-		if deco == "neon":
-			c.draw_rect(Rect2(left, 60.0, right - left, 2.0), Color("FF3DA1", 0.7))
-			c.draw_rect(Rect2(left, base_y - 8.0, right - left, 3.0), Color(_col("line"), 0.9))
-	elif deco == "rooftop":
-		c.draw_circle(Vector2(l.width * 0.78, base_y * 0.5), 34.0, Color("FFF2B0", 0.9))
-		for i in 9:
-			var h := 50.0 + (i % 4) * 18.0
-			c.draw_rect(Rect2(i * (l.width / 8.0) - 6.0, base_y - h + 10.0, 30.0, h), Color("6B5B7A", 0.6))
-	elif deco == "beach":
-		c.draw_rect(Rect2(left, base_y - 60.0, right - left, 40.0), Color("3FA7D6", 0.75))
-		c.draw_circle(Vector2(l.width * 0.2, base_y * 0.35), 28.0, Color("FFF7C2", 0.95))
-	elif deco == "street":
-		var sc: Array[Color] = [Color("FF8A3D"), Color("39FF88"), Color("6EC6FF")]
-		for i in 8:
-			c.draw_rect(Rect2(10.0 + i * (l.width / 8.0), 60.0 + (i % 3) * 60.0, l.width / 10.0, 26.0), Color(sc[i % 3], 0.35))
 
 func _draw_markings(c: Control, l: BbEngine.Lane) -> void:
 	var v := l.view
@@ -331,18 +329,12 @@ func _draw_pole_board(c: Control, l: BbEngine.Lane) -> void:
 	var bz := BbData.HOOP_Z + BbData.BOARD_OFFSET
 	var pb := v.project(hx, 0.0, bz + 0.7)
 	var pt := v.project(hx, BbData.BOARD_BOTTOM + 0.2, bz + 0.1)
-	c.draw_line(Vector2(pb.x, pb.y), Vector2(pt.x, pt.y), _col("pole"), maxf(2.0, 0.22 * pb.z))
-	c.draw_line(Vector2(pb.x, pb.y), Vector2(pb.x, pb.y), _col("pole"), 1.0)
-	var board := _quad(v, [Vector3(hx - BbData.BOARD_HALF_W, BbData.BOARD_BOTTOM, bz), Vector3(hx + BbData.BOARD_HALF_W, BbData.BOARD_BOTTOM, bz), Vector3(hx + BbData.BOARD_HALF_W, BbData.BOARD_TOP, bz), Vector3(hx - BbData.BOARD_HALF_W, BbData.BOARD_TOP, bz)])
-	c.draw_colored_polygon(board, _col("board"))
-	var trim := _col("trim")
-	var closed := board.duplicate()
-	closed.append(board[0])
-	c.draw_polyline(closed, trim, 2.0)
-	var sq := _quad(v, [Vector3(hx - 0.3, BbData.RIM_Y, bz - 0.01), Vector3(hx + 0.3, BbData.RIM_Y, bz - 0.01), Vector3(hx + 0.3, BbData.RIM_Y + 0.45, bz - 0.01), Vector3(hx - 0.3, BbData.RIM_Y + 0.45, bz - 0.01)])
-	var sq_closed := sq.duplicate()
-	sq_closed.append(sq[0])
-	c.draw_polyline(sq_closed, Color(trim, 0.9), 2.0)
+	var pw := 0.32 * pb.z
+	c.draw_texture_rect(_bt["pole"], Rect2(Vector2(pb.x - pw * 0.5, pt.y), Vector2(pw, pb.y - pt.y)), false)
+	var bc := v.project(hx, (BbData.BOARD_BOTTOM + BbData.BOARD_TOP) * 0.5, bz)
+	var k := bc.z / 200.0
+	var bt: Texture2D = _bt["board"]
+	c.draw_texture_rect(bt, Rect2(Vector2(bc.x, bc.y) - bt.get_size() * 0.5 * k, bt.get_size() * k), false)
 
 func _ring_points(l: BbEngine.Lane, r: float, y: float, n: int, twist: float = 0.0) -> Array[Vector3]:
 	var out: Array[Vector3] = []
@@ -365,71 +357,59 @@ func _draw_hoop_and_ball(c: Control, l: BbEngine.Lane) -> void:
 	var in_hoop := b.p.y < BbData.RIM_Y + 0.35 and b.p.y > BbData.RIM_Y - 1.0 and Vector2(b.p.x - l.hoop_x, b.p.z - BbData.HOOP_Z).length() < BbData.RIM_R + 0.05
 	var ball_depth := v.depth(b.p.x, b.p.z)
 	var ball_behind := ball_depth > rim_c + 0.02
-	var rimcol := _col("rim")
-	var rim_w := 0.05
-	# bracket
 	var bz := BbData.HOOP_Z + BbData.BOARD_OFFSET
-	var a0 := v.project(l.hoop_x, BbData.RIM_Y, BbData.HOOP_Z + BbData.RIM_R)
-	var a1 := v.project(l.hoop_x, BbData.RIM_Y, bz)
-	c.draw_line(Vector2(a0.x, a0.y), Vector2(a1.x, a1.y), rimcol, maxf(2.0, 0.07 * a0.z))
-	var ring := _ring_points(l, BbData.RIM_R, BbData.RIM_Y, 24)
-	var back := PackedVector2Array()
-	var front := PackedVector2Array()
-	var sw := 0.0
-	for p in ring:
-		var q := v.project(p.x, p.y, p.z)
-		if v.depth(p.x, p.z) >= rim_c:
-			back.append(Vector2(q.x, q.y))
-			if front.size() > 0:
-				pass
-		else:
-			front.append(Vector2(q.x, q.y))
-	var rs := v.project(l.hoop_x, BbData.RIM_Y, BbData.HOOP_Z).z
-	var rw := maxf(2.0, rim_w * rs)
-	if back.size() > 1:
-		c.draw_polyline(back, rimcol.darkened(0.25), rw)
+	var rc := v.project(l.hoop_x, BbData.RIM_Y, BbData.HOOP_Z)
+	var k := rc.z / 200.0
+	var ctr := Vector2(rc.x, rc.y)
+	var br := v.project(l.hoop_x, BbData.RIM_Y, bz)
+	var bt: Texture2D = _bt["bracket"]
+	c.draw_texture_rect(bt, Rect2(Vector2(br.x, br.y) - Vector2(32, 28) * k, bt.get_size() * k), false)
+	var rb: Texture2D = _bt["rim_back"]
+	c.draw_texture_rect(rb, Rect2(ctr - rb.get_size() * 0.5 * k, rb.get_size() * k), false)
 	if ball_behind and not in_hoop:
 		_draw_ball(c, l)
 	if in_hoop:
 		_draw_ball(c, l)
-	# net
-	var ncol := _col("net")
-	var rows := 5
-	var top_r := BbData.RIM_R
-	var bot_r := 0.1
-	var depth_m := 0.45
-	var strands: Array[PackedVector2Array] = []
-	var n_str := 12
-	for k in n_str:
-		var pts := PackedVector2Array()
-		for j in rows:
-			var f := float(j) / (rows - 1)
-			var r := lerpf(top_r, bot_r, f)
-			var a := TAU * k / n_str + f * 0.5
-			var x := l.hoop_x + cos(a) * r + _net_sway(l, f)
-			var y := BbData.RIM_Y - depth_m * f
-			var z := BbData.HOOP_Z + sin(a) * r
-			var q := v.project(x, y, z)
-			pts.append(Vector2(q.x, q.y))
-		strands.append(pts)
-	var net_a := 0.8
-	for pts in strands:
-		c.draw_polyline(pts, Color(ncol, net_a), maxf(1.0, 0.012 * rs))
-	for j in range(1, rows):
-		var ring_pts := PackedVector2Array()
-		for k in n_str + 1:
-			ring_pts.append(strands[k % n_str][j])
-		c.draw_polyline(ring_pts, Color(ncol, net_a * 0.8), maxf(1.0, 0.01 * rs))
-	if front.size() > 1:
-		c.draw_polyline(front, rimcol, rw)
+	# net: idle lattice, a sway when the ball touched it / the rim, a pass-through frame on a basket
+	var net := _bt["net_idle"] as Texture2D
+	var src := Rect2(Vector2.ZERO, net.get_size())
+	var ntex := net
+	if _pass_t[l.index % 2] < 0.27:
+		ntex = _bt["net_pass"]
+		src = Rect2(minf(7.0, floorf(_pass_t[l.index % 2] * 30.0)) * 112.0, 0.0, 112.0, 112.0)
+	else:
+		for bm in l.bumps:
+			var age := float(bm["age"])
+			if age < 0.33 and float(bm["strength"]) > 0.15:
+				ntex = _bt["net_sway"]
+				src = Rect2(minf(7.0, floorf(age * 24.0)) * 112.0, 0.0, 112.0, 112.0)
+	c.draw_texture_rect_region(ntex, Rect2(ctr - Vector2(56, 8) * k, Vector2(112, 112) * k), src, _col("net"))
+	var rf: Texture2D = _bt["rim_front"]
+	c.draw_texture_rect(rf, Rect2(ctr - rf.get_size() * 0.5 * k, rf.get_size() * k), false)
 	if not ball_behind and not in_hoop:
 		_draw_ball(c, l)
-	sw = 0.0
+
+func _draw_lane_fx(c: Control, l: BbEngine.Lane) -> void:
+	for f in _fx:
+		if int(f["lane"]) != l.index:
+			continue
+		var t := float(f["t"])
+		if str(f["kind"]) == "spark":
+			var p := f["pos"] as Vector3
+			var s := l.view.project(p.x, p.y, p.z)
+			var fr := mini(7, int(t * 14.0))
+			var d := 96.0 * s.z / 200.0 * 1.2
+			c.draw_texture_rect_region(_bt["fx_rim_spark"], Rect2(Vector2(s.x, s.y) - Vector2(d, d) * 0.5, Vector2(d, d)), Rect2(fr * 96.0, 0.0, 96.0, 96.0))
+		else:
+			var rc := l.view.project(l.hoop_x, BbData.RIM_Y, BbData.HOOP_Z)
+			var fr2 := mini(11, int(t * 22.0))
+			var d2 := 192.0 * rc.z / 200.0 * (1.5 if bool(f["big"]) else 1.0)
+			c.draw_texture_rect_region(_bt["fx_score_burst"], Rect2(Vector2(rc.x, rc.y) - Vector2(d2, d2) * 0.5, Vector2(d2, d2)), Rect2(fr2 * 192.0, 0.0, 192.0, 192.0), Color(Tok.GOLD, 0.9))
 
 # ---- ball ----------------------------------------------------------------------------------------
 func _draw_ball(c: Control, l: BbEngine.Lane) -> void:
 	var b := l.ball
-	var d := BbData.ball(eng.ball_ids[l.owner])
+	var id := str(eng.ball_ids[l.owner])
 	var s := l.view.project(b.p.x, b.p.y, b.p.z)
 	var r := BbData.BALL_R * s.z
 	var ctr := Vector2(s.x, s.y)
@@ -442,57 +422,12 @@ func _draw_ball(c: Control, l: BbEngine.Lane) -> void:
 			c.draw_line(Vector2(q0.x, q0.y), Vector2(q1.x, q1.y), Color(1, 1, 1, 0.28 * f), maxf(1.0, r * 1.1 * f))
 	var hg := clampf(b.p.y / 5.0, 0.0, 0.7)
 	var sh := l.view.project(b.p.x, 0.0, b.p.z)
-	_ellipse(c, Vector2(sh.x, sh.y), r * (1.0 - hg), r * (1.0 - hg) * 0.35, Color(0, 0, 0, 0.3 * (1.0 - hg)))
-	var prim := Color(str(d["primary"]))
-	var seam := Color(str(d["seam"]))
-	var acc := Color(str(d["accent"]))
-	c.draw_circle(ctr, r, prim)
-	var bs := Basis.from_euler(b.rot)
-	_ball_pattern(c, ctr, r, str(d["pattern"]), seam, acc, bs)
-	c.draw_arc(ctr, r * 0.78, 0.25, 2.9, 16, Color(0, 0, 0, 0.16), r * 0.45)
-	_ellipse(c, ctr + Vector2(-r * 0.32, -r * 0.38), r * 0.2, r * 0.13, Color(1, 1, 1, 0.45))
-	c.draw_arc(ctr, r, 0.0, TAU, 28, Color(0, 0, 0, 0.5), maxf(1.0, r * 0.09))
-
-func _ring(c: CanvasItem, ctr: Vector2, r: float, axis: Vector3, off: float, col: Color, w: float, bs: Basis) -> void:
-	var t1 := axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT).normalized()
-	var t2 := axis.cross(t1)
-	var rr := sqrt(maxf(0.0, 1.0 - off * off))
-	var prev := Vector2.ZERO
-	var prev_ok := false
-	for k in 25:
-		var a := TAU * k / 24.0
-		var q := bs * (axis * off + (t1 * cos(a) + t2 * sin(a)) * rr)
-		var sp := ctr + Vector2(q.x, -q.y) * r
-		var ok := q.z < 0.05
-		if ok and prev_ok:
-			c.draw_line(prev, sp, col, w)
-		prev = sp
-		prev_ok = ok
-
-func _dot(c: CanvasItem, ctr: Vector2, r: float, dir: Vector3, size: float, col: Color, bs: Basis) -> void:
-	var q := bs * dir
-	if q.z < 0.2:
-		c.draw_circle(ctr + Vector2(q.x, -q.y) * r, size, col)
-
-func _ball_pattern(c: CanvasItem, ctr: Vector2, r: float, kind: String, seam: Color, acc: Color, bs: Basis) -> void:
-	var w := maxf(1.0, r * 0.085)
-	match kind:
-		"stripe":
-			_ring(c, ctr, r, Vector3.UP, 0.0, acc, w * 4.0, bs)
-		"neon":
-			for ax: Vector3 in [Vector3.UP, Vector3.RIGHT, Vector3.BACK]:
-				_ring(c, ctr, r, ax, 0.0, Color(seam, 0.3), w * 3.0, bs)
-		"galaxy":
-			for i in 14:
-				var d := Vector3(sin(i * 2.4) * cos(i * 1.3), cos(i * 2.4), sin(i * 2.4) * sin(i * 1.3)).normalized()
-				_dot(c, ctr, r, d, maxf(1.0, r * 0.07), acc if i % 2 == 0 else seam, bs)
-		"frost":
-			_ring(c, ctr, r, Vector3.UP, 0.45, acc, w * 2.0, bs)
-			_ring(c, ctr, r, Vector3.UP, -0.45, acc, w * 2.0, bs)
-	_ring(c, ctr, r, Vector3.UP, 0.0, seam, w, bs)
-	_ring(c, ctr, r, Vector3.RIGHT, 0.0, seam, w, bs)
-	_ring(c, ctr, r, Vector3.BACK, 0.62, seam, w, bs)
-	_ring(c, ctr, r, Vector3.BACK, -0.62, seam, w, bs)
+	var sw := r * 2.6 * (1.0 - hg)
+	c.draw_texture_rect(_bt["ball_shadow"], Rect2(Vector2(sh.x, sh.y) - Vector2(sw, sw * 0.375) * 0.5, Vector2(sw, sw * 0.375)), false, Color(1, 1, 1, 1.0 - hg))
+	# 24 pre-rendered frames of rotation about the screen X axis (the ball's real spin drives the frame)
+	var fr := int(fposmod(b.rot.x, TAU) / TAU * 24.0) % 24
+	var d := 96.0 * (r * 2.0 / 92.0)
+	c.draw_texture_rect_region(_bt["ball_" + id], Rect2(ctr - Vector2(d, d) * 0.5, Vector2(d, d)), Rect2(fr * 96.0, 0.0, 96.0, 96.0))
 
 func _draw_preview(c: Control, l: BbEngine.Lane) -> void:
 	if l.preview.size() < 2 or l.phase != "prepare":

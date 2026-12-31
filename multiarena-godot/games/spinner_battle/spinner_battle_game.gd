@@ -28,6 +28,14 @@ var _reduce := false
 var _clock := 0.0
 var _chars: Array[String] = ["balance", "balance"]
 var _arena_id := "classic"
+var _off := Vector2.ZERO
+var _static: Control
+var _tex_arena: Texture2D
+var _tex_shadow: Texture2D
+var _tex_flash: Texture2D
+var _tex_sparks: Texture2D
+var _tex_top: Array[Texture2D] = [null, null]
+const SPR := "res://assets/sprites/spinner/"
 
 func _game_setup() -> void:
 	game_id = "spinnerBattle"
@@ -48,7 +56,19 @@ func _game_setup() -> void:
 		player_names = [Save.profile_name("You"), "Computer"]
 	else:
 		player_names = ["Red", "Blue"]
+	_tex_arena = load(SPR + "arena.png")
+	_tex_shadow = load(SPR + "shadow.png")
+	_tex_flash = load(SPR + "impact_flash.png")
+	_tex_sparks = load(SPR + "sparks_strip.png")
+	_tex_top[0] = load(SPR + "top_%s_p1.png" % _chars[0])
+	_tex_top[1] = load(SPR + "top_%s_p2.png" % _chars[1])
 	add_child(Backdrop.new())
+	# arena, drawn once (it never changes): a separate canvas item so the per-frame redraw only records the moving parts
+	_static = Control.new()
+	_static.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_static.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_static.draw.connect(_paint_static)
+	add_child(_static)
 	_view = Control.new()
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -56,6 +76,7 @@ func _game_setup() -> void:
 	add_child(_view)
 	_layout()
 	get_viewport().size_changed.connect(_layout)
+	_static.resized.connect(_static.queue_redraw)
 	touch.max_per_player = 1
 	touch.touch_began.connect(_on_began)
 	touch.touch_moved.connect(_on_moved)
@@ -64,7 +85,7 @@ func _game_setup() -> void:
 func _layout() -> void:
 	_vp = get_viewport_rect().size
 	var r_screen := _vp.x * 0.94 * 0.5
-	_s = r_screen / (SBData.ARENA_RADIUS + 14.0)
+	_s = r_screen / (SBData.ARENA_RADIUS + 30.0)
 	var cy := _vp.y * (0.40 if mode == "ai" else 0.5)
 	_org = Vector2(_vp.x * 0.5 - SBData.CENTRE.x * _s, cy - SBData.CENTRE.y * _s)
 	countdown_offset = Vector2(0.0, cy - _vp.y * 0.5 - 120.0)
@@ -210,13 +231,20 @@ func _game_process(delta: float, _a: float) -> void:
 func _col(hex: String) -> Color:
 	return Color(hex)
 
+func _paint_static() -> void:
+	var v := _static
+	_draw_bg(v, eng.arena)
+	v.draw_set_transform(_org, 0.0, Vector2(_s, _s))
+	_draw_arena(v, eng.arena)
+	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func _paint() -> void:
 	var v := _view
 	var pal := eng.arena
-	_draw_bg(v, pal)
-	var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake if _shake > 0.0 else Vector2.ZERO
+	_off = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake if _shake > 0.0 else Vector2.ZERO
+	_static.position = _off
+	var off := _off
 	v.draw_set_transform(_org + off, 0.0, Vector2(_s, _s))
-	_draw_arena(v, pal)
 	for i in 2:
 		_draw_trail(v, i)
 	for i in 2:
@@ -258,31 +286,20 @@ func _draw_arena(v: Control, pal: Dictionary) -> void:
 	else:
 		v.draw_circle(c, r + 40.0, Color(haz, 0.55))
 	v.draw_circle(c + Vector2(0.0, 12.0), r + 24.0, Color(0, 0, 0, 0.35))                 # drop shadow under the stadium
-	# raised metal wall: dark outer, bright lip lit from the top-left
-	v.draw_circle(c, r + 22.0, _col(pal["rim"]).darkened(0.45))
-	v.draw_circle(c, r + 18.0, _col(pal["rim"]))
-	v.draw_arc(c, r + 15.0, PI * 0.95, PI * 1.9, 48, Color(1, 1, 1, 0.35), 5.0, true)
-	v.draw_arc(c, r + 15.0, -PI * 0.1, PI * 0.9, 48, Color(0, 0, 0, 0.3), 5.0, true)
-	v.draw_circle(c, r + 8.0, _col(pal["rim"]).darkened(0.25))
-	# concave floor: darker toward the wall, lighter in the middle
-	var floor_c := _col(pal["floor"])
-	var inner := _col(pal["floor_inner"])
-	v.draw_circle(c, r + 2.0, floor_c.darkened(0.35))
-	var rings := 10 if _quality != "low" else 4
-	for k in rings:
-		var t := float(k) / (rings - 1)
-		v.draw_circle(c, r * (1.0 - t * 0.9), floor_c.lerp(inner, t))
-	if _quality == "high":
-		for k in 24:   # radial brushed-metal spokes
-			var a := TAU * k / 24.0
-			v.draw_line(c + Vector2(cos(a), sin(a)) * r * 0.2, c + Vector2(cos(a), sin(a)) * r * 0.97, Color(1, 1, 1, 0.045) if k % 2 == 0 else Color(0, 0, 0, 0.05), 3.0)
-	_half_disc(v, c, r * 0.99, true, Color(Tok.BLUE, 0.12))
-	_half_disc(v, c, r * 0.99, false, Color(Tok.RED, 0.12))
-	if _quality != "low":
-		ArtLib.spark(v, c, r * 0.2, Color(Tok.GOLD, 0.22))
-	v.draw_arc(c, r * 0.62, 0.0, TAU, 64, Color(accent, 0.55), 2.2, true)
-	v.draw_arc(c, r * 0.30, 0.0, TAU, 48, Color(accent, 0.4), 1.6, true)
-	v.draw_circle(c, r * 0.07, Color(accent, 0.8))
+	# the stadium: one Blender-rendered sprite (raised wall, brushed concave floor, bolts). 1024 px = 379 game units (2.7027 px/unit)
+	var tint := {"classic": Color.WHITE, "neon": Color(0.5, 0.58, 1.0), "ice": Color(0.82, 0.96, 1.0), "lava": Color(1.0, 0.66, 0.55)}.get(_arena_id, Color.WHITE) as Color
+	var half := 1024.0 / 2.7027 * 0.5
+	v.draw_texture_rect(_tex_arena, Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0), false, tint)
+	if _arena_id == "ice":
+		v.draw_circle(c, r * 0.97, Color(0.85, 0.97, 1.0, 0.22))
+	elif _arena_id == "lava":
+		v.draw_circle(c, r * 0.97, Color(1.0, 0.25, 0.05, 0.10))
+	elif _arena_id == "neon":
+		v.draw_arc(c, r + 12.0, 0.0, TAU, 96, Color(edge, 0.5), 3.0, true)
+	_half_disc(v, c, r * 0.99, true, Color(Tok.BLUE, 0.06))
+	_half_disc(v, c, r * 0.99, false, Color(Tok.RED, 0.06))
+	v.draw_arc(c, r * 0.62, 0.0, TAU, 64, Color(accent, 0.45), 2.2, true)
+	v.draw_arc(c, r * 0.30, 0.0, TAU, 48, Color(accent, 0.35), 1.6, true)
 	v.draw_arc(c, r - 1.5, 0.0, TAU, 96, Color(edge, 0.95), 3.2, true)                    # the edge you must not cross
 	for k in 8:   # edge ticks, so the boundary reads at a glance
 		var a2 := TAU * k / 8.0 + PI / 8.0
@@ -306,46 +323,40 @@ func _draw_unit_shadow(v: Control, u: SBEngine.Unit) -> void:
 	var k := _fall_scale(u)
 	if k <= 0.0:
 		return
-	v.draw_circle(u.pos + Vector2(3.5, 7.0) * k, u.radius * 1.02 * k, Color(0, 0, 0, 0.32 * k))
+	var sz := u.radius * 1.02 * k / 96.0 * 256.0
+	v.draw_texture_rect(_tex_shadow, Rect2(u.pos + Vector2(3.5, 7.0) * k - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false, Color(1, 1, 1, k))
 
+## A top: the Blender sprite turned by the spin. 100 px of the 256 px sprite = the collision radius, so what you see is what collides.
+## As spin energy drops the top precesses (wobbles) around its centre, a visual offset only.
 func _draw_unit(v: Control, u: SBEngine.Unit) -> void:
 	var k := _fall_scale(u)
 	if k <= 0.02:
 		return
-	var ch := SBData.character(_chars[u.id])
-	var prim := _col(ch["primary"])
-	var sec := _col(ch["secondary"])
 	var r := u.radius * k
 	var dark := 1.0 if not u.falling else 0.55
 	var c := u.pos
-	# outer ring with blades that turn with the spin
-	v.draw_circle(c, r * 1.04, Color(0.08, 0.09, 0.12))
-	var n := int(ch["blades"])
-	for b in n:
-		var a := u.spin + TAU * b / n
-		var d0 := Vector2(cos(a), sin(a))
-		var d1 := Vector2(cos(a + 0.55), sin(a + 0.55))
-		var pts := PackedVector2Array([c + d0 * r * 0.5, c + d0 * r * 1.08, c + d1 * r * 0.98, c + d1 * r * 0.5])
-		v.draw_colored_polygon(pts, sec.darkened(1.0 - dark))
-	v.draw_arc(c, r * 0.99, 0.0, TAU, 40, Color(0.05, 0.06, 0.08, 0.8), maxf(1.0, r * 0.07), true)
-	# metal disc and coloured core
-	v.draw_circle(c, r * 0.72, Color(0.33, 0.36, 0.42).darkened(1.0 - dark))
-	v.draw_circle(c, r * 0.64, prim.darkened(0.25 + (1.0 - dark)))
-	v.draw_circle(c - Vector2(r * 0.04, r * 0.06), r * 0.58, prim.darkened(1.0 - dark))
-	# fixed light from the top-left (does not turn with the spin) so the top reads as metal
-	v.draw_arc(c, r * 0.5, PI * 1.05, PI * 1.6, 12, Color(1, 1, 1, 0.55), maxf(1.2, r * 0.1), true)
-	for b in n:
-		var a2 := u.spin * 1.0 + TAU * b / n
-		v.draw_line(c + Vector2(cos(a2), sin(a2)) * r * 0.2, c + Vector2(cos(a2), sin(a2)) * r * 0.55, Color(1, 1, 1, 0.22), maxf(1.0, r * 0.06))
-	v.draw_circle(c, r * 0.24, Color(0.82, 0.85, 0.9).darkened(1.0 - dark))
-	v.draw_circle(c - Vector2(r * 0.05, r * 0.06), r * 0.1, Color(1, 1, 1, 0.9))
+	if not u.stopped and not u.falling and u.energy < SBData.SLUGGISH_ENERGY:
+		var w := 1.0 - u.energy / SBData.SLUGGISH_ENERGY
+		var ph := _clock * (9.0 + 8.0 * w)
+		c += Vector2(cos(ph), sin(ph)) * r * 0.07 * w
+	var tex := _tex_top[u.id]
+	var mod := Color(dark, dark, dark, 1.0)
+	var half := r * 1.28
+	var xf := _org + _off + c * _s
 	if not u.stopped and not u.falling and u.energy > 30.0 and _quality != "low":
-		v.draw_arc(c, r * 1.12, u.spin * 2.0, u.spin * 2.0 + 1.1, 10, Color(1, 1, 1, 0.22), maxf(1.0, r * 0.08), true)
+		v.draw_set_transform(xf, u.spin + 0.30, Vector2(_s, _s))     # a faint trailing copy reads as motion blur at high spin
+		v.draw_texture_rect(tex, Rect2(Vector2(-half, -half), Vector2(half, half) * 2.0), false, Color(1, 1, 1, 0.30))
+	v.draw_set_transform(xf, u.spin, Vector2(_s, _s))
+	v.draw_texture_rect(tex, Rect2(Vector2(-half, -half), Vector2(half, half) * 2.0), false, mod)
+	v.draw_set_transform(_org + _off, 0.0, Vector2(_s, _s))
 
 func _draw_effects(v: Control) -> void:
 	for r in _rings:
 		var t := float(r["age"]) / 0.4
 		v.draw_arc(r["pos"], 10.0 + 34.0 * t, 0.0, TAU, 28, Color(1, 0.95, 0.75, (1.0 - t) * 0.8 * float(r["strength"])), 2.4, true)
+		if t < 0.4:
+			var fs := (22.0 + 30.0 * float(r["strength"])) * (0.6 + t)
+			v.draw_texture_rect(_tex_flash, Rect2(r["pos"] - Vector2(fs, fs), Vector2(fs, fs) * 2.0), false, Color(1, 0.95, 0.8, (1.0 - t / 0.4) * float(r["strength"])))
 	for p in _sparks:
 		var t := float(p["life"]) / float(p["max"])
 		var pos: Vector2 = p["p"]
@@ -398,26 +409,16 @@ func _draw_hud(v: Control) -> void:
 	var bottom := cy + (SBData.ARENA_RADIUS + 24.0) * _s
 	_hud_chip(v, 0, Vector2(_vp.x * 0.5, bottom + 70.0), 0.0)
 	var rot := PI if mode == "local" else 0.0
-	_hud_chip(v, 1, Vector2(_vp.x * 0.5, maxf(top - 70.0, 110.0)), rot)
+	_hud_chip(v, 1, Vector2(_vp.x * 0.5, maxf(top - 70.0, safe.y + 96.0)), rot)
 
 func _draw_button(v: Control, c: Vector2, i: int, rot: float) -> void:
 	var u := eng.units[i]
 	var ready := u.boost_cd <= 0.0 and u.energy > float(u.spec["boost_cost"]) + 1.0 and not u.falling
 	var col: Color = Tok.RED if i == 0 else Tok.BLUE
-	var pressed := _boost_down[i] > 0.0
-	var rad := 130.0 * (0.94 if pressed else 1.0)
-	v.draw_circle(c + Vector2(0.0, 10.0), rad, Color(0, 0, 0, 0.35))
-	v.draw_circle(c, rad, (col if ready else col.darkened(0.6)).darkened(0.35))
-	v.draw_circle(c - Vector2(0.0, 6.0), rad * 0.9, col if ready else col.darkened(0.55))
-	v.draw_arc(c - Vector2(0, 6.0), rad * 0.72, PI * 1.1, PI * 1.6, 12, Color(1, 1, 1, 0.35 if ready else 0.12), 8.0, true)
-	# lightning bolt
+	var cd := 0.0 if u.boost_cd <= 0.0 else clampf(u.boost_cd / float(u.spec["boost_cooldown"]), 0.0, 1.0)
 	v.draw_set_transform(c, rot, Vector2.ONE)
-	var bolt := PackedVector2Array([Vector2(18, -64), Vector2(-34, 8), Vector2(-4, 8), Vector2(-18, 64), Vector2(36, -12), Vector2(6, -12)])
-	v.draw_colored_polygon(bolt, Tok.IVORY if ready else Color(Tok.IVORY, 0.4))
+	ControlArt.round_button(v, Vector2.ZERO, 112.0, col, "boost", {"down": _boost_down[i] > 0.0, "disabled": not ready and cd <= 0.0, "cooldown": cd, "active": u.boost_active > 0.0})
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# cooldown ring
-	var prog := 1.0 if u.boost_cd <= 0.0 else 1.0 - u.boost_cd / float(u.spec["boost_cooldown"])
-	v.draw_arc(c, rad + 14.0, -PI * 0.5, -PI * 0.5 + TAU * prog, 48, Tok.GOLD if prog >= 1.0 else Color(Tok.IVORY, 0.6), 9.0, true)
 
 func _draw_stick(v: Control, i: int) -> void:
 	var col: Color = Tok.RED if i == 0 else Tok.BLUE
@@ -428,14 +429,7 @@ func _draw_stick(v: Control, i: int) -> void:
 	if active:
 		base = vis["center"]
 		knob = vis["pos"]
-	var a := 0.9 if active else 0.45
-	v.draw_circle(base, 150.0, Color(0, 0, 0, 0.28 * a))
-	v.draw_arc(base, 150.0, 0.0, TAU, 56, Color(col, a), 8.0, true)
-	v.draw_arc(base, 106.0, 0.0, TAU, 48, Color(Tok.IVORY, 0.12 * a), 3.0, true)
-	v.draw_circle(knob + Vector2(0.0, 7.0), 70.0, Color(0, 0, 0, 0.35 * a))
-	v.draw_circle(knob, 70.0, Color(col.darkened(0.3), a))
-	v.draw_circle(knob - Vector2(0, 5.0), 62.0, Color(col, a))
-	v.draw_arc(knob - Vector2(0, 5.0), 44.0, PI * 1.1, PI * 1.6, 10, Color(1, 1, 1, 0.4 * a), 6.0, true)
+	ControlArt.joystick(v, base, 140.0, knob - base, active, col)
 
 func _draw_controls(v: Control) -> void:
 	_draw_stick(v, 0)

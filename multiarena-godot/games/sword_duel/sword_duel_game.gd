@@ -29,7 +29,21 @@ var _arena_id := "courtyard"
 var _decor: Array[Vector3] = []
 var _trail_prev: Array[float] = [0.0, 0.0]
 var _ko_count := 0
-const ART := 1.25   # fighters are drawn a little larger than their collision circle so the details read on a phone
+const ART := 1.25
+const SPX := 1.10            # sprite pixels -> arena units (body ~ the 16-unit collision radius, sword reach ~ weapon range)
+const SPR := "res://assets/sprites/sword2/"
+const _DIRS := ["front", "frontright", "right", "backright", "back"]
+const _ANIMS := ["idle", "walk", "attack", "heavy", "block", "dodge", "hit", "guardbreak", "victory", "defeat"]
+var _spr: Dictionary = {}
+var _fdata: Dictionary = {}
+var _anim_t: Array[Dictionary] = [{"n": "idle", "t": 0.0}, {"n": "idle", "t": 0.0}]
+var _tex_floor: Texture2D
+var _tex_shadow: Texture2D
+var _tex_trail: Texture2D
+var _tex_spark: Texture2D
+var _static: Control
+var _trail_t: Array[float] = [0.0, 0.0]
+var _trail_dir: Array[float] = [1.0, 1.0]   # fighters are drawn a little larger than their collision circle so the details read on a phone
 
 func _game_setup() -> void:
 	game_id = "swordDuel"
@@ -58,7 +72,13 @@ func _game_setup() -> void:
 	rs.seed = 9
 	for i in 80:
 		_decor.append(Vector3(rs.randf(), rs.randf(), rs.randf()))
+	_load_sprites()
 	add_child(Backdrop.new())
+	_static = Control.new()    # arena + room: painted once, not per frame
+	_static.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_static.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_static.draw.connect(_paint_static)
+	add_child(_static)
 	_view = Control.new()
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -66,6 +86,7 @@ func _game_setup() -> void:
 	add_child(_view)
 	_layout()
 	get_viewport().size_changed.connect(_layout)
+	_static.resized.connect(_static.queue_redraw)
 	touch.max_per_player = 1
 	touch.touch_began.connect(_on_began)
 	touch.touch_moved.connect(_on_moved)
@@ -268,19 +289,107 @@ func _game_process(delta: float, _a: float) -> void:
 	_banner_t = maxf(0.0, _banner_t - delta)
 	if _banner_t <= 0.0 and eng.resolution.is_empty():
 		_banner = ""
+	_update_anim_clock(delta)
+	for i in 2:
+		var fs := eng.fighters[i]
+		if fs.state == "attacking" or fs.state == "recovery":
+			_trail_t[i] = minf(_trail_t[i] + delta, 0.35)
+		else:
+			_trail_t[i] = 0.0
 	_view.queue_redraw()
 
 # ---- drawing: arena ----------------------------------------------------------------
 func _col(hex: String) -> Color:
 	return Color(hex)
 
-func _paint() -> void:
-	var v := _view
+func _paint_static() -> void:
+	var v := _static
 	var a := eng.arena
 	_draw_bg(v, a)
+	# the floor: Blender-rendered arena image. The image's 40 px trim band sits just outside the playable FLOOR rectangle.
+	var fr := SwordData.FLOOR.grow(40.0 * SwordData.FLOOR.size.x / 1024.0)
+	v.draw_set_transform(_org, 0.0, Vector2(_s, _s))
+	for k in 3:
+		ArtLib.rr(v, Rect2(fr.position + Vector2(0, 5 + k * 4), fr.size).grow(k * 3.0), Color(0, 0, 0, 0.12), 8.0)
+	v.draw_texture_rect(_tex_floor, fr, false)
+	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _load_sprites() -> void:
+	var f := FileAccess.open(SPR + "frames.json", FileAccess.READ)
+	_fdata = JSON.parse_string(f.get_as_text())
+	for who in ["p1", "p2"]:
+		for a in _ANIMS:
+			for d in _DIRS:
+				_spr["%s_%s_%s" % [who, a, d]] = load(SPR + "%s_%s_%s.png" % [who, a, d])
+	_tex_floor = load(SPR + "arena_%s.png" % _arena_id)
+	_tex_shadow = load(SPR + "shadow.png")
+	_tex_trail = load(SPR + "sword_trail.png")
+	_tex_spark = load(SPR + "block_spark.png")
+
+## Screen-relative heading bucket + mirror flag (front = facing down the screen).
+func _dir_for(face: float) -> Array:
+	var h := Vector2(cos(face), sin(face))
+	var th := atan2(h.x, h.y)
+	var k := clampi(roundi(absf(th) / (PI * 0.25)), 0, 4)
+	return [_DIRS[k], th < 0.0 and k > 0 and k < 4]
+
+## Animation + frame straight from the engine's combat state (windup/active/recovery are mapped to the sprite's phases), so what you see
+## is exactly what the hit detection is doing. Returns [anim, frame].
+func _anim_for(i: int) -> Array:
+	var f := eng.fighters[i]
+	var win := (not eng.resolution.is_empty() and int(eng.resolution["winner"]) == i) or (not eng.result.is_empty() and int(eng.result["winner"]) == i)
+	var n := "idle"
+	var fi := -1
+	var sp := eng.spec_of(f)
+	var heavy := f.kind == "heavy"
+	match f.state:
+		"defeated":
+			n = "defeat"
+		"windup":
+			n = "heavy" if heavy else "attack"
+			var k := clampf(f.state_t / (float(sp["windup"]) * float(f.spec["time_scale"])), 0.0, 0.999)
+			fi = int(k * (3.0 if heavy else 2.0))
+		"attacking":
+			n = "heavy" if heavy else "attack"
+			var k := clampf(f.state_t / (float(sp["active"]) * float(f.spec["time_scale"])), 0.0, 0.999)
+			fi = (3 if heavy else 2) + int(k * 2.0)
+		"recovery":
+			n = "heavy" if heavy else "attack"
+			var k := clampf(f.state_t / (float(sp["recovery"]) * float(f.spec["time_scale"])), 0.0, 0.999)
+			fi = 5 if heavy else 4 + int(k * 2.0)
+		"blocking":
+			n = "block"
+			fi = mini(int(f.block_t / 0.07), 2)
+		"dodging":
+			n = "dodge"
+			fi = mini(int(f.state_t / (SwordData.DODGE_DASH + SwordData.DODGE_RECOVER) * 4.0), 3)
+		"hitstun":
+			n = "hit"
+		"guardbreak":
+			n = "guardbreak"
+		_:
+			if win:
+				n = "victory"
+			elif f.vel.length() > 20.0:
+				n = "walk"
+	var st: Dictionary = _anim_t[i]
+	if st["n"] != n:
+		st["n"] = n
+		st["t"] = 0.0
+	return [n, fi]
+
+func _update_anim_clock(delta: float) -> void:
+	for i in 2:
+		var st: Dictionary = _anim_t[i]
+		var spd := 1.0
+		if st["n"] == "walk":
+			spd = clampf(eng.fighters[i].vel.length() / 60.0, 0.6, 1.6)
+		st["t"] = float(st["t"]) + delta * spd
+
+func _paint() -> void:
+	var v := _view
 	var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake if _shake > 0.0 else Vector2.ZERO
-	_xf(v, Vector2.ZERO, 0.0, off)
-	_draw_floor(v, a)
+	_static.position = off
 	for i in 2:
 		_draw_shadow(v, i, off)
 	var order := [1, 0] if eng.fighters[0].state == "defeated" else [0, 1]
@@ -360,68 +469,6 @@ func _draw_bg(v: Control, a: Dictionary) -> void:
 				var cx := _vp.x * (0.1 + k * 0.27)
 				v.draw_rect(Rect2(cx - 26.0, _vp.y - 420.0, 52.0, 420.0), Color(deco, 0.8))
 
-func _draw_floor(v: Control, a: Dictionary) -> void:
-	var fl := SwordData.FLOOR
-	var base := _col(a["floor"])
-	var alt := _col(a["floor_alt"])
-	var trim := _col(a["trim"])
-	var accent := _col(a["accent"])
-	var m := 12.0
-	var plat := fl.grow(m)
-	for k in 3:
-		ArtLib.rr(v, Rect2(plat.position + Vector2(0, 12.0 + k * 3.0), plat.size), Color(0, 0, 0, 0.13), 9.0)
-	ArtLib.rr(v, Rect2(plat.position + Vector2(0, 9.0), plat.size), base.darkened(0.6), 9.0)       # visible thickness
-	ArtLib.rr(v, plat, trim.darkened(0.15), 9.0)
-	ArtLib.rr(v, plat.grow(-2.5), trim, 8.0)
-	ArtLib.rr(v, fl.grow(2.0), base.darkened(0.25), 4.0)
-	var id := str(a["id"])
-	var cols := 6
-	var tw := fl.size.x / cols
-	if id == "bamboo":
-		var rows := 8
-		var th := fl.size.y / rows
-		for r in rows:
-			var rc := base if r % 2 == 0 else alt
-			v.draw_rect(Rect2(fl.position.x, fl.position.y + r * th, fl.size.x, th), rc)
-			v.draw_line(Vector2(fl.position.x, fl.position.y + r * th), Vector2(fl.end.x, fl.position.y + r * th), Color(0, 0, 0, 0.35), 0.9)
-			var jx := fl.position.x + fmod(r * 97.0 + 40.0, fl.size.x)
-			v.draw_line(Vector2(jx, fl.position.y + r * th), Vector2(jx, fl.position.y + (r + 1) * th), Color(0, 0, 0, 0.3), 0.8)
-			if _quality == "high":
-				v.draw_line(Vector2(fl.position.x + 8.0, fl.position.y + (r + 0.5) * th), Vector2(fl.end.x - 20.0 - r * 7.0, fl.position.y + (r + 0.5) * th), Color(0, 0, 0, 0.08), 0.8)
-	else:
-		var rows := 6
-		var th := fl.size.y / rows
-		for r in rows:
-			for c in cols:
-				var rc := base if (r + c) % 2 == 0 else alt
-				v.draw_rect(Rect2(fl.position.x + c * tw, fl.position.y + r * th, tw + 0.5, th + 0.5), rc)
-		for c in cols + 1:
-			v.draw_line(Vector2(fl.position.x + c * tw, fl.position.y), Vector2(fl.position.x + c * tw, fl.end.y), Color(0, 0, 0, 0.22), 0.8)
-		for r in rows + 1:
-			v.draw_line(Vector2(fl.position.x, fl.position.y + r * th), Vector2(fl.end.x, fl.position.y + r * th), Color(0, 0, 0, 0.22), 0.8)
-		if _quality == "high" and id == "desert":
-			for st in _decor:
-				v.draw_line(Vector2(fl.position.x + st.x * fl.size.x, fl.position.y + st.y * fl.size.y), Vector2(fl.position.x + st.x * fl.size.x + 14.0 * st.z, fl.position.y + st.y * fl.size.y + 8.0), Color(0, 0, 0, 0.18), 0.8)
-	var hh := fl.size.y * 0.5
-	ArtLib.duel_wash(v, Rect2(fl.position, Vector2(fl.size.x, hh)), Rect2(fl.position + Vector2(0.0, hh), Vector2(fl.size.x, hh)), 4.0, 0.1)
-	# centre emblem and start marks
-	var c0 := fl.get_center()
-	if _quality != "low":
-		ArtLib.spark(v, c0, 52.0, Color(Tok.GOLD, 0.22))
-	var glow := 0.5 + 0.5 * sin(_clock * 1.6) if id == "moonlight" else 0.0
-	v.draw_arc(c0, 34.0, 0.0, TAU, 48, Color(accent, 0.45 + 0.25 * glow), 2.2, true)
-	v.draw_arc(c0, 22.0, 0.0, TAU, 40, Color(accent, 0.3), 1.2, true)
-	for k in 8:
-		var ang := k * TAU / 8.0
-		v.draw_line(c0 + Vector2(cos(ang), sin(ang)) * 22.0, c0 + Vector2(cos(ang), sin(ang)) * 34.0, Color(accent, 0.4), 1.2)
-	v.draw_arc(SwordData.START_P1, 20.0, 0.0, TAU, 24, Color(Tok.RED, 0.45), 1.6, true)
-	v.draw_arc(SwordData.START_P2, 20.0, 0.0, TAU, 24, Color(Tok.BLUE, 0.45), 1.6, true)
-	# corner studs
-	for corner: Vector2 in [fl.position, Vector2(fl.end.x, fl.position.y), fl.end, Vector2(fl.position.x, fl.end.y)]:
-		v.draw_circle(corner + (fl.get_center() - corner).normalized() * 3.0, 3.2, accent.darkened(0.15))
-		v.draw_circle(corner + (fl.get_center() - corner).normalized() * 3.0 - Vector2(0.8, 0.8), 1.2, Color(1, 1, 1, 0.5))
-
-# ---- drawing: fighters -------------------------------------------------------------
 func _player_col(i: int) -> Color:
 	return Tok.RED if i == 0 else Tok.BLUE
 
@@ -429,210 +476,70 @@ func _draw_shadow(v: Control, i: int, off: Vector2) -> void:
 	var f := eng.fighters[i]
 	_xf(v, f.pos, 0.0, off)
 	var dead := f.state == "defeated"
-	v.draw_circle(Vector2(1.5, 3.5), SwordData.RADIUS * 1.05 * ART, Color(0, 0, 0, 0.28))
-	v.draw_arc(Vector2.ZERO, SwordData.RADIUS * 1.18 * ART, 0.0, TAU, 32, Color(_player_col(i), 0.25 if dead else 0.6), 1.7, true)
+	var w := SwordData.RADIUS * 2.9
+	v.draw_texture_rect(_tex_shadow, Rect2(Vector2(-w * 0.5, -w * 0.25) + Vector2(1.0, 6.0), Vector2(w, w * 0.5)), false, Color(1, 1, 1, 0.5 if dead else 0.9))
+	v.draw_arc(Vector2.ZERO, SwordData.RADIUS * 1.18, 0.0, TAU, 32, Color(_player_col(i), 0.22 if dead else 0.5), 1.5, true)
 
-func _body_tint(f: SwordEngine.Fighter, c: Color) -> Color:
-	if f.hit_flash > 0.0:
-		return c.lerp(Color(1.0, 0.6, 0.55), f.hit_flash / 0.25 * 0.6)
-	return c
-
-func _sword_angle(f: SwordEngine.Fighter) -> float:
-	# angle of the blade relative to the facing direction (0 = straight ahead, + = to the right)
-	var idle := -0.3
-	var sd := f.swing_dir
-	var sweep := 1.5 if f.kind == "heavy" else 1.2
-	var sp := eng.spec_of(f)
-	match f.state:
-		"windup":
-			var k := clampf(f.state_t / (float(sp["windup"]) * float(f.spec["time_scale"])), 0.0, 1.0)
-			return lerpf(idle, sweep * sd, k * k)
-		"attacking":
-			var k := clampf(f.state_t / (float(sp["active"]) * float(f.spec["time_scale"])), 0.0, 1.0)
-			return lerpf(sweep * sd, -sweep * sd, k)
-		"recovery":
-			var k := clampf(f.state_t / (float(sp["recovery"]) * float(f.spec["time_scale"])), 0.0, 1.0)
-			return lerpf(-sweep * sd, idle, k * k)
-		"hitstun":
-			return 0.9
-		"guardbreak":
-			return 1.2
-	return idle + sin(_clock * 2.2 + f.idx) * 0.04
-
+## A fighter: the Blender sprite for its heading and combat state. Frames of the attack/heavy/block/dodge strips are chosen from the
+## engine's own timers, so the swing you see is the swing being resolved. Heading buckets come from `face`; left headings mirror.
 func _draw_fighter(v: Control, i: int, off: Vector2) -> void:
 	var f := eng.fighters[i]
-	var ch := SwordData.character(_chars[i])
-	var prim := _col(ch["primary"] as String)
-	var sec := _col(ch["secondary"] as String)
+	var ar := _anim_for(i)
+	var an: String = ar[0]
+	var info: Dictionary = (_fdata["animations"] as Dictionary)[an]
+	var dm := _dir_for(f.face)
+	var dname: String = dm[0]
+	var mirror: bool = dm[1]
+	var who := "p1" if i == 0 else "p2"
+	var tex: Texture2D = _spr["%s_%s_%s" % [who, an, dname]]
+	var crop: Dictionary = ((_fdata["crops"] as Dictionary)[an] as Dictionary)[dname]
+	var nf := int(info["frames"])
+	var fi := int(ar[1])
+	if fi < 0:
+		var t := float(_anim_t[i]["t"])
+		if bool(info["loop"]):
+			fi = int(t * float(info["fps"])) % nf
+		else:
+			fi = mini(int(t * float(info["fps"])), nf - 1)
+	fi = clampi(fi, 0, nf - 1)
+	var cw := float(crop["w"])
+	var ch := float(crop["h"])
+	var pv := _fdata["pivot"] as Array
 	var dead := f.state == "defeated"
-	var win := (not eng.resolution.is_empty() and int(eng.resolution["winner"]) == i) or (not eng.result.is_empty() and int(eng.result["winner"]) == i)
-	var rot := f.face
-	var bob := 0.0
-	var squash := Vector2.ONE
-	if f.state == "windup":
-		squash = Vector2(0.94, 1.04)
-	elif f.state == "hitstun":
-		squash = Vector2(0.9, 1.08)
-	elif f.state == "attacking":
-		squash = Vector2(1.08, 0.94)
-	if win:
-		bob = sin(_clock * 9.0) * 1.2
-	var p := f.pos + Vector2(0.0, bob)
-	# afterimages while dodging
-	if f.state == "dodging" and _quality != "low":
+	var ch_col := _col(SwordData.character(_chars[i])["primary"] as String)
+	var mod := Color(1, 1, 1).lerp(ch_col, 0.12)
+	if f.hit_flash > 0.0:
+		mod = mod.lerp(Color(1.0, 0.6, 0.55), f.hit_flash / 0.25 * 0.6)
+	if dead:
+		mod.a = 0.85
+	if f.state == "dodging":
+		# afterimages while dodging (same frame, fading, trailing the dash)
 		for k in 3:
-			var gp := p - f.dodge_dir * (5.0 + k * 7.0)
-			_xf(v, gp, rot, off, ART)
-			v.draw_circle(Vector2.ZERO, 11.0, Color(prim, 0.22 - k * 0.06))
-			v.draw_circle(Vector2(1.0, 0.0), 7.0, Color(sec, 0.16 - k * 0.04))
-	_xf(v, p, rot, off, ART)
-	var al := 0.5 if dead else 1.0
-	# cape / back
-	var capec := _body_tint(f, sec.darkened(0.1))
-	if _chars[i] == "shadow":
-		capec = _body_tint(f, prim.darkened(0.45))
-	v.draw_colored_polygon(_ellipse(Vector2(-7.0, 0.0), 9.0 * squash.x, 12.5 * squash.y), Color(capec, al))
-	# feet stepping
-	var st := sin(f.phase * 2.0) * 6.0 if f.vel.length() > 20.0 else 0.0
-	for s: float in [-1.0, 1.0]:
-		v.draw_colored_polygon(_ellipse(Vector2(st * s + 1.0, s * 5.5), 5.0, 3.0), Color(Color("3A2E2A"), al))
-	# torso
-	var body := _body_tint(f, prim)
-	v.draw_colored_polygon(_ellipse(Vector2(0.0, 0.0), 9.5 * squash.x, 12.0 * squash.y), Color(body.darkened(0.25), al))
-	v.draw_colored_polygon(_ellipse(Vector2(0.5, 0.0), 8.2 * squash.x, 10.4 * squash.y), Color(body, al))
-	v.draw_colored_polygon(_ellipse(Vector2(2.0, -2.0), 3.6, 4.4), Color(body.lightened(0.2), 0.55 * al))
-	# belt / sash in the second colour
-	v.draw_line(Vector2(-2.0, -10.0), Vector2(-2.0, 10.0), Color(sec, al), 2.2, true)
-	v.draw_line(Vector2(2.5, -9.0), Vector2(2.5, 9.0), Color(_player_col(i), al), 2.0, true)
-	# shoulders
-	for s: float in [-1.0, 1.0]:
-		var sc := body.lightened(0.12) if _chars[i] != "warrior" else Color("E0B48A")
-		v.draw_circle(Vector2(0.0, s * 11.0), 4.8, Color(sc.darkened(0.2), al))
-		v.draw_circle(Vector2(0.0, s * 11.0) + Vector2(0.4, -0.4), 4.0, Color(sc, al))
-	# off hand: shield (guardian always carries a big one; everyone raises a small one when blocking)
-	var blocking := f.state == "blocking"
-	if _chars[i] == "guardian" or blocking:
-		var big := _chars[i] == "guardian"
-		var sr := 9.5 if big else 7.0
-		var spos := Vector2(7.0 if blocking else 3.0, -11.0 if not blocking else -6.5)
-		v.draw_circle(spos, sr, Color(sec.darkened(0.3), al))
-		v.draw_circle(spos, sr * 0.82, Color(prim.lightened(0.1), al))
-		v.draw_circle(spos, sr * 0.28, Color(sec, al))
-	else:
-		v.draw_circle(Vector2(5.0, -10.0), 2.6, Color("E8B98F", al))
-	# head
-	_draw_head(v, i, f, prim, sec, al)
-	# sword (drawn in the hand on the right side of the fighter)
-	if not dead:
-		_draw_sword(v, i, f, ch, win)
+			_sprite_at(v, tex, f.pos - f.dodge_dir * (5.0 + k * 7.0), off, mirror, crop, fi, cw, ch, pv, Color(1, 1, 1, 0.22 - k * 0.06))
+	_sprite_at(v, tex, f.pos, off, mirror, crop, fi, cw, ch, pv, mod)
+	# sword trail while the blade is moving (active + early recovery), tinted by the fighter
+	if _quality != "low" and (f.state == "attacking" or (f.state == "recovery" and _trail_t[i] < 0.14)):
+		var a := 1.0 - _trail_t[i] / 0.14 if f.state == "recovery" else 1.0
+		var hv := f.kind == "heavy"
+		var reach := float(SwordData.HEAVY["range"] if hv else SwordData.LIGHT["range"])
+		var ks := _s * reach / 128.0
+		v.draw_set_transform(_org + off + f.pos * _s, f.face, Vector2(ks, ks if f.swing_dir >= 0.0 else -ks))
+		v.draw_texture_rect(_tex_trail, Rect2(Vector2(-128, -128), Vector2(256, 256)), false, Color(Color(1, 0.95, 0.85).lerp(_player_col(i), 0.35), 0.75 * clampf(a, 0.0, 1.0)))
+	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if f.state == "guardbreak":
 		for k in 3:
 			var ang := _clock * 5.0 + k * TAU / 3.0
-			v.draw_set_transform(_org + off + p * _s, 0.0, Vector2(_s * ART, _s * ART))
-			v.draw_circle(Vector2(cos(ang), sin(ang)) * 11.0, 2.2, Color(Tok.GOLD))
-			v.draw_set_transform(_org + off + p * _s, rot, Vector2(_s * ART, _s * ART))
-	if blocking and f.block_t <= SwordData.PERFECT_WINDOW:
-		v.draw_arc(Vector2.ZERO, 17.0, -SwordData.BLOCK_ARC, SwordData.BLOCK_ARC, 18, Color("9FE3FF", 0.9), 1.8, true)
-	elif blocking:
-		v.draw_arc(Vector2.ZERO, 17.0, -SwordData.BLOCK_ARC, SwordData.BLOCK_ARC, 18, Color("DDE8FF", 0.35), 1.2, true)
-	if win and _quality != "low":
-		v.draw_set_transform(_org + off + p * _s, 0.0, Vector2(_s * ART, _s * ART))
-		for k in 5:
-			var ang := _clock * 2.0 + k * TAU / 5.0
-			var rr := 20.0 + 2.0 * sin(_clock * 6.0 + k)
-			v.draw_circle(Vector2(cos(ang), sin(ang)) * rr, 1.8, Color(Tok.GOLD, 0.9))
-
-func _draw_head(v: Control, i: int, f: SwordEngine.Fighter, prim: Color, sec: Color, al: float) -> void:
-	var id := _chars[i]
-	var hc := _body_tint(f, Color("E8B98F"))
-	var helm := _body_tint(f, prim.lightened(0.18))
-	match id:
-		"shadow":
-			v.draw_circle(Vector2(1.5, 0.0), 7.6, Color(prim.darkened(0.55), al))
-			v.draw_circle(Vector2(2.5, 0.0), 6.4, Color(prim.darkened(0.3), al))
-			v.draw_circle(Vector2(6.0, -2.2), 1.1, Color(sec, al))
-			v.draw_circle(Vector2(6.0, 2.2), 1.1, Color(sec, al))
-			v.draw_colored_polygon(PackedVector2Array([Vector2(-5, -2), Vector2(-14, 0), Vector2(-5, 2)]), Color(sec.darkened(0.2), al))
-		"samurai":
-			v.draw_circle(Vector2(1.0, 0.0), 7.0, Color(hc, al))
-			v.draw_circle(Vector2(0.0, 0.0), 6.4, Color("1F1A1A", al))                  # hair
-			v.draw_circle(Vector2(-6.5, 0.0), 2.6, Color("1F1A1A", al))                 # topknot
-			v.draw_line(Vector2(2.5, -6.6), Vector2(2.5, 6.6), Color(sec, al), 1.8, true)  # headband
-			v.draw_circle(Vector2(5.4, -2.0), 0.9, Color("2A1E1A", al))
-			v.draw_circle(Vector2(5.4, 2.0), 0.9, Color("2A1E1A", al))
-		"warrior":
-			v.draw_circle(Vector2(1.0, 0.0), 7.4, Color(helm.darkened(0.1), al))
-			v.draw_circle(Vector2(1.5, 0.0), 6.2, Color(helm, al))
-			for s: float in [-1.0, 1.0]:                                                # horns
-				v.draw_colored_polygon(PackedVector2Array([Vector2(0, s * 6.0), Vector2(-1.5, s * 12.5), Vector2(3.5, s * 7.5)]), Color("F2E3C6", al))
-			v.draw_line(Vector2(7.0, -3.0), Vector2(7.0, 3.0), Color("2A1E1A", al), 1.4, true)
-		"guardian":
-			v.draw_circle(Vector2(1.0, 0.0), 7.8, Color(helm.darkened(0.15), al))
-			v.draw_circle(Vector2(1.5, 0.0), 6.6, Color(helm, al))
-			v.draw_line(Vector2(-5.0, 0.0), Vector2(6.0, 0.0), Color(sec, al), 2.4, true)
-			v.draw_line(Vector2(7.0, -3.2), Vector2(7.0, 3.2), Color("2A1E1A", al), 1.4, true)
-		"champion":
-			v.draw_circle(Vector2(1.0, 0.0), 7.4, Color(helm.darkened(0.1), al))
-			v.draw_circle(Vector2(1.5, 0.0), 6.2, Color(helm, al))
-			for k in 5:                                                                  # crown points
-				var ang := -1.2 + k * 0.6
-				v.draw_colored_polygon(PackedVector2Array([Vector2(cos(ang - 0.18), sin(ang - 0.18)) * 6.4 + Vector2(1.0, 0), Vector2(cos(ang), sin(ang)) * 10.0 + Vector2(1.0, 0), Vector2(cos(ang + 0.18), sin(ang + 0.18)) * 6.4 + Vector2(1.0, 0)]), Color(Tok.GOLD, al))
-			v.draw_line(Vector2(7.0, -3.0), Vector2(7.0, 3.0), Color("2A1E1A", al), 1.4, true)
-		_:   # knight
-			v.draw_circle(Vector2(1.0, 0.0), 7.6, Color(helm.darkened(0.15), al))
-			v.draw_circle(Vector2(1.5, 0.0), 6.4, Color(helm, al))
-			v.draw_line(Vector2(-8.0, 0.0), Vector2(5.0, 0.0), Color(sec, al), 2.6, true)   # plume
-			v.draw_line(Vector2(7.0, -3.2), Vector2(7.0, 3.2), Color("2A1E1A", al), 1.4, true)
-	if f.state == "hitstun" or f.state == "guardbreak":
-		# dazed brow line
-		v.draw_line(Vector2(4.5, -4.0), Vector2(6.5, -2.0), Color(0, 0, 0, 0.6), 1.0, true)
-		v.draw_line(Vector2(4.5, 4.0), Vector2(6.5, 2.0), Color(0, 0, 0, 0.6), 1.0, true)
-
-func _draw_sword(v: Control, i: int, f: SwordEngine.Fighter, ch: Dictionary, win: bool) -> void:
-	var heavy := f.kind == "heavy" and (f.state == "windup" or f.state == "attacking" or f.state == "recovery")
-	var blen := 27.0 + (5.0 if heavy else 0.0)
-	var hand := Vector2(4.0, 11.0)
-	var a := _sword_angle(f)
+			v.draw_circle(_org + off + (f.pos + Vector2(cos(ang), sin(ang)) * 14.0 - Vector2(0, 8)) * _s, 3.5, Tok.GOLD)
 	if f.state == "blocking":
-		hand = Vector2(8.0, 7.0)
-		a = -1.3
-	elif win:
-		hand = Vector2(5.0, 10.0)
-		a = -0.2 + sin(_clock * 8.0) * 0.12
-	var dir := Vector2.from_angle(a)
-	var perp := Vector2(-dir.y, dir.x)
-	var tip := hand + dir * blen
-	# swing trail
-	if (f.state == "attacking" or (f.state == "recovery" and f.state_t < 0.12)) and _quality != "low":
-		var sd := f.swing_dir
-		var sweep := 1.5 if f.kind == "heavy" else 1.2
-		var from := sweep * sd
-		var to := a if f.state == "attacking" else -sweep * sd
-		var col := Color("FFB45A") if f.kind == "heavy" else Color("FFFFFF")
-		var fade := 1.0 if f.state == "attacking" else 1.0 - f.state_t / 0.12
-		v.draw_arc(hand, blen - 2.0, minf(from, to), maxf(from, to), 14, Color(col, 0.55 * fade), 6.0 if heavy else 4.0, true)
-		v.draw_arc(hand, blen - 2.0, minf(from, to), maxf(from, to), 14, Color(col, 0.85 * fade), 1.6, true)
-	if heavy and f.state == "windup":
-		v.draw_circle(tip, 3.5 + 2.0 * sin(_clock * 20.0), Color("FFB45A", 0.4))
-	# arm
-	v.draw_line(Vector2(0.0, 11.0), hand, Color(_col(ch["primary"] as String).darkened(0.15)), 3.2, true)
-	v.draw_circle(hand, 2.4, Color("E8B98F"))
-	# blade, edge highlight, crossguard, grip, pommel
-	var steel := Color("C9D4E0")
-	v.draw_line(hand + dir * 3.0, tip, steel.darkened(0.25), 3.6, true)
-	v.draw_line(hand + dir * 3.0, tip, steel, 2.4, true)
-	v.draw_line(hand + dir * 4.0 + perp * 0.5, tip - dir * 2.0 + perp * 0.5, Color(1, 1, 1, 0.85), 0.8, true)
-	v.draw_colored_polygon(PackedVector2Array([tip + perp * 1.2, tip + dir * 3.5, tip - perp * 1.2]), steel)
-	v.draw_line(hand + dir * 3.2 - perp * 3.6, hand + dir * 3.2 + perp * 3.6, Color(Tok.GOLD), 1.9, true)
-	v.draw_line(hand - dir * 3.0, hand + dir * 2.6, Color("5A3C1E"), 2.0, true)
-	v.draw_circle(hand - dir * 3.2, 1.3, Color(Tok.GOLD))
+		v.draw_set_transform(_org + off + f.pos * _s, f.face, Vector2(_s, _s))
+		var perfect := f.block_t <= SwordData.PERFECT_WINDOW
+		v.draw_arc(Vector2.ZERO, 19.0, -SwordData.BLOCK_ARC, SwordData.BLOCK_ARC, 18, Color("9FE3FF", 0.9) if perfect else Color("DDE8FF", 0.35), 1.8 if perfect else 1.2, true)
+		v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-func _ellipse(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for k in 20:
-		var ang := TAU * k / 20.0
-		pts.append(c + Vector2(cos(ang) * rx, sin(ang) * ry))
-	return pts
+func _sprite_at(v: Control, tex: Texture2D, pos: Vector2, off: Vector2, mirror: bool, crop: Dictionary, fi: int, cw: float, ch: float, pv: Array, mod: Color) -> void:
+	v.draw_set_transform(_org + off + pos * _s, 0.0, Vector2(-_s if mirror else _s, _s))
+	var dst := Rect2(Vector2(-float(pv[0]) + float(crop["x"]), -float(pv[1]) + float(crop["y"])) * SPX, Vector2(cw, ch) * SPX)
+	v.draw_texture_rect_region(tex, dst, Rect2(fi * cw, 0.0, cw, ch), mod)
 
 func _draw_effects(v: Control) -> void:
 	for e in eng.effects:
@@ -713,56 +620,30 @@ func _draw_hud(v: Control) -> void:
 	var cy := _org.y + _floor_centre().y * _s
 	var half := SwordData.FLOOR.size.y * 0.5 * _s + 22.0 * _s
 	_hud_chip(v, 0, Vector2(_vp.x * 0.5, cy + half + 90.0), 0.0)
-	_hud_chip(v, 1, Vector2(_vp.x * 0.5, maxf(cy - half - 90.0, 130.0)), PI if mode == "local" else 0.0)
-
-func _round_button(v: Control, c: Vector2, rad: float, col: Color, enabled: bool, pressed: bool, ring_prog: float) -> void:
-	var r := rad * (0.94 if pressed else 1.0)
-	v.draw_circle(c + Vector2(0.0, 10.0), r, Color(0, 0, 0, 0.35))
-	v.draw_circle(c, r, (col if enabled else col.darkened(0.6)).darkened(0.35))
-	v.draw_circle(c - Vector2(0.0, 6.0), r * 0.9, col if enabled else col.darkened(0.55))
-	v.draw_arc(c - Vector2(0, 6.0), r * 0.72, PI * 1.1, PI * 1.6, 12, Color(1, 1, 1, 0.35 if enabled else 0.12), 8.0, true)
-	if ring_prog >= 0.0:
-		v.draw_arc(c, r + 12.0, -PI * 0.5, -PI * 0.5 + TAU * ring_prog, 48, Tok.GOLD if ring_prog >= 1.0 else Color(Tok.IVORY, 0.6), 7.0, true)
+	_hud_chip(v, 1, Vector2(_vp.x * 0.5, maxf(cy - half - 90.0, safe.y + 120.0)), PI if mode == "local" else 0.0)
 
 func _draw_buttons(v: Control, i: int, rot: float) -> void:
 	var f := eng.fighters[i]
 	var col := _player_col(i)
-	var ica := Tok.IVORY
-	# Attack: a sword
-	var c: Vector2 = _btn[i][0]
 	var has_st := f.stamina >= float(SwordData.LIGHT["stamina"])
-	_round_button(v, c, 125.0, col, has_st, _down[i][0], -1.0)
+	# Attack: hold for the heavy swing (ring shows the charge)
+	var c: Vector2 = _btn[i][0]
+	v.draw_set_transform(c, rot, Vector2.ONE)
+	ControlArt.round_button(v, Vector2.ZERO, 118.0, col, "attack", {"down": _down[i][0], "disabled": not has_st})
 	if _down[i][0] and f.held_t >= SwordData.HEAVY_HOLD:
-		v.draw_arc(c, 138.0, 0.0, TAU, 40, Color(Tok.GOLD, 0.9), 7.0, true)
+		v.draw_arc(Vector2.ZERO, 136.0, 0.0, TAU, 40, Color(Tok.GOLD, 0.9), 7.0, true)
 	elif _down[i][0]:
-		v.draw_arc(c, 138.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(f.held_t / SwordData.HEAVY_HOLD, 0.0, 1.0), 40, Color(Tok.IVORY, 0.8), 7.0, true)
-	v.draw_set_transform(c, rot, Vector2.ONE)
-	var cc := ica if has_st else Color(ica, 0.4)
-	v.draw_colored_polygon(PackedVector2Array([Vector2(-9, -72), Vector2(9, -72), Vector2(13, 16), Vector2(-13, 16)]), cc)
-	v.draw_colored_polygon(PackedVector2Array([Vector2(0, -92), Vector2(9, -72), Vector2(-9, -72)]), cc)
-	v.draw_rect(Rect2(-36, 16, 72, 14), Color(Tok.GOLD if has_st else Color(Tok.GOLD, 0.4)))
-	v.draw_rect(Rect2(-7, 30, 14, 34), Color("5A3C1E"))
-	v.draw_circle(Vector2(0, 68), 9.0, Tok.GOLD)
+		v.draw_arc(Vector2.ZERO, 136.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(f.held_t / SwordData.HEAVY_HOLD, 0.0, 1.0), 40, Color(Tok.IVORY, 0.8), 7.0, true)
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# Block: a shield
 	c = _btn[i][1]
-	var can_block := f.stamina > 0.0
-	_round_button(v, c, 88.0, Color("3E7BD8"), can_block, _down[i][1], -1.0)
 	v.draw_set_transform(c, rot, Vector2.ONE)
-	var cb := ica if can_block else Color(ica, 0.4)
-	v.draw_colored_polygon(PackedVector2Array([Vector2(-38, -42), Vector2(38, -42), Vector2(38, 4), Vector2(0, 48), Vector2(-38, 4)]), cb)
-	v.draw_colored_polygon(PackedVector2Array([Vector2(-24, -28), Vector2(24, -28), Vector2(24, 0), Vector2(0, 30), Vector2(-24, 0)]), Color(0.18, 0.4, 0.8, 0.9))
+	ControlArt.round_button(v, Vector2.ZERO, 84.0, Color("3E7BD8"), "guard", {"down": _down[i][1], "disabled": f.stamina <= 0.0, "active": f.state == "blocking"})
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# Dodge: a dash chevron with a cooldown ring
 	c = _btn[i][2]
 	var ready := f.dodge_cd <= 0.0 and f.stamina >= SwordData.DODGE_COST
-	var prog := 1.0 if f.dodge_cd <= 0.0 else 1.0 - f.dodge_cd / SwordData.DODGE_COOLDOWN
-	_round_button(v, c, 88.0, Color("3FB27F"), ready, _down[i][2], prog)
+	var cd := 0.0 if f.dodge_cd <= 0.0 else clampf(f.dodge_cd / SwordData.DODGE_COOLDOWN, 0.0, 1.0)
 	v.draw_set_transform(c, rot, Vector2.ONE)
-	var cd := ica if ready else Color(ica, 0.4)
-	for k in 2:
-		var x := -26.0 + k * 34.0
-		v.draw_colored_polygon(PackedVector2Array([Vector2(x - 14, -38), Vector2(x + 18, 0), Vector2(x - 14, 38), Vector2(x - 24, 28), Vector2(x, 0), Vector2(x - 24, -28)]), cd)
+	ControlArt.round_button(v, Vector2.ZERO, 84.0, Color("3FB27F"), "dodge", {"down": _down[i][2], "disabled": not ready and cd <= 0.0, "cooldown": cd})
 	v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_stick(v: Control, i: int) -> void:
@@ -774,14 +655,7 @@ func _draw_stick(v: Control, i: int) -> void:
 	if active:
 		base = vis["center"]
 		knob = vis["pos"]
-	var al := 0.9 if active else 0.45
-	v.draw_circle(base, 150.0, Color(0, 0, 0, 0.28 * al))
-	v.draw_arc(base, 150.0, 0.0, TAU, 56, Color(col, al), 8.0, true)
-	v.draw_arc(base, 106.0, 0.0, TAU, 48, Color(Tok.IVORY, 0.12 * al), 3.0, true)
-	v.draw_circle(knob + Vector2(0.0, 7.0), 70.0, Color(0, 0, 0, 0.35 * al))
-	v.draw_circle(knob, 70.0, Color(col.darkened(0.3), al))
-	v.draw_circle(knob - Vector2(0, 5.0), 62.0, Color(col, al))
-	v.draw_arc(knob - Vector2(0, 5.0), 44.0, PI * 1.1, PI * 1.6, 10, Color(1, 1, 1, 0.4 * al), 6.0, true)
+	ControlArt.joystick(v, base, 140.0, knob - base, active, col)
 
 func _draw_controls(v: Control) -> void:
 	_draw_stick(v, 0)

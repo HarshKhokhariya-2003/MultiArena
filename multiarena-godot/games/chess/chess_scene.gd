@@ -542,7 +542,7 @@ func _game_process(d: float, _a: float) -> void:
 		_idle_t = 0.0
 		_gv.queue_redraw()
 	_hud_t += d
-	if phase != "anim" and _hud_t > 0.2:
+	if phase != "anim" and _hud_t > (0.2 if clock_ms > 0 else 0.5):
 		_hud_t = 0.0
 		_hv.queue_redraw()
 
@@ -558,14 +558,14 @@ func _paint_static() -> void:
 	ArtLib.rr(c, b.grow(24.0), _c(str(thm["frame"])), 30.0)
 	_duel_edge(c, b.grow(24.0))
 	ArtLib.rr(c, b.grow(12.0), _c(str(thm["frame2"])), 24.0)
-	for r in 8:
-		for cc in 8:
-			var sq := r * 8 + cc
-			var rect := _sq_rect(sq)
-			var dark := (r + cc) % 2 == 1
-			c.draw_rect(rect, _c(str(thm["dark"])) if dark else _c(str(thm["light"])))
-			if neon:
-				c.draw_rect(rect.grow(-2.0), Color(_c(str(thm["ink"])), 0.12), false, 2.0)
+	# squares: one baked board texture (a1 bottom-left); rotated half a turn when the board is flipped
+	var bt := _art("board_%s" % str(thm["id"]))
+	if flipped:
+		c.draw_set_transform(b.get_center(), PI, Vector2.ONE)
+		c.draw_texture_rect(bt, Rect2(-b.size * 0.5, b.size), false)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		c.draw_texture_rect(bt, b, false)
 	var lab := Color(_c(str(thm["ink"])), 0.8)
 	for i in 8:
 		var file_i := 7 - i if flipped else i
@@ -638,16 +638,16 @@ func _paint_board(c: Control) -> void:
 	var acc := _c(str(thm["accent"]))
 	if game.move_count() > 0 and phase != "anim":
 		var lm := game.last_move()
-		c.draw_rect(_sq_rect(lm["from"]), Color(acc, 0.3))
-		c.draw_rect(_sq_rect(lm["to"]), Color(acc, 0.42))
+		c.draw_texture_rect(_art("fx_lastmove"), _sq_rect(lm["from"]), false, Color(acc, 0.55))
+		c.draw_texture_rect(_art("fx_lastmove"), _sq_rect(lm["to"]), false, Color(acc, 0.8))
 	if bool(game.status()["check"]) and phase != "anim":
 		var ks := game.pos.king_square(game.pos.turn)
 		if ks >= 0:
 			var kc := _center(ks)
-			c.draw_circle(kc, cs * 0.62, Color(_c(str(thm["check"])), 0.25))
-			c.draw_circle(kc, cs * 0.46, Color(_c(str(thm["check"])), 0.45))
+			var gs := cs * 1.5
+			c.draw_texture_rect(_art("fx_check"), Rect2(kc - Vector2(gs, gs) * 0.5, Vector2(gs, gs)), false, Color(_c(str(thm["check"])), 0.9))
 	if sel >= 0:
-		c.draw_rect(_sq_rect(sel), Color(acc, 0.55))
+		c.draw_texture_rect(_art("fx_select"), _sq_rect(sel), false, Color(acc, 0.95))
 	if _flash_t > 0.0 and _flash_sq >= 0:
 		c.draw_rect(_sq_rect(_flash_sq), Color(1, 0.3, 0.3, 0.5 * _flash_t / 0.4))
 	if not hint_move.is_empty():
@@ -658,10 +658,10 @@ func _paint_board(c: Control) -> void:
 	for t in targets:
 		var tc := _center(t)
 		if game.pos.board[t] != 0 or (sel >= 0 and absi(game.pos.board[sel]) == 1 and (t & 7) != (sel & 7)):
-			c.draw_arc(tc, cs * 0.42, 0.0, TAU, 32, Color(acc, 0.95), 7.0)
+			c.draw_texture_rect(_art("fx_capture"), _sq_rect(t), false, Color(acc, 0.95))
 		else:
-			c.draw_circle(tc, cs * 0.16, Color(0, 0, 0, 0.3))
-			c.draw_circle(tc, cs * 0.11, Color(acc, 0.95))
+			var ds := cs * 0.42
+			c.draw_texture_rect(_art("fx_dot"), Rect2(tc - Vector2(ds, ds) * 0.5, Vector2(ds, ds)), false, Color(acc, 0.95))
 
 func _paint_pieces(c: Control) -> void:
 	var cs := _cs()
@@ -744,129 +744,24 @@ func _paint_promo(c: Control) -> void:
 func _piece_tone(white: bool, key: String) -> Color:
 	return _c(str(pst[("l" if white else "d") + key]))
 
-static var _pdata := {}
+static var _art_cache: Dictionary = {}
 
-static func _rect_pts(x0: float, y0: float, x1: float, y1: float) -> Array:
-	return [Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)]
+static func _art(name: String) -> Texture2D:
+	if not _art_cache.has(name):
+		_art_cache[name] = load("res://assets/sprites/chess2/%s.png" % name)
+	return _art_cache[name]
 
-static func _ellipse(cx: float, cy: float, rx: float, ry: float) -> Array:
-	var out: Array = []
-	for i in 20:
-		var a := TAU * float(i) / 20.0
-		out.append(Vector2(cx + cos(a) * rx, cy + sin(a) * ry))
-	return out
+## Atlas column per engine piece type (1 pawn .. 6 king): the art is ordered king, queen, rook, bishop, knight, pawn.
+const ATLAS_COL := {6: 0, 5: 1, 4: 2, 3: 3, 2: 4, 1: 5}
 
-## Shapes of one piece in unit coordinates (y down, base near +0.42), built into meshes once and reused every frame.
-static func _piece_data(type: int) -> Dictionary:
-	if _pdata.has(type):
-		return _pdata[type]
-	var shapes: Array = []
-	var balls: Array = []
-	match type:
-		1:
-			shapes = [[Vector2(-0.2, 0.28), Vector2(-0.12, -0.04), Vector2(0.12, -0.04), Vector2(0.2, 0.28)], _ellipse(0.0, -0.2, 0.14, 0.14), _rect_pts(-0.16, -0.1, 0.16, -0.03)]
-		2:
-			shapes = [[Vector2(-0.26, 0.28), Vector2(-0.22, 0.0), Vector2(-0.36, -0.04), Vector2(-0.38, -0.14), Vector2(-0.16, -0.36), Vector2(-0.12, -0.46), Vector2(-0.02, -0.38), Vector2(0.12, -0.3), Vector2(0.24, -0.08), Vector2(0.24, 0.28)]]
-		3:
-			shapes = [[Vector2(-0.2, 0.28), Vector2(-0.1, -0.08), Vector2(0.1, -0.08), Vector2(0.2, 0.28)], _ellipse(0.0, -0.26, 0.13, 0.19), _rect_pts(-0.15, -0.12, 0.15, -0.05)]
-			balls = [[Vector2(0, -0.48), 0.05]]
-		4:
-			shapes = [[Vector2(-0.22, 0.28), Vector2(-0.16, -0.18), Vector2(0.16, -0.18), Vector2(0.22, 0.28)], _rect_pts(-0.26, -0.3, 0.26, -0.17), _rect_pts(-0.26, -0.42, -0.14, -0.3), _rect_pts(-0.06, -0.42, 0.06, -0.3), _rect_pts(0.14, -0.42, 0.26, -0.3)]
-		5:
-			shapes = [[Vector2(-0.22, 0.28), Vector2(-0.12, -0.06), Vector2(0.12, -0.06), Vector2(0.22, 0.28)], [Vector2(-0.22, -0.05), Vector2(-0.28, -0.34), Vector2(-0.14, -0.2), Vector2(-0.07, -0.4), Vector2(0.0, -0.22), Vector2(0.07, -0.4), Vector2(0.14, -0.2), Vector2(0.28, -0.34), Vector2(0.22, -0.05)]]
-			balls = [[Vector2(-0.28, -0.38), 0.045], [Vector2(-0.07, -0.44), 0.045], [Vector2(0.07, -0.44), 0.045], [Vector2(0.28, -0.38), 0.045]]
-		6:
-			shapes = [[Vector2(-0.22, 0.28), Vector2(-0.12, -0.06), Vector2(0.12, -0.06), Vector2(0.22, 0.28)], [Vector2(-0.2, -0.05), Vector2(-0.22, -0.24), Vector2(-0.08, -0.32), Vector2(0.08, -0.32), Vector2(0.22, -0.24), Vector2(0.2, -0.05)], _rect_pts(-0.03, -0.54, 0.03, -0.3), _rect_pts(-0.1, -0.48, 0.1, -0.42)]
-	var foot: Array = [_rect_pts(-0.32, 0.3, 0.32, 0.4), _rect_pts(-0.25, 0.26, 0.25, 0.31)]
-	var all: Array = foot + shapes
-	var verts := PackedVector2Array()
-	var idx := PackedInt32Array()
-	var lines: Array[PackedVector2Array] = []
-	var lights: Array[Vector2] = []
-	for sh in all:
-		var pts := PackedVector2Array()
-		for q in sh:
-			pts.append(q as Vector2)
-		var tri := Geometry2D.triangulate_polygon(pts)
-		if tri.is_empty():
-			continue
-		var base := verts.size()
-		verts.append_array(pts)
-		for t in tri:
-			idx.append(base + t)
-		var closed := pts.duplicate()
-		closed.append(pts[0])
-		lines.append(closed)
-	for sh in shapes:
-		var minx := 9.0
-		var maxx := -9.0
-		var sy := 0.0
-		for q in sh:
-			minx = minf(minx, (q as Vector2).x)
-			maxx = maxf(maxx, (q as Vector2).x)
-			sy += (q as Vector2).y
-		if maxx - minx > 0.12:
-			lights.append(Vector2(minx + (maxx - minx) * 0.28, sy / float(sh.size()) - 0.02))
-	var mesh := ArrayMesh.new()
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = verts
-	arr[Mesh.ARRAY_INDEX] = idx
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var sp := PackedVector2Array()
-	for q in _ellipse(0.03, 0.43, 0.36, 0.06):
-		sp.append(q as Vector2)
-	var sarr := []
-	sarr.resize(Mesh.ARRAY_MAX)
-	sarr[Mesh.ARRAY_VERTEX] = sp
-	sarr[Mesh.ARRAY_INDEX] = Geometry2D.triangulate_polygon(sp)
-	var smesh := ArrayMesh.new()
-	smesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sarr)
-	var d := {"mesh": mesh, "shadow": smesh, "lines": lines, "balls": balls, "lights": lights}
-	_pdata[type] = d
-	return d
-
-## One piece. `size` is the piece's width in pixels (about one board square).
+## One piece from the style's baked atlas (one draw call + one for the soft shadow). `size` is about one board square wide.
 func _piece(c: Control, ctr: Vector2, size: float, type: int, white: bool, a: float) -> void:
-	var d := _piece_data(type)
-	var base := _piece_tone(white, "b")
-	var hi := _piece_tone(white, "h")
-	var lo := _piece_tone(white, "l")
-	var edge := _piece_tone(white, "e")
-	var fin := str(pst["finish"])
-	var s := size
-	var o := ctr + Vector2(0, -0.02 * s)
-	if fin == "crystal":
-		base = Color(base, 0.8)
-	var sc := Vector2(s, s)
-	c.draw_mesh(d["shadow"], null, Transform2D(0.0, sc, 0.0, o), Color(0, 0, 0, 0.25 * a))
-	c.draw_mesh(d["mesh"], null, Transform2D(0.0, sc, 0.0, o + Vector2(0.02, 0.025) * s), Color(lo, a))
-	c.draw_mesh(d["mesh"], null, Transform2D(0.0, sc, 0.0, o), Color(base, a))
-	for b in d["balls"]:
-		c.draw_circle(o + (b[0] as Vector2) * s, float(b[1]) * s, Color(base, a))
-	for l in d["lights"]:
-		c.draw_circle(o + (l as Vector2) * s, 0.045 * s, Color(hi, 0.7 * a))
-	match fin:
-		"wood":
-			for k in 3:
-				c.draw_arc(o + Vector2(0, 0.1) * s, (0.08 + 0.05 * k) * s, 0.2, 2.9, 10, Color(lo, 0.35 * a), maxf(1.2, 0.012 * s))
-		"metal":
-			c.draw_line(o + Vector2(-0.3, 0.35) * s, o + Vector2(0.3, 0.35) * s, Color(hi, 0.8 * a), maxf(1.5, 0.014 * s))
-		"marble":
-			c.draw_line(o + Vector2(-0.12, 0.2) * s, o + Vector2(0.1, -0.02) * s, Color(lo, 0.45 * a), maxf(1.2, 0.01 * s))
-			c.draw_line(o + Vector2(0.08, 0.24) * s, o + Vector2(0.16, 0.08) * s, Color(lo, 0.4 * a), maxf(1.2, 0.01 * s))
-		"carved":
-			c.draw_line(o + Vector2(-0.15, 0.1) * s, o + Vector2(0.15, 0.1) * s, Color(lo, 0.55 * a), maxf(1.5, 0.014 * s))
-			c.draw_line(o + Vector2(-0.12, 0.17) * s, o + Vector2(0.12, 0.17) * s, Color(lo, 0.45 * a), maxf(1.5, 0.012 * s))
-	c.draw_set_transform(o, 0.0, sc)
-	var lw := maxf(1.6, 0.014 * s) / s
-	for pl in d["lines"]:
-		c.draw_polyline(pl, Color(edge, 0.85 * a), lw)
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if type == 2:
-		c.draw_circle(o + Vector2(-0.17, -0.22) * s, 0.025 * s, Color(edge, a))
-	if type == 3:
-		c.draw_line(o + Vector2(-0.03, -0.32) * s, o + Vector2(0.07, -0.2) * s, Color(edge, a), maxf(2.0, 0.02 * s))
+	var atlas := _art("pieces_%s" % str(pst["id"]))
+	var k := size / 128.0
+	var anchor := ctr + Vector2(0.0, size * 0.4)
+	c.draw_texture_rect(_art("piece_shadow"), Rect2(anchor - Vector2(64.0, 32.0) * k, Vector2(128.0, 64.0) * k), false, Color(1, 1, 1, 0.8 * a))
+	var src := Rect2(ATLAS_COL[type] * 128.0, 0.0 if white else 160.0, 128.0, 160.0)
+	c.draw_texture_rect_region(atlas, Rect2(anchor - Vector2(64.0, 140.0) * k, Vector2(128.0, 160.0) * k), src, Color(1, 1, 1, a))
 
 func _paint_buttons(c: Control) -> void:
 	if undo_req >= 0:
