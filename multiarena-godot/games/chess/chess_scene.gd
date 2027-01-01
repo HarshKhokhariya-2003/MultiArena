@@ -124,6 +124,8 @@ func _new_game() -> void:
 		player_names = [Save.profile_name("You"), "Computer"]
 	stats = [{"moves": 0, "captures": 0, "checks": 0, "hints": 0, "undos": 0}, {"moves": 0, "captures": 0, "checks": 0, "hints": 0, "undos": 0}]
 	game = ChessGame.new()
+	if OS.is_debug_build() and a.has("fen"):
+		game = ChessGame.new(ChessPos.from_fen(str(a["fen"])))  # debug-only test position hook
 	if _sv != null:
 		_sv.queue_redraw()
 	sel = -1
@@ -416,7 +418,9 @@ func _end_match() -> void:
 		life.finish_match(-1)
 	else:
 		var wp := _player_of(w)
-		life.scores = [1, 0] if wp == 0 else [0, 1]
+		var sc: Array[int] = [0, 0]
+		sc[wp] = 1
+		life.scores = sc
 		life.finish_match(wp)
 
 # ---- undo, hint, resign ---------------------------------------------------------------------
@@ -644,7 +648,7 @@ func _paint_board(c: Control) -> void:
 		var ks := game.pos.king_square(game.pos.turn)
 		if ks >= 0:
 			var kc := _center(ks)
-			var gs := cs * 1.5
+			var gs := cs * 1.9
 			c.draw_texture_rect(_art("fx_check"), Rect2(kc - Vector2(gs, gs) * 0.5, Vector2(gs, gs)), false, Color(_c(str(thm["check"])), 0.9))
 	if sel >= 0:
 		c.draw_texture_rect(_art("fx_select"), _sq_rect(sel), false, Color(acc, 0.95))
@@ -660,7 +664,8 @@ func _paint_board(c: Control) -> void:
 		if game.pos.board[t] != 0 or (sel >= 0 and absi(game.pos.board[sel]) == 1 and (t & 7) != (sel & 7)):
 			c.draw_texture_rect(_art("fx_capture"), _sq_rect(t), false, Color(acc, 0.95))
 		else:
-			var ds := cs * 0.42
+			var ds := cs * 0.7
+			c.draw_texture_rect(_art("fx_dot"), Rect2(tc - Vector2(ds, ds) * 0.56, Vector2(ds, ds) * 1.12), false, Color(0, 0, 0, 0.4))
 			c.draw_texture_rect(_art("fx_dot"), Rect2(tc - Vector2(ds, ds) * 0.5, Vector2(ds, ds)), false, Color(acc, 0.95))
 
 func _paint_pieces(c: Control) -> void:
@@ -801,9 +806,9 @@ func _duel_edge(c: Control, r: Rect2) -> void:
 func _paint_hud(c: Control) -> void:
 	var top_y := 36.0
 	var card_h := 150.0
-	var cw := _vp.x * 0.5 - 150.0
-	_card(c, 0, Rect2(150.0, top_y, cw - 10.0, card_h))
-	_card(c, 1, Rect2(150.0 + cw + 10.0, top_y, cw - 10.0, card_h))
+	var cw := (_vp.x - 344.0) * 0.5 + 10.0   # 110 px gap at the centre keeps the camera cutout clear
+	_card(c, 0, Rect2(124.0, top_y, cw - 10.0, card_h))
+	_card(c, 1, Rect2(124.0 + cw + 100.0, top_y, cw - 10.0, card_h))
 	var w := _vp.x - 300.0
 	var label := "CHESS"
 	if clock_ms > 0:
@@ -825,9 +830,7 @@ func _card(c: Control, p: int, r: Rect2) -> void:
 	var side := _side_of(p)
 	var active := _cur() == p and phase in ["play", "ai", "anim", "promo"] and not bool(game.status()["over"])
 	var pcol := Tok.RED if p == 0 else Tok.BLUE
-	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 28.0)
-	ArtLib.rr(c, r, pcol.lightened(0.08) if active else pcol.darkened(0.25), 28.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
-	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 22)), Color(1, 1, 1, 0.2 if active else 0.12), 14.0)
+	Hud.plate(c, r, pcol, active)
 	_piece(c, r.position + Vector2(48.0, 54.0), 70.0, 6, side == 1, 1.0)
 	c.draw_string(Tok.FONT, r.position + Vector2(92.0, 60.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 30, Tok.IVORY)
 	var sub := "YOUR TURN" if active else ""

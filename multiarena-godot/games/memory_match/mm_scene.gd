@@ -454,8 +454,8 @@ func _paint_header(c: Control) -> void:
 	var solo := not _two_players()
 	if not solo:
 		for p in 2:
-			var x := 150.0 + p * 466.0
-			var r := Rect2(x, HEADER_Y, 440.0, 144.0)
+			var x := 124.0 + p * 522.0   # 110 px gap at the centre keeps the camera cutout clear
+			var r := Rect2(x, HEADER_Y, 410.0, 144.0)
 			var active := engine.current == p and engine.phase == "playing"
 			var pcol: Color = P_COL[p]
 			ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)
@@ -480,7 +480,7 @@ func _paint_header(c: Control) -> void:
 			time_s_ = _clock_text(engine.time_left_ms())
 		var cols := [["PAIRS", pairs_s], ["TRIES", moves_s], ["TIME", time_s_]]
 		for k in 3:
-			var cx := r.position.x + 151.0 + k * 302.0
+			var cx := r.position.x + 151.0 + k * 302.0 + (46.0 if k == 1 else 0.0)   # middle column clears the camera cutout
 			_ltxt(c, str(cols[k][0]), Vector2(cx - 140.0, r.position.y + 34.0), 28, Tok.MUTED, 280.0, HORIZONTAL_ALIGNMENT_CENTER)
 			var urgent := k == 2 and int(engine.cfg["time_limit_ms"]) >= 0 and engine.time_left_ms() < 10000.0
 			_ltxt(c, str(cols[k][1]), Vector2(cx - 140.0, r.position.y + 90.0), 64, Tok.RED if urgent else Tok.IVORY, 280.0, HORIZONTAL_ALIGNMENT_CENTER)

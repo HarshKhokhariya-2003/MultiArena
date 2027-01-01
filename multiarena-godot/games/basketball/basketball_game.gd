@@ -445,17 +445,18 @@ func _pcol(p: int) -> Color:
 func _paint_hud() -> void:
 	var v := _bbhud
 	var top_y := maxf(8.0, _off.y - 175.0)
+	var cut_y := maxf(top_y, safe.y + 8.0)   # the top player's plate must clear the camera cutout
 	var card_h := 150.0
 	if mode == "local" and eng.lanes_n == 1:
 		_draw_card(v, 0, Rect2(150.0, _vp.y - top_y - card_h, _vp.x - 300.0, card_h))
-		v.draw_set_transform(Vector2(_vp.x - 150.0, top_y + card_h), PI, Vector2.ONE)
+		v.draw_set_transform(Vector2(_vp.x - 150.0, cut_y + card_h), PI, Vector2.ONE)
 		_draw_card(v, 1, Rect2(0.0, 0.0, _vp.x - 300.0, card_h))
 		v.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		var cw := _vp.x * 0.5 - 150.0
-		_draw_card(v, 0, Rect2(150.0, top_y, cw - 10.0, card_h))
-		_draw_card(v, 1, Rect2(150.0 + cw + 10.0, top_y, cw - 10.0, card_h))
-	_draw_status(v, top_y + card_h)
+		_draw_card(v, 0, Rect2(150.0, cut_y, cw - 10.0, card_h))
+		_draw_card(v, 1, Rect2(150.0 + cw + 10.0, cut_y, cw - 10.0, card_h))
+	_draw_status(v, cut_y + card_h)
 	_draw_banners(v)
 
 func _draw_status(v: CanvasItem, y: float) -> void:

@@ -384,7 +384,9 @@ func _end_match() -> void:
 		life.finish_match(-1)
 	else:
 		var wp := _player_of(w)
-		life.scores = [1, 0] if wp == 0 else [0, 1]
+		var sc: Array[int] = [0, 0]
+		sc[wp] = 1
+		life.scores = sc
 		life.finish_match(wp)
 
 # ---- undo, hint, resign ---------------------------------------------------------------------
@@ -696,9 +698,9 @@ func _duel_edge(c: Control, r: Rect2) -> void:
 func _paint_hud(c: Control) -> void:
 	var top_y := 36.0
 	var card_h := 150.0
-	var cw := _vp.x * 0.5 - 150.0
-	_card(c, 0, Rect2(150.0, top_y, cw - 10.0, card_h))
-	_card(c, 1, Rect2(150.0 + cw + 10.0, top_y, cw - 10.0, card_h))
+	var cw := (_vp.x - 344.0) * 0.5 + 10.0   # 110 px gap at the centre keeps the camera cutout clear
+	_card(c, 0, Rect2(124.0, top_y, cw - 10.0, card_h))
+	_card(c, 1, Rect2(124.0 + cw + 100.0, top_y, cw - 10.0, card_h))
 	var w := _vp.x - 300.0
 	var label := "%s  ·  %dx%d" % ["CHECKERS" if variant == "american" else "INTERNATIONAL DRAUGHTS", n, n]
 	ArtLib.rr(c, Rect2(Vector2(150.0, top_y + card_h + 12.0), Vector2(w, 56.0)), Color(0, 0, 0, 0.55), 28.0)
@@ -712,9 +714,7 @@ func _card(c: Control, p: int, r: Rect2) -> void:
 	var side := _side_of(p)
 	var active := _cur() == p and phase in ["play", "ai", "anim"] and not bool(game.status()["over"])
 	var pcol := Tok.RED if p == 0 else Tok.BLUE
-	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 28.0)
-	ArtLib.rr(c, r, pcol.lightened(0.08) if active else pcol.darkened(0.25), 28.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
-	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 22)), Color(1, 1, 1, 0.2 if active else 0.12), 14.0)
+	Hud.plate(c, r, pcol, active)
 	_piece(c, r.position + Vector2(48.0, 50.0), 18.0, false, side == 1, 1.0)
 	var nm := player_names[p].to_upper()
 	var nfs := 30

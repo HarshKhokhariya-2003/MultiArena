@@ -127,6 +127,8 @@ func _read_args() -> void:
 	holes.clear()
 	for i in n:
 		holes.append(i)
+	if OS.is_debug_build() and a.has("firstHole") and not holes.is_empty():
+		holes[0] = clampi(int(str(a["firstHole"])), 0, 5)  # dev hook used by tools/gen_golf_previews.gd
 	fmt = "match" if str(a.get("format", "stroke")) == "match" else "stroke"
 	assist = str(a.get("assist", "short"))
 	if not ["off", "short", "full"].has(assist):
@@ -864,9 +866,9 @@ func _card_value(p: int) -> int:
 func _paint_hud(c: Control) -> void:
 	var top_y := 40.0
 	var card_h := 150.0
-	var cw := _vp.x * 0.5 - 150.0
-	_card(c, 0, Rect2(150.0, top_y, cw - 10.0, card_h))
-	_card(c, 1, Rect2(150.0 + cw + 10.0, top_y, cw - 10.0, card_h))
+	var cw := (_vp.x - 344.0) * 0.5 + 10.0   # 110 px gap at the centre keeps the camera cutout clear
+	_card(c, 0, Rect2(124.0, top_y, cw - 10.0, card_h))
+	_card(c, 1, Rect2(124.0 + cw + 100.0, top_y, cw - 10.0, card_h))
 	var w := _vp.x - 300.0
 	var label := ""
 	if hole != null:
@@ -905,9 +907,7 @@ func _paint_hud(c: Control) -> void:
 func _card(c: Control, p: int, r: Rect2) -> void:
 	var col := Tok.RED if p == 0 else Tok.BLUE
 	var active := cur == p and phase != "over"
-	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30.0)
-	ArtLib.rr(c, r, col.lightened(0.1) if active else col, 30.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
-	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, r.size.y * 0.26)), Color(1, 1, 1, 0.16), 18.0)
+	Hud.plate(c, r, col, active)
 	ArtLib.rr(c, Rect2(r.position + Vector2(r.size.x - 170.0, 12.0), Vector2(158.0, 104.0)), Tok.INK_DEEP, 28.0)
 	c.draw_string_outline(Tok.FONT, r.position + Vector2(24.0, 50.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 34, 12, Tok.INK_DEEP)
 	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 50.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.55, 34, Tok.IVORY)

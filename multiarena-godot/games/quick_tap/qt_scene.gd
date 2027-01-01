@@ -260,7 +260,8 @@ func _on_event(e: Dictionary) -> void:
 		"falseStart":
 			Audio.play("quickTap/false", "Gameplay", -2.0)
 			Save.haptic(40)
-			_fx_text(who, Vector2(_vp.x * 0.5, _half() * 0.45), "FALSE START", Tok.RED, 1.2)
+			if floating_false_start_text(mode_id):
+				_fx_text(who, Vector2(_vp.x * 0.5, _half() * 0.45), "FALSE START", Tok.RED, 1.2)
 		"wrong":
 			Audio.play("quickTap/bad", "Gameplay", -3.0)
 			_fx_text(who, Vector2(_vp.x * 0.5, _half() * 0.45), "WRONG ONE", Tok.RED, 1.0)
@@ -358,8 +359,8 @@ func _score(p: int) -> int:
 
 func _paint_header(c: Control) -> void:
 	for p in 2:
-		var x := 150.0 + p * 466.0
-		var r := Rect2(x, HEADER_Y, 440.0, 144.0)
+		var x := 124.0 + p * 522.0   # 110 px gap at the centre keeps the camera cutout clear
+		var r := Rect2(x, HEADER_Y, 410.0, 144.0)
 		var pc: Color = Tok.RED if p == 0 else Tok.BLUE
 		var lead := _score(p) > _score(1 - p)
 		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)
@@ -447,6 +448,10 @@ func _paint_duel(c: Control, p: int) -> void:
 		_txt(c, big, ctr + Vector2(0, 230.0), 96, Tok.IVORY, 14)
 		_txt(c, small, ctr + Vector2(0, 330.0), 40, Tok.IVORY, 8)
 	_paint_pad(c, p, d)
+
+## The duel pad already prints FALSE START / THEY JUMPED as its big status line, so a second floating label would double it.
+static func floating_false_start_text(mode_id: String) -> bool:
+	return mode_id != "duel"
 
 func _duel_result(d: QtDuel, p: int) -> String:
 	if d.last_reason == "falseStart":

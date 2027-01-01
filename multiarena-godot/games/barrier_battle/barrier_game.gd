@@ -389,9 +389,9 @@ func _paint_buttons(c: Control) -> void:
 func _paint_hud(c: Control) -> void:
 	var top_y := 36.0
 	var card_h := 150.0
-	var cw := _vp.x * 0.5 - 150.0
-	_card(c, 0, Rect2(150.0, top_y, cw - 10.0, card_h))
-	_card(c, 1, Rect2(150.0 + cw + 10.0, top_y, cw - 10.0, card_h))
+	var cw := (_vp.x - 344.0) * 0.5 + 10.0   # 110 px gap at the centre keeps the camera cutout clear
+	_card(c, 0, Rect2(124.0, top_y, cw - 10.0, card_h))
+	_card(c, 1, Rect2(124.0 + cw + 100.0, top_y, cw - 10.0, card_h))
 	var w := _vp.x - 300.0
 	var label := "BARRIER BATTLE  ·  %dx%d" % [n, n]
 	if games > 1:
@@ -402,9 +402,7 @@ func _paint_hud(c: Control) -> void:
 func _card(c: Control, p: int, r: Rect2) -> void:
 	var active := board.turn == p and phase != "over" and phase != "gameover"
 	var col: Color = Tok.RED if p == 0 else Tok.BLUE
-	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 28.0)
-	ArtLib.rr(c, r, col.lightened(0.1) if active else col, 28.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
-	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 30)), Color(1, 1, 1, 0.16), 15.0)
+	Hud.plate(c, r, col, active)
 	ArtLib.rr(c, Rect2(r.position + Vector2(10, 62), Vector2(r.size.x - 20, r.size.y - 72)), Color(Tok.INK_DEEP, 0.6), 18.0)
 	ArtLib.spark(c, r.position + Vector2(40.0, 34.0), 22.0, Tok.GOLD, Tok.INK_DEEP, 3.0)
 	c.draw_string_outline(Tok.FONT, r.position + Vector2(76.0, 50.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 30, 10, Tok.INK_DEEP)

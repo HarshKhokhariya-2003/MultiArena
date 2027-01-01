@@ -743,9 +743,9 @@ func _wrap(text: String, width: float, size: int) -> Array[String]:
 func _paint_hud(c: Control) -> void:
 	var top_y := 36.0
 	var card_h := 150.0
-	var cw := _vp.x * 0.5 - 150.0
-	_card(c, 0, Rect2(150.0, top_y, cw - 10.0, card_h))
-	_card(c, 1, Rect2(150.0 + cw + 10.0, top_y, cw - 10.0, card_h))
+	var cw := (_vp.x - 344.0) * 0.5 + 10.0   # 110 px gap at the centre keeps the camera cutout clear
+	_card(c, 0, Rect2(124.0, top_y, cw - 10.0, card_h))
+	_card(c, 1, Rect2(124.0 + cw + 100.0, top_y, cw - 10.0, card_h))
 	var w := _vp.x - 300.0
 	var label := "NAVAL BATTLE  ·  %dx%d" % [n, n]
 	if games > 1:
@@ -756,9 +756,7 @@ func _paint_hud(c: Control) -> void:
 func _card(c: Control, p: int, r: Rect2) -> void:
 	var active := (phase == "place" and placer == p) or (phase != "place" and phase != "pass" and cur == p and phase != "over")
 	var col := Tok.RED if p == 0 else Tok.BLUE
-	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 28.0)
-	ArtLib.rr(c, r, col.lightened(0.1) if active else col.darkened(0.12), 28.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
-	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 20)), Color(1, 1, 1, 0.2 if active else 0.12), 12.0)
+	Hud.plate(c, r, col, active)
 	if games > 1:
 		ArtLib.rr(c, Rect2(r.position + Vector2(r.size.x - 130.0, 36.0), Vector2(108.0, 96.0)), Tok.INK_DEEP, 24.0, Tok.GOLD if active else Color(1, 1, 1, 0.0), 4.0)
 	c.draw_circle(r.position + Vector2(40.0, 42.0), 13.0, Tok.IVORY)

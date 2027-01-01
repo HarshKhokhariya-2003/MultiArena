@@ -12,9 +12,10 @@ func _init() -> void:
 func safe_insets() -> Vector4:
 	return SafeArea.insets(get_viewport_rect().size)
 
-func build_base(animate_backdrop: bool = false) -> void:
+func build_base(animate_backdrop: bool = false, floor_grid: bool = true) -> void:
 	var bd := Backdrop.new()
 	bd.animate = animate_backdrop
+	bd.floor_grid = floor_grid
 	add_child(bd)
 	content = Control.new()
 	content.set_anchors_preset(Control.PRESET_FULL_RECT)

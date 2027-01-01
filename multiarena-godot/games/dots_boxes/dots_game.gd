@@ -376,9 +376,9 @@ func _paint_board(c: Control) -> void:
 func _paint_hud(c: Control) -> void:
 	var top_y := 36.0
 	var card_h := 176.0
-	var cw := _vp.x * 0.5 - 150.0
-	_card(c, 0, Rect2(150.0, top_y, cw - 10.0, card_h))
-	_card(c, 1, Rect2(150.0 + cw + 10.0, top_y, cw - 10.0, card_h))
+	var cw := (_vp.x - 344.0) * 0.5 + 10.0   # 110 px gap at the centre keeps the camera cutout clear
+	_card(c, 0, Rect2(124.0, top_y, cw - 10.0, card_h))
+	_card(c, 1, Rect2(124.0 + cw + 100.0, top_y, cw - 10.0, card_h))
 	var w := _vp.x - 300.0
 	var panel := _c(str(thm["panel"]))
 	var label := "DOTS AND BOXES  ·  %dx%d" % [n, n]
@@ -417,9 +417,7 @@ func _card(c: Control, p: int, r: Rect2) -> void:
 	var active := board.current == p and phase != "over" and phase != "gameover"
 	var panel := _c(str(thm["panel"]))
 	var col := Tok.RED if p == 0 else Tok.BLUE
-	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30.0)
-	ArtLib.rr(c, r, col.lightened(0.1) if active else col.darkened(0.12), 30.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
-	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 22)), Color(1, 1, 1, 0.2 if active else 0.12), 14.0)
+	Hud.plate(c, r, col, active)
 	var plate := Rect2(r.position + Vector2(r.size.x - 160.0, 40.0), Vector2(142.0, 100.0))
 	ArtLib.rr(c, plate, Tok.INK_DEEP, 26.0, Tok.GOLD if active else Color(1, 1, 1, 0.0), 4.0)
 	c.draw_circle(r.position + Vector2(40.0, 44.0), 14.0, Tok.IVORY)

@@ -429,8 +429,8 @@ func _paint() -> void:
 func _paint_header(c: Control) -> void:
 	var t := RpsRules.tally(history)
 	for p in 2:
-		var x := 150.0 + p * 466.0
-		var r := Rect2(x, HEADER_Y, 440.0, 144.0)
+		var x := 124.0 + p * 522.0   # 110 px gap at the centre keeps the camera cutout clear
+		var r := Rect2(x, HEADER_Y, 410.0, 144.0)
 		var active := phase == "choose" and ((mode == "local" and select_mode == "private" and picker == p) or select_mode == "opposing" and mode == "local")
 		var pcol := Tok.RED if p == 0 else Tok.BLUE
 		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)

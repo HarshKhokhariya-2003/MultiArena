@@ -33,6 +33,23 @@ func test_duel_false_start_and_reaction_through_the_scene() -> void:
 	g.queue_free()
 	await wait_ms(30)
 
+func test_duel_false_start_shows_a_single_indicator() -> void:
+	var g: Control = await _boot("duel", {"mode": "local"})
+	var m: QtDuel = g.get("m")
+	g.call("_tap", 0, Vector2(500, 400), _clock())
+	await wait_ms(80)
+	var floating := 0
+	for f in (g.get("_fx") as Array):
+		if str(f.get("text", "")).contains("FALSE START"):
+			floating += 1
+	eq(floating, 0, "duel adds no floating FALSE START label")
+	eq(g.call("_duel_result", m, 0), "FALSE START", "the pad status line names the false starter")
+	eq(g.call("_duel_result", m, 1), "THEY JUMPED", "the other pad says they jumped")
+	ok(g.call("floating_false_start_text", "color"), "other modes keep the floating label")
+	ok(not g.call("floating_false_start_text", "duel"), "duel suppresses it")
+	g.queue_free()
+	await wait_ms(30)
+
 func test_duel_tap_after_go_wins_against_the_beginner() -> void:
 	var g: Control = await _boot("duel", {"strength": "expert"})
 	var m: QtDuel = g.get("m")

@@ -450,9 +450,9 @@ func _paint() -> void:
 	_paint_hud(c)
 	var st := _status()
 	if st != "":
-		var tcol := _c(str(thm["text"]))
-		ArtLib.rr(c, Rect2(Vector2(40.0, 2200.0), Vector2(_vp.x - 80.0, 80.0)), Color(_c(str(thm["surface"])), 0.9), 40.0, _c(str(thm["edge"])), 3.0)
-		c.draw_string(Tok.FONT, Vector2(40.0, 2252.0), st, HORIZONTAL_ALIGNMENT_CENTER, _vp.x - 80.0, 32, tcol)
+		# Always a dark pill with light text: readable on every theme, including the light marble and minimal ones.
+		ArtLib.rr(c, Rect2(Vector2(40.0, 2200.0), Vector2(_vp.x - 80.0, 80.0)), Color(Tok.INK_DEEP, 0.92), 40.0, Color(_c(str(thm["edge"])).lightened(0.2), 0.9), 3.0)
+		c.draw_string(Tok.FONT, Vector2(40.0, 2252.0), st, HORIZONTAL_ALIGNMENT_CENTER, _vp.x - 80.0, 34, Tok.IVORY)
 	if _toast_t > 0.0:
 		var a := clampf(_toast_t * 3.0, 0.0, 1.0)
 		var ts := 70
@@ -614,12 +614,12 @@ func _btn(c: Control, r: Rect2, text: String, primary: bool, enabled: bool) -> v
 func _paint_hud(c: Control) -> void:
 	var top_y := 36.0
 	var card_h := 150.0
-	var cw := _vp.x * 0.5 - 150.0
-	_card(c, 0, Rect2(150.0, top_y, cw - 10.0, card_h))
-	_card(c, 1, Rect2(150.0 + cw + 10.0, top_y, cw - 10.0, card_h))
+	var cw := (_vp.x - 344.0) * 0.5 + 10.0   # 110 px gap at the centre keeps the camera cutout clear
+	_card(c, 0, Rect2(124.0, top_y, cw - 10.0, card_h))
+	_card(c, 1, Rect2(124.0 + cw + 100.0, top_y, cw - 10.0, card_h))
 	var w := _vp.x - 300.0
 	var label := _title_label()
-	ArtLib.rr(c, Rect2(Vector2(150.0, top_y + card_h + 12.0), Vector2(w, 56.0)), Color(0, 0, 0, 0.55), 28.0)
+	ArtLib.rr(c, Rect2(Vector2(150.0, top_y + card_h + 12.0), Vector2(w, 56.0)), Color(Tok.INK_DEEP, 0.9), 28.0)
 	if _quality != "low":
 		var sy := top_y + card_h + 12.0 + 28.0
 		ArtLib.spark(c, Vector2(150.0 + 34.0, sy), 14.0, Color(Tok.GOLD, 0.8))
@@ -638,9 +638,7 @@ func _card(c: Control, p: int, r: Rect2) -> void:
 	var mark := _mark_of_player(p)
 	var active := _cur_player() == p and phase in ["play", "ai", "gap"] and board.outcome == 0
 	var pcol := Tok.RED if p == 0 else Tok.BLUE
-	ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 28.0)
-	ArtLib.rr(c, r, pcol.lightened(0.08) if active else pcol.darkened(0.25), 28.0, Tok.GOLD if active else Tok.INK_DEEP, 6.0)
-	ArtLib.rr(c, Rect2(r.position + Vector2(8, 6), Vector2(r.size.x - 16, 22)), Color(1, 1, 1, 0.2 if active else 0.12), 14.0)
+	Hud.plate(c, r, pcol, active)
 	_mark(c, r.position + Vector2(48.0, 52.0), 20.0, mark, 1.0, 1.0)
 	var nmw := r.size.x - 86.0 - (150.0 if games > 1 else 20.0)
 	var nm := player_names[p].to_upper()
@@ -651,7 +649,8 @@ func _card(c: Control, p: int, r: Rect2) -> void:
 	var sub := "YOUR TURN" if active else ""
 	if active and timer_limit > 0 and phase == "play":
 		sub = "%d s" % maxi(0, ceili(_turn_left))
-	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 112.0), sub, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 26, Tok.GOLD)
+	c.draw_string_outline(Tok.FONT, r.position + Vector2(24.0, 112.0), sub, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 28, 8, Color(Tok.INK_DEEP, 0.9))
+	c.draw_string(Tok.FONT, r.position + Vector2(24.0, 112.0), sub, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.6, 28, Tok.GOLD.lightened(0.15))
 	if games > 1:
 		ArtLib.rr(c, Rect2(r.end - Vector2(136.0, 128.0), Vector2(122.0, 84.0)), Tok.INK_DEEP, 24.0, Tok.GOLD if active else Color(1, 1, 1, 0.0), 4.0)
 		c.draw_string(Tok.FONT, r.position + Vector2(r.size.x - 120.0, 108.0), str(game_wins[p]), HORIZONTAL_ALIGNMENT_RIGHT, 96.0, 72, Tok.IVORY)

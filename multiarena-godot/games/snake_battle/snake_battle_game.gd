@@ -235,7 +235,7 @@ func _layout() -> void:
 		zones.append({"player": 3, "rect": Rect2(0.0, 0.0, _vp.x * 0.45, th)})
 		zones.append({"player": 1, "rect": Rect2(_vp.x * 0.45, 0.0, _vp.x * 0.55, th)})
 		_stick_home[1] = Vector2(_vp.x * 0.76, tby)
-		_boost_btn[1] = Vector2(_vp.x * 0.22, tby)
+		_boost_btn[1] = clear_of_pause(Vector2(_vp.x * 0.22, tby), 125.0)
 	touch.set_zones(zones)
 
 func _on_began(p: int, _i: int, pos: Vector2) -> void:
@@ -586,9 +586,7 @@ func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 	var sk := SnakeData.skin(_skins[i])
 	v.draw_set_transform(c, rot, Vector2.ONE)
 	var chip := Rect2(Vector2(-330.0, -80.0), Vector2(660.0, 160.0))
-	ArtLib.rr(v, Rect2(chip.position + Vector2(0, 8), chip.size), Tok.INK_DEEP, 42.0)
-	ArtLib.rr(v, chip, col, 42.0, Tok.INK_DEEP, 6.0)
-	ArtLib.rr(v, Rect2(chip.position + Vector2(10, 7), Vector2(chip.size.x - 20, 38)), Color(1, 1, 1, 0.16), 19.0)
+	Hud.plate(v, chip, col, false, 0.0, true)
 	ArtLib.rr(v, Rect2(Vector2(-306.0, -12.0), Vector2(612.0, 82.0)), Color(Tok.INK_DEEP, 0.55), 28.0)
 	ArtLib.spark(v, Vector2(-278.0, -34.0), 30.0, Tok.GOLD, Tok.INK_DEEP, 4.0)
 	v.draw_circle(Vector2(-278.0, -34.0), 8.0, Color(str(sk["primary"])))

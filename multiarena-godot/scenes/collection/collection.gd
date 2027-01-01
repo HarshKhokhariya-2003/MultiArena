@@ -10,6 +10,7 @@ var _chips: Dictionary = {}
 func _ready() -> void:
 	_mode = str(Router.args.get("mode", Save.data["last_match"]["mode"]))
 	_only_fav = bool(Router.args.get("favorites", false))
+	_cat = str(Router.args.get("cat", "all"))
 	build_base()
 	var col := VBoxContainer.new()
 	col.set_anchors_preset(Control.PRESET_FULL_RECT)

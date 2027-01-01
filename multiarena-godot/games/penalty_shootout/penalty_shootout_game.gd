@@ -15,6 +15,7 @@ var _reduce := false
 var _stad: Dictionary
 var _kit: Dictionary
 var _bursts: Array[Dictionary] = []
+var _rings: Array[Dictionary] = []
 var _jump := 0.0
 var _clock := 0.0
 var _hit_target := -1
@@ -119,6 +120,7 @@ func _finger(pl: int, ph: String, pos: Vector2) -> void:
 func _game_reset() -> void:
 	_new_engine()
 	_bursts.clear()
+	_rings.clear()
 	_jump = 0.0
 	if _loop != null and _loop.stream != null and not _loop.playing:
 		_loop.play()
@@ -145,6 +147,9 @@ func _on_event(ev: Dictionary) -> void:
 			var p := float(ev["power"])
 			Audio.play("penaltyShootout/kickPower" if p > 0.65 else "penaltyShootout/kick", "Gameplay", lerpf(-8.0, -1.0, p), 0.04)
 			Save.haptic(18 if p > 0.65 else 8)
+			# Release feedback: a ring and the power at the ball's spot.
+			var pc := Tok.GREEN.lerp(Tok.GOLD, clampf(p * 2.0, 0.0, 1.0)).lerp(Tok.RED, clampf((p - 0.6) * 2.5, 0.0, 1.0))
+			_rings.append({"p": eng.ball_screen(), "age": 0.0, "life": 0.5, "c": pc, "text": "%d%%" % int(round(p * 100.0))})
 		"impact":
 			var id := str(ev["id"])
 			var imp := float(ev["impact"])
@@ -213,6 +218,10 @@ func _game_stats_line() -> String:
 func _game_process(delta: float, _a: float) -> void:
 	_clock += delta
 	_jump = maxf(0.0, _jump - delta * 0.7)
+	for i in range(_rings.size() - 1, -1, -1):
+		_rings[i]["age"] += delta
+		if float(_rings[i]["age"]) > float(_rings[i]["life"]):
+			_rings.remove_at(i)
 	for i in range(_bursts.size() - 1, -1, -1):
 		var b := _bursts[i]
 		b["age"] += delta
@@ -290,6 +299,7 @@ func _paint() -> void:
 	if not drawn_ball:
 		_draw_ball(v)
 	_draw_guide(v)
+	_draw_rings(v)
 	_draw_bursts(v)
 	if _stad["snow"] and not _reduce:
 		_draw_snow(v)
@@ -436,26 +446,74 @@ func _draw_ball(v: CanvasItem) -> void:
 	var c0 := Vector2(pos.x, pos.y)
 	v.draw_texture_rect_region(_tex["ball_" + id], Rect2(c0 - Vector2(d, d) * 0.5, Vector2(d, d)), Rect2(fr * 48.0, 0.0, 48.0, 48.0))
 
+## Aim feedback for the human shooter. Everything drawn here comes from the engine's own swipe analysis and solver
+## (`aim_preview`), so the line, landing spot, spread and power are what the shot will actually do (before the random aim error,
+## which the spread ring shows, and before the keeper).
+func _human_shoots() -> bool:
+	return mode == "local" or eng.shooter == 0
+
+func _txt_tag(v: CanvasItem, at: Vector2, text: String, col: Color, size: int = 11) -> void:
+	v.draw_string_outline(Tok.FONT, at + Vector2(-60, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 120.0, size, 4, Color(0, 0, 0, 0.7))
+	v.draw_string(Tok.FONT, at + Vector2(-60, 0), text, HORIZONTAL_ALIGNMENT_CENTER, 120.0, size, col)
+
 func _draw_guide(v: CanvasItem) -> void:
-	if not eng.guide or eng.phase != "prepare":
+	if eng.phase != "prepare" or eng.finished or not _human_shoots():
 		return
-	var pv := eng.aim_preview(eng.shooter)
-	if not bool(pv["active"]):
-		return
-	var tgt := _p(float(pv["tx"]), float(pv["ty"]), PenData.GOAL_Z)
 	var bs := eng.ball_screen()
+	var held: bool = eng.owned[eng.shooter]
+	var pv := eng.aim_preview(eng.shooter)
+	if not held or not bool(pv["active"]):
+		# Ball-pickup feedback: a pulsing ring says where to put the finger.
+		var pul := 0.5 + 0.5 * sin(_clock * 4.0)
+		v.draw_arc(bs, 26.0 + 3.0 * pul, 0.0, TAU, 28, Color(1, 1, 1, 0.25 + 0.3 * pul), 2.0)
+		if not held:
+			_txt_tag(v, bs + Vector2(0, 46.0), "SWIPE UP", Color(1, 1, 1, 0.55 + 0.35 * pul), 11)
+		else:
+			v.draw_arc(bs, 30.0, 0.0, TAU, 28, Color(Tok.GOLD, 0.9), 3.0)
+		return
 	var pw := float(pv["power"])
-	var n := 14
+	var col := Tok.GREEN.lerp(Tok.GOLD, clampf(pw * 2.0, 0.0, 1.0)).lerp(Tok.RED, clampf((pw - 0.6) * 2.5, 0.0, 1.0))
+	# Grabbed ball: solid ring that doubles as the power meter.
+	v.draw_arc(bs, 30.0, 0.0, TAU, 28, Color(1, 1, 1, 0.22), 2.0)
+	v.draw_arc(bs, 30.0, -PI / 2.0, -PI / 2.0 + TAU * pw, 28, Color(0, 0, 0, 0.55), 6.5)
+	v.draw_arc(bs, 30.0, -PI / 2.0, -PI / 2.0 + TAU * pw, 28, col, 4.0)
+	if not bool(pv["ready"]):
+		# Not a valid shot yet (too short, or not upward): releasing now cancels it.
+		var cancel := float(pv["len"]) >= PenData.SW_MIN_LEN
+		var msg := "TOO SLOW: RELEASE TO CANCEL" if bool(pv["slow"]) else ("RELEASE TO CANCEL" if cancel else "KEEP SWIPING UP")
+		_txt_tag(v, bs + Vector2(0, 46.0), msg, Color(1, 0.55, 0.5, 0.95), 11)
+		return
+	_txt_tag(v, bs + Vector2(0, -42.0), "%d%%" % int(round(pw * 100.0)), col, 14)
+	var spin := float(pv["spin"])
+	if absf(spin) > PenData.MAX_SPIN * 0.18:
+		_txt_tag(v, bs + Vector2(0, 58.0), "CURVE " + ("RIGHT" if spin < 0.0 else "LEFT"), Color(Tok.GOLD, 0.95), 11)
+	if not eng.guide:
+		return
+	# Real flight line: the integrator's own path to the goal plane, including drag, gravity and curve.
+	var path: PackedVector3Array = pv.get("path", PackedVector3Array())
+	var n := path.size()
 	for i in range(1, n):
 		var f := float(i) / n
-		v.draw_circle(bs.lerp(tgt, f), 1.6, Color(1, 1, 1, 0.65 * (1.0 - f * 0.5)))
-	var col := Tok.GREEN.lerp(Tok.GOLD, clampf(pw * 2.0, 0.0, 1.0)).lerp(Tok.RED, clampf((pw - 0.6) * 2.5, 0.0, 1.0))
-	v.draw_arc(tgt, 9.0, 0.0, TAU, 20, Color(0, 0, 0, 0.5), 3.5)
-	v.draw_arc(tgt, 9.0, 0.0, TAU, 20, col, 2.0)
+		var pt := _p(path[i].x, path[i].y, path[i].z)
+		var prev := _p(path[i - 1].x, path[i - 1].y, path[i - 1].z)
+		v.draw_line(prev, pt, Color(0, 0, 0, 0.35 * (1.0 - f * 0.5)), 3.2)
+		v.draw_line(prev, pt, Color(1, 1, 1, 0.8 * (1.0 - f * 0.45)), 1.6)
+	# Landing point with the aim-error spread (radius from the engine's own error model at this power).
+	var tgt := _p(float(pv["tx"]), float(pv["ty"]), PenData.GOAL_Z)
+	var err_r := tan(deg_to_rad(float(pv["err_deg"]))) * (PenData.GOAL_Z - PenData.SPOT_Z)
+	var rpx := absf(_p(float(pv["tx"]) + err_r, float(pv["ty"]), PenData.GOAL_Z).x - tgt.x)
+	v.draw_arc(tgt, maxf(rpx, 3.0), 0.0, TAU, 28, Color(col, 0.55), 1.4)
+	v.draw_arc(tgt, 6.0, 0.0, TAU, 20, Color(0, 0, 0, 0.5), 3.5)
+	v.draw_arc(tgt, 6.0, 0.0, TAU, 20, col, 2.0)
 	v.draw_circle(tgt, 1.6, col)
-	# power ring around the ball
-	v.draw_arc(bs, 30.0, -PI / 2.0, -PI / 2.0 + TAU * pw, 24, Color(0, 0, 0, 0.5), 5.5)
-	v.draw_arc(bs, 30.0, -PI / 2.0, -PI / 2.0 + TAU * pw, 24, col, 3.5)
+
+func _draw_rings(v: CanvasItem) -> void:
+	for r in _rings:
+		var f := float(r["age"]) / float(r["life"])
+		var c: Color = r["c"]
+		v.draw_arc(r["p"], 14.0 + 40.0 * f, 0.0, TAU, 32, Color(c, 1.0 - f), 3.0 * (1.0 - f) + 0.6)
+		if r.has("text"):
+			_txt_tag(v, (r["p"] as Vector2) + Vector2(0, -30.0 - 26.0 * f), str(r["text"]), Color(c, 1.0 - f * f), 12)
 
 func _draw_bursts(v: CanvasItem) -> void:
 	for b in _bursts:
@@ -485,24 +543,25 @@ func _pcol(p: int) -> Color:
 
 func _draw_hud(v: CanvasItem) -> void:
 	var top_y := maxf(8.0, _off.y - 175.0)
+	var cut_y := maxf(top_y, safe.y + 8.0)   # the top player's plate must clear the camera cutout
 	var card_h := 150.0
 	var cw := _vp.x * 0.5 - 150.0
 	if mode == "local":
 		_draw_card(v, 0, Rect2(150.0, _vp.y - top_y - card_h, _vp.x - 300.0, card_h), false)
-		v.draw_set_transform(Vector2(_vp.x - 150.0, top_y + card_h), PI, Vector2.ONE)
+		v.draw_set_transform(Vector2(_vp.x - 150.0, cut_y + card_h), PI, Vector2.ONE)
 		_draw_card(v, 1, Rect2(0.0, 0.0, _vp.x - 300.0, card_h), false)
 		_reset_xf(v)
 	else:
-		_draw_card(v, 0, Rect2(150.0, top_y, cw - 10.0, card_h), false)
-		_draw_card(v, 1, Rect2(150.0 + cw + 10.0, top_y, cw - 10.0, card_h), true)
+		_draw_card(v, 0, Rect2(150.0, cut_y, cw - 10.0, card_h), false)
+		_draw_card(v, 1, Rect2(150.0 + cw + 10.0, cut_y, cw - 10.0, card_h), true)
 		_draw_instruction(v, Rect2(40.0, _vp.y - top_y - 120.0, _vp.x - 80.0, 110.0), false)
 	if eng.sudden:
-		_tag(v, Vector2(_vp.x * 0.5, top_y + card_h + 26.0), "SUDDEN DEATH", Tok.GOLD, false)
+		_tag(v, Vector2(_vp.x * 0.5, cut_y + card_h + 26.0), "SUDDEN DEATH", Tok.GOLD, false)
 	elif eng.mode == "target":
-		_tag(v, Vector2(_vp.x * 0.5, top_y + card_h + 26.0), "TARGET CHALLENGE", Tok.MUTED, false)
+		_tag(v, Vector2(_vp.x * 0.5, cut_y + card_h + 26.0), "TARGET CHALLENGE", Tok.MUTED, false)
 	if mode == "local":
 		_draw_instruction(v, Rect2(40.0, _vp.y - top_y - card_h - 130.0, _vp.x - 80.0, 100.0), false)
-		v.draw_set_transform(Vector2(_vp.x - 40.0, top_y + card_h + 130.0), PI, Vector2.ONE)
+		v.draw_set_transform(Vector2(_vp.x - 40.0, cut_y + card_h + 130.0), PI, Vector2.ONE)
 		_draw_instruction(v, Rect2(0.0, 0.0, _vp.x - 80.0, 100.0), true)
 		_reset_xf(v)
 	_draw_banner(v)

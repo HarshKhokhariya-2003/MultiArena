@@ -206,6 +206,16 @@ func finish_round() -> void:
 		_begin_countdown_after_resume()
 
 # ---- engine callbacks -----------------------------------------------------
+## Moves an on-screen control's centre sideways when its circle would overlap the pause button in the top-left corner
+## (the top player's mirrored controls land there). Keeps the vertical position; returns the point unchanged when clear.
+func clear_of_pause(c: Vector2, radius: float) -> Vector2:
+	if _pause_btn == null:
+		return c
+	var pr := Rect2(_pause_btn.position, _pause_btn.custom_minimum_size).grow(10.0 + radius)
+	if pr.has_point(c):
+		return Vector2(pr.end.x, c.y)
+	return c
+
 func _input(e: InputEvent) -> void:
 	if life.state == MatchLifecycle.State.PLAYING:
 		touch.handle(e)

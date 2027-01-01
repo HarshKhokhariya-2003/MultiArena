@@ -15,6 +15,11 @@ static func _round_button_raw(ci: CanvasItem, c: Vector2, r: float, col: Color, 
 	# well + soft shadow
 	ci.draw_circle(c + Vector2(0, 12), r + 2.0, Color(0, 0, 0, 0.32))
 	ci.draw_circle(c + Vector2(0, 7), r, face.darkened(0.5))
+	# bezel: thin light ring with eight tick marks around the cap (cached in the skin, so free at run time)
+	ci.draw_arc(c + Vector2(0, 3), r + 7.0, 0.0, TAU, 48, Color(Tok.IVORY, 0.22 if not dis else 0.08), 3.0, true)
+	for k in 8:
+		var a := TAU * k / 8.0 + PI / 8.0
+		ci.draw_line(c + Vector2(0, 3) + Vector2(cos(a), sin(a)) * (r + 2.0), c + Vector2(0, 3) + Vector2(cos(a), sin(a)) * (r + 7.0), Color(Tok.IVORY, 0.3 if not dis else 0.1), 3.0, true)
 	# cap
 	ci.draw_circle(c + Vector2(0, dy), r, face.darkened(0.12 if down else 0.0))
 	ci.draw_circle(c + Vector2(0, dy), r * 0.86, face.lightened(0.07 if not down else 0.0))
@@ -65,7 +70,7 @@ static func round_button(ci: CanvasItem, c: Vector2, r: float, col: Color, icon:
 	var dis: bool = state.get("disabled", false)
 	var act: bool = state.get("active", false)
 	var cd: float = state.get("cooldown", 0.0)
-	var half := Vector2.ONE * (r + 34.0)
+	var half := Vector2.ONE * (r + 34.0)   # bezel (r+7) and shadow fit inside
 	var key := "btn|%d|%s|%s|%d%d%d" % [int(r), _ckey(col), icon, int(down), int(dis), int(act)]
 	var tex := _skin(key, half, func(node: CanvasItem, ctr: Vector2) -> void: _round_button_raw(node, ctr, r, col, icon, {"down": down, "disabled": dis, "active": act}))
 	if tex == null:

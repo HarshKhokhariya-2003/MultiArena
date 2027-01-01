@@ -328,7 +328,33 @@ func aim_preview(pl: int) -> Dictionary:
 		return {"active": false}
 	var res := analyze(recs[pl])
 	var a := _aim_from(res)
-	return {"active": true, "tx": a.x, "ty": a.y, "power": shot_power(res.length, res.release_speed), "len": res.length}
+	var power := shot_power(res.length, res.release_speed)
+	var spin := _spin_from(res)
+	# Would releasing now launch a shot? (Duration is judged at release, the rest is known now.)
+	var ready := res.samples >= PenData.SW_MIN_SAMPLES and res.length >= PenData.SW_MIN_LEN and -res.dy >= PenData.SW_MIN_UP
+	var slow := res.duration > PenData.SW_MAX_DUR
+	ready = ready and not slow
+	var out := {"active": true, "tx": a.x, "ty": a.y, "power": power, "len": res.length, "spin": spin, "ready": ready, "slow": slow,
+		"err_deg": PenData.ERR_BASE + PenData.ERR_POWER * power}
+	if ready:
+		# The same solve launch_shot() does, without the random aim error, so the drawn path is the real flight line.
+		var key := "%.1f|%.1f|%.2f|%.2f" % [a.x, a.y, power, spin]
+		if key != _path_key:
+			_path_key = key
+			var speed := PenData.V_MIN + power * (PenData.V_MAX - PenData.V_MIN)
+			var sol := PenPhysics.solve_launch(speed, spin, a.x, a.y, 0.0, PenData.SPOT_Z)
+			_path_cache = PenPhysics.flight_path(speed, float(sol["yaw"]), float(sol["pitch"]), spin, 0.0, PenData.SPOT_Z)
+		out["path"] = _path_cache
+	return out
+
+var _path_key := ""
+var _path_cache := PackedVector3Array()
+
+func _spin_from(res: Swipe) -> float:
+	var c := res.curvature
+	if absf(c) > PenData.CURVE_DEADZONE:
+		return -signf(c) * minf(1.0, (absf(c) - PenData.CURVE_DEADZONE) / (PenData.CURVE_FULL - PenData.CURVE_DEADZONE)) * PenData.MAX_SPIN
+	return 0.0
 
 func _aim_from(res: Swipe) -> Vector2:
 	var bs := ball_screen()
@@ -341,11 +367,7 @@ func launch_from_swipe(res: Swipe) -> bool:
 	var power := shot_power(res.length, res.release_speed)
 	var speed := PenData.V_MIN + power * (PenData.V_MAX - PenData.V_MIN)
 	var a := _aim_from(res)
-	var spin := 0.0
-	var c := res.curvature
-	if absf(c) > PenData.CURVE_DEADZONE:
-		spin = -signf(c) * minf(1.0, (absf(c) - PenData.CURVE_DEADZONE) / (PenData.CURVE_FULL - PenData.CURVE_DEADZONE)) * PenData.MAX_SPIN
-	return launch_shot(power, speed, a.x, a.y, spin)
+	return launch_shot(power, speed, a.x, a.y, _spin_from(res))
 
 func launch_shot(power: float, speed: float, tx: float, ty: float, spin: float) -> bool:
 	if phase != "prepare":

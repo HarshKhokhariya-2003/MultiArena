@@ -21,6 +21,7 @@ func _ready() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	_panel = PanelContainer.new()
+	_panel.add_theme_stylebox_override("panel", _PanelBox.new())
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_panel.custom_minimum_size = Vector2(800, 0)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -43,12 +44,16 @@ func _ready() -> void:
 	t.add_theme_font_size_override("font_size", 96)
 	head.add_child(t)
 	v.add_child(head)
-	v.add_child(_btn("RESUME", "ButtonGold", 150, func() -> void: resume_pressed.emit()))
+	var res := _btn("RESUME", "ButtonGold", 156, func() -> void: resume_pressed.emit())
+	_icon(res, "resume", Tok.INK_DEEP)
+	v.add_child(res)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	v.add_child(row)
 	var rs := _confirm_btn("RESTART", "restart", func() -> void: restart_pressed.emit())
 	var ex := _confirm_btn("EXIT", "exit", func() -> void: exit_pressed.emit())
+	_icon(rs, "restart", Tok.GOLD, 48.0)
+	_icon(ex, "home", Tok.GOLD, 48.0)
 	rs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ex.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(rs)
@@ -67,6 +72,26 @@ func _on_visible() -> void:
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_panel, "scale", Vector2.ONE, 0.22)
 	tw.tween_property(_panel, "modulate:a", 1.0, 0.14)
+
+func _icon(b: Button, kind: String, col: Color, px: float = 60.0) -> void:
+	var g := Glyph.Box.new(kind, col, px)
+	g.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	g.offset_left = 30.0
+	g.offset_right = 30.0 + px
+	g.offset_top = -px * 0.5 - 5.0
+	g.offset_bottom = px * 0.5 - 5.0
+	b.add_child(g)
+
+## Chamfered sheet with a gold top hairline (a StyleBox, so PanelContainer sizes content normally).
+class _PanelBox extends StyleBox:
+	func _init() -> void:
+		content_margin_left = 44.0
+		content_margin_right = 44.0
+		content_margin_top = 40.0
+		content_margin_bottom = 40.0
+	func _draw(ci: RID, r: Rect2) -> void:
+		ChamferBox.make(Tok.INK_SOFT.darkened(0.42), false, false, 12.0, 40.0).draw(ci, r)
+		RenderingServer.canvas_item_add_polyline(ci, PackedVector2Array([r.position + Vector2(60, 8), r.position + Vector2(r.size.x - 36, 8)]), PackedColorArray([Color(Tok.GOLD, 0.9)]), 5.0, true)
 
 func _btn(text: String, variation: String, h: float, cb: Callable) -> Button:
 	var b := Button.new()

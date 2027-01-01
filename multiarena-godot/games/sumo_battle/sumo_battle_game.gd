@@ -158,8 +158,8 @@ func _layout() -> void:
 		zones.append({"player": 3, "rect": Rect2(_vp.x * 0.20, 0.0, _vp.x * 0.24, top + 60.0)})
 		zones.append({"player": 1, "rect": Rect2(_vp.x * 0.44, 0.0, _vp.x * 0.56, top + 60.0)})
 		_stick_home[1] = Vector2(_vp.x * 0.75, top * 0.5)
-		_charge_btn[1] = Vector2(_vp.x * 0.36, top * 0.5)
-		_guard_btn[1] = Vector2(_vp.x * 0.12, top * 0.5)
+		_charge_btn[1] = Vector2(_vp.x * 0.41, top * 0.5)
+		_guard_btn[1] = clear_of_pause(Vector2(_vp.x * 0.12, top * 0.5), 90.0)
 	touch.set_zones(zones)
 
 func _on_began(p: int, _i: int, pos: Vector2) -> void:
@@ -486,9 +486,7 @@ func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 	var col: Color = Tok.RED if i == 0 else Tok.BLUE
 	v.draw_set_transform(c, rot, Vector2.ONE)
 	var chip := Rect2(Vector2(-300.0, -66.0), Vector2(600.0, 132.0))
-	ArtLib.rr(v, Rect2(chip.position + Vector2(0, 8), chip.size), Tok.INK_DEEP, 40.0)
-	ArtLib.rr(v, chip, col, 40.0, Tok.INK_DEEP, 6.0)
-	ArtLib.rr(v, Rect2(chip.position + Vector2(10, 7), Vector2(chip.size.x - 20, 34)), Color(1, 1, 1, 0.16), 17.0)
+	Hud.plate(v, chip, col, false, 0.0, true)
 	ArtLib.rr(v, Rect2(Vector2(-218.0, -6.0), Vector2(520.0, 50.0)), Color(Tok.INK_DEEP, 0.4), 24.0)
 	ArtLib.spark(v, Vector2(-250.0, -6.0), 28.0, Tok.GOLD, Tok.INK_DEEP, 4.0)
 	v.draw_string(Tok.FONT, Vector2(-206.0, -14.0), player_names[i].to_upper() + "  ·  " + str(SumoData.character(_chars[i])["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 440, 32, Tok.IVORY)

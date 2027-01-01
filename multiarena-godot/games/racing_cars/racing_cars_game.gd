@@ -156,10 +156,35 @@ func _layout() -> void:
 			rs.append(r)
 			if r > 0.0:
 				zones.append({"player": p * 5 + k, "rect": Rect2(c - Vector2(r, r) * 1.12, Vector2(r, r) * 2.24)})
+		if p == 1:
+			_pack_clear_of_pause(cs, rs)
+			for k in 5:
+				if rs[k] > 0.0:
+					for z in zones:
+						if int(z["player"]) == 5 + k:
+							z["rect"] = Rect2(cs[k] - Vector2(rs[k], rs[k]) * 1.12, Vector2(rs[k], rs[k]) * 2.24)
 		_btn_c[p] = cs
 		_btn_r[p] = rs
 	touch.set_zones(zones)
 	_mini_pts = PackedVector2Array()
+
+## The top player's mirrored row puts a pedal under the pause button. Pack the row left to right, starting clear of it,
+## with a small gap between circles (the row is wide enough: the last button lands inside the screen edge).
+func _pack_clear_of_pause(cs: Array[Vector2], rs: Array[float]) -> void:
+	var order: Array[int] = []
+	var hw: Array[float] = []
+	for k in cs.size():
+		hw.append(rs[k] * (0.8 if k == 2 else 1.0))  # the gas pedal is a tall rectangle, narrower than its touch circle
+		if rs[k] > 0.0:
+			order.append(k)
+	order.sort_custom(func(a: int, b: int) -> bool: return cs[a].x < cs[b].x)
+	var prev_end := -1.0
+	for k in order:
+		var c := clear_of_pause(cs[k], hw[k])
+		var x := maxf(c.x, prev_end + hw[k] + 6.0) if prev_end > 0.0 else c.x
+		x = minf(x, _vp.x - hw[k] - 4.0)
+		cs[k] = Vector2(x, cs[k].y)
+		prev_end = x + hw[k]
 
 # ---- camera -----------------------------------------------------------------------------------
 func _shared_zoom() -> float:

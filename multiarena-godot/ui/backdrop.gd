@@ -4,6 +4,8 @@ extends Control
 ## No player-colour split. Games that have their own environment replace it. Static unless `animate` is set.
 
 @export var animate := false
+## The perspective floor (a darker band with grid lines at two thirds of the height). The splash turns it off.
+@export var floor_grid := true
 ## Optional environment tint (e.g. a game's accent). Alpha is applied internally.
 @export var tint := Tok.SLATE_HI
 var _t := 0.0
@@ -74,12 +76,19 @@ func paint(ci: CanvasItem, s: Vector2) -> void:
 	ci.draw_polygon(cone, PackedColorArray([Color(Tok.GOLD, 0.10), Color(Tok.GOLD, 0.10), Color(Tok.GOLD, 0.0), Color(Tok.GOLD, 0.0)]))
 	# perspective floor
 	var horizon := s.y * 0.66
+	if floor_grid:
+		_paint_floor(ci, s, horizon)
+	_paint_rest(ci, s)
+
+func _paint_floor(ci: CanvasItem, s: Vector2, horizon: float) -> void:
 	ci.draw_rect(Rect2(0, horizon, s.x, s.y - horizon), Color(0, 0, 0, 0.22))
 	for i in range(-7, 8):
 		ci.draw_line(Vector2(s.x * 0.5 + i * s.x * 0.22, s.y), Vector2(s.x * 0.5 + i * s.x * 0.05, horizon), Color(Tok.IVORY, 0.05), 2.0)
 	for j in 6:
 		var y := horizon + (s.y - horizon) * pow(j / 6.0, 1.7)
 		ci.draw_line(Vector2(0, y), Vector2(s.x, y), Color(Tok.IVORY, 0.05), 2.0)
+
+func _paint_rest(ci: CanvasItem, s: Vector2) -> void:
 	# edge vignette
 	ci.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, s.y * 0.14), Vector2(0, s.y * 0.14)]), PackedColorArray([Color(0, 0, 0, 0.35), Color(0, 0, 0, 0.35), Color(0, 0, 0, 0), Color(0, 0, 0, 0)]))
 	ci.draw_polygon(PackedVector2Array([Vector2(0, s.y * 0.86), Vector2(s.x, s.y * 0.86), s, Vector2(0, s.y)]), PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.4), Color(0, 0, 0, 0.4)]))

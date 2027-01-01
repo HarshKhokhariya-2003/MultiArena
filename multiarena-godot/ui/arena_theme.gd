@@ -26,19 +26,23 @@ static func _box(bg: Color, edge: Color, edge_bottom: int, top: int, bottom: int
 	s.shadow_offset = Vector2(0, 6)
 	return s
 
+static func _chamfer(face: Color, is_pressed: bool, is_disabled: bool, top: int, bottom: int, side: int = 44) -> ChamferBox:
+	var b := ChamferBox.make(face, is_pressed, is_disabled)
+	# the slab sits under the face, so the bottom margin must leave room for it (10 px) and pressed buttons sink by the same amount
+	b.content_margin_left = side
+	b.content_margin_right = side
+	b.content_margin_top = top
+	b.content_margin_bottom = bottom
+	return b
+
 static func _variant(t: Theme, name: String, face: Color, text: Color, font: Font = Tok.FONT) -> void:
-	var edge := face.darkened(0.42)
 	t.set_type_variation(name, "Button")
 	t.set_font("font", name, font)
-	t.set_stylebox("normal", name, _box(face, edge, 9, 16, 16))
-	t.set_stylebox("hover", name, _box(face.lightened(0.05), edge, 9, 16, 16))
-	var pr := _box(face.darkened(0.05), edge, 3, 22, 10)
-	pr.shadow_size = 3
-	t.set_stylebox("pressed", name, pr)
+	t.set_stylebox("normal", name, _chamfer(face, false, false, 14, 24))
+	t.set_stylebox("hover", name, _chamfer(face.lightened(0.04), false, false, 14, 24))
+	t.set_stylebox("pressed", name, _chamfer(face, true, false, 20, 18))
 	t.set_stylebox("focus", name, StyleBoxEmpty.new())
-	var dis := _box(face.darkened(0.6).lerp(Tok.MUTED, 0.2), Tok.INK_DEEP, 6, 16, 16)
-	dis.shadow_size = 0
-	t.set_stylebox("disabled", name, dis)
+	t.set_stylebox("disabled", name, _chamfer(face, false, true, 14, 24))
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		t.set_color(c, name, text)
 	t.set_color("font_disabled_color", name, Tok.IVORY.darkened(0.4))
@@ -123,6 +127,10 @@ static func build() -> Theme:
 	t.set_stylebox("focus", "Row", StyleBoxEmpty.new())
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		t.set_color(c, "Row", Tok.GOLD)
+	# scroll bars are never shown: content scrolls by finger drag (TouchScroll)
+	for sb in ["VScrollBar", "HScrollBar"]:
+		for part in ["scroll", "scroll_focus", "grabber", "grabber_highlight", "grabber_pressed"]:
+			t.set_stylebox(part, sb, StyleBoxEmpty.new())
 	var panel := _box(Tok.INK_SOFT, Color(Tok.IVORY, 0.08), 2, 28, 28, Tok.R_MED, 32)
 	panel.shadow_size = 14
 	t.set_stylebox("panel", "PanelContainer", panel)

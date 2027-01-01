@@ -222,8 +222,8 @@ func _paint() -> void:
 
 func _paint_header(c: Control) -> void:
 	for p in 2:
-		var x := 150.0 + p * 466.0
-		var r := Rect2(x, 36.0, 440.0, 144.0)
+		var x := 124.0 + p * 522.0   # 110 px gap at the centre keeps the camera cutout clear
+		var r := Rect2(x, 36.0, 410.0, 144.0)
 		var lead: bool = int(world.wins[p]) > int(world.wins[1 - p])
 		ArtLib.rr(c, Rect2(r.position + Vector2(0, 8), r.size), Tok.INK_DEEP, 30)
 		ArtLib.rr(c, r, P_COL[p].lightened(0.1) if lead else P_COL[p], 30, Tok.GOLD if lead else Tok.INK_DEEP, 6.0)

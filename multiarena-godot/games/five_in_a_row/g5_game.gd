@@ -307,6 +307,9 @@ func _paint_view() -> void:
 	var size := _box().size.x
 	v.draw_set_transform(off, 0.0, Vector2(scale_z, scale_z))
 	v.draw_texture_rect(_surface, Rect2(0, 0, size, size), false)
+	if not bool(thm["glow"]):
+		# Mute the baked plank seams and grain so only the drawn grid reads as lines.
+		v.draw_rect(Rect2(0, 0, size, size), Color(_c(str(thm["surface"])), 0.62))
 	var grid := _c(str(thm["grid"]))
 	var lw := maxf(1.4, 3.2 - bw * 0.08)
 	for i in bw:

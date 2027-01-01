@@ -1108,8 +1108,7 @@ func _mini(c: Control, p: Vector2, r: float, id: int, down: bool) -> void:
 func _card(c: Control, p: int, r: Rect2) -> void:
 	var col := Tok.RED if p == 0 else Tok.BLUE
 	var active := rules.current == p and phase != "over"
-	ArtLib.rr(c, Rect2(r.position + Vector2(0, 6), r.size), Color(0, 0, 0, 0.35), 30.0)
-	ArtLib.rr(c, r, Color(Tok.INK_DEEP, 0.94), 30.0, col if active else Color(col, 0.35), 5.0 if active else 3.0)
+	Hud.plate(c, r, col, active)
 	c.draw_circle(r.position + Vector2(34.0, 34.0), 13.0, col if active else col.darkened(0.4))
 	c.draw_string(Tok.FONT_BOLD, r.position + Vector2(58.0, 48.0), player_names[p].to_upper(), HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.5, 34, Tok.IVORY)
 	var role := ""

@@ -377,6 +377,27 @@ static func predict_to_plane_z(pos: Vector3, vel: Vector3, spin: Vector3, plane_
 	out.t = t
 	return out
 
+## Points (world space) of a free-flight shot, sampled every `every` integration steps, up to the goal plane. Uses the exact integrator the
+## real ball uses (drag, gravity, Magnus), so the preview is the path the shot takes before the keeper, woodwork and aim error.
+static func flight_path(speed: float, yaw: float, pitch: float, spin: float, x0: float, z0: float, every: int = 3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var b := _scratch
+	var cp := cos(pitch)
+	b.place(x0, PenData.BALL_R, z0)
+	b.launch(Vector3(sin(yaw) * cp * speed, sin(pitch) * speed, cos(yaw) * cp * speed), Vector3(0, spin, 0))
+	out.append(b.p)
+	var dt := 1.0 / 90.0
+	for i in int(ceil(2.2 / dt)):
+		integrate(b, dt)
+		if (i + 1) % every == 0:
+			out.append(b.p)
+		if b.p.z >= PenData.GOAL_Z and b.pp.z < PenData.GOAL_Z:
+			out.append(b.p)
+			break
+		if b.p.y < 0.0 or (b.v.z <= 0.0 and b.p.z < z0):
+			break
+	return out
+
 static func _fly(speed: float, yaw: float, pitch: float, spin: float, x0: float, z0: float) -> Cross:
 	var cp := cos(pitch)
 	return predict_to_plane_z(Vector3(x0, PenData.BALL_R, z0), Vector3(sin(yaw) * cp * speed, sin(pitch) * speed, cos(yaw) * cp * speed), Vector3(0, spin, 0), PenData.GOAL_Z)

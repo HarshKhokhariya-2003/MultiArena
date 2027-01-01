@@ -68,3 +68,13 @@ Resume: run the full suite (`tests/run_all.gd`) and smoke; then setup selectors 
 - Setup screens: 16 option rows converted to picture selectors via `_add_pick_row` using existing art (Penalty ball/keeper/stadium, Basketball ball/court, Chess board, Checkers board, Naval waters, Triple Match/Number Clash/Line Them Up/Tug of War looks, Hungry Hippos bowl). Ball/keeper previews use the first frame of the sprite strip. Emulator-verified for Penalty, Basketball, Chess, Naval, Tug of War (screenshots in `screenshots/session3-setup-previews-*`). Tug of War look preview is only the marker disc (weak). Not converted: Mini Golf course/ball (no preview art, ball ids don't match), TTT/C4/G5 themes and styles, Memory/RPS/Quick Tap, Batch A games.
 - Debug hook: `user://autostart.json` accepts `"setup": true` to open a game's setup screen.
 Next: Chess highlight screenshots on all themes, Penalty swipe feedback, Batch A variation, thumbnails + contact sheet, collection round 2, quality profiling, Android/iOS investigations, recordings, remaining docs.
+
+## Phase 11.3.2 (uncommitted)
+Chess/G5/TTT/Naval visual fixes, Penalty swipe-aim feedback, picture selectors for 26 games (52 rows) with real-art previews, redesigned setup cards, controls review of 27 games. Final regression 500/0, smoke 27/27. Details: `session-4/` (completion-checklist.md, known-limitations.md).
+
+## Phase 11.3.3 (uncommitted)
+Fixed a critical end-of-match bug in Chess and Checkers (no result screen), Quick Tap duplicate false-start text, top-player controls under the pause button (Racing, Snake, Sword Duel, Sumo), setup helper lifetime guards, Penalty idle hint. Added tests (514 total, 0 failed), smoke 27/27. Emulator-only evidence; physical-device and real multi-touch testing still outstanding. Details: `session-5/`.
+
+## Phase 11.4 (premium UI pass) - partially complete, uncommitted
+Done: design audit and design system; chamfered button surface for the whole theme (`ChamferBox`); icon family (`Glyph`); Home category strip, icon mode buttons, showcase tags; splash loading bar driven by measured `ResourceLoader` progress; redesigned results card and pause sheet; shared `Hud.plate` adopted by 12 games; round-button bezel. Tests 526/0, smoke 27/27.
+Not done / open: native launch black gap (Gradle path failed offline), HUD adoption in 15 games, per-game control redesign, HUD score animations, setup-screen re-inspection, performance measurement, physical-device test. Details: `docs/design-review/phase-11.4/` (`completion-checklist.md`, `known-limitations.md`).

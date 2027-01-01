@@ -377,9 +377,7 @@ func _hud_chip(v: Control, i: int, c: Vector2, rot: float) -> void:
 	var col: Color = Tok.RED if i == 0 else Tok.BLUE
 	v.draw_set_transform(c, rot, Vector2.ONE)
 	var chip := Rect2(Vector2(-300.0, -66.0), Vector2(600.0, 132.0))
-	ArtLib.rr(v, Rect2(chip.position + Vector2(0, 8), chip.size), Tok.INK_DEEP, 40.0)
-	ArtLib.rr(v, chip, col, 40.0, Tok.INK_DEEP, 6.0)
-	ArtLib.rr(v, Rect2(chip.position + Vector2(10, 7), Vector2(chip.size.x - 20, 34)), Color(1, 1, 1, 0.16), 17.0)
+	Hud.plate(v, chip, col, false, 0.0, true)
 	ArtLib.rr(v, Rect2(Vector2(-218.0, -6.0), Vector2(520.0, 50.0)), Color(Tok.INK_DEEP, 0.4), 24.0)
 	ArtLib.spark(v, Vector2(-250.0, -6.0), 28.0, Tok.GOLD, Tok.INK_DEEP, 4.0)
 	v.draw_string_outline(Tok.FONT, Vector2(-206.0, -14.0), player_names[i].to_upper() + "  ·  " + str(SBData.character(_chars[i])["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 440, 32, 10, Tok.INK_DEEP)

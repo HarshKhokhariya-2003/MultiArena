@@ -64,3 +64,30 @@ func test_undo_and_clock_flag() -> void:
 	ok(bool(game.status()["over"]) and game.status()["reason"] == "timeout", "flag fall ends the game")
 	g.queue_free()
 	await wait_ms(30)
+
+func test_checkmate_ends_the_match_and_shows_the_result() -> void:
+	# debug-only FEN hook: white mates with Ra8#
+	var g: Control = await _boot({"mode": "local", "fen": "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1"})
+	await wait_ms(3600)
+	_t(g, 56)
+	_t(g, 0)
+	await wait_ms(2800)
+	var life: MatchLifecycle = g.get("life")
+	eq(life.state, MatchLifecycle.State.MATCH_COMPLETE, "the match completes after checkmate")
+	eq(life.scores, [1, 0] as Array[int], "the winner scored")
+	ok((g.get("_results") as Control).visible, "the result overlay is shown")
+	g.queue_free()
+	await wait_ms(30)
+
+func test_black_checkmate_scores_for_player_two() -> void:
+	# fool's-mate style: black to deliver Qh4# after 1.f3 e5 2.g4
+	var g: Control = await _boot({"mode": "local", "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2"})
+	await wait_ms(3600)
+	_t(g, 3)   # d8
+	_t(g, 39)  # h4
+	await wait_ms(2800)
+	var life: MatchLifecycle = g.get("life")
+	eq(life.state, MatchLifecycle.State.MATCH_COMPLETE, "black's mate also completes the match")
+	eq(life.scores, [0, 1] as Array[int], "player two scored")
+	g.queue_free()
+	await wait_ms(30)

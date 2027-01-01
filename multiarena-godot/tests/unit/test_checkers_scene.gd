@@ -73,3 +73,16 @@ func test_undo_takes_back_both_plies() -> void:
 	eq(game.pos.turn, 1, "your turn again")
 	g.queue_free()
 	await wait_ms(30)
+
+func test_resignation_ends_the_match_and_shows_the_result() -> void:
+	var g: Control = await _boot({"mode": "local"})
+	await wait_ms(3600)
+	g.set("_resign_armed", 3.0)
+	g.call("_resign_pressed")
+	await wait_ms(2600)
+	var life: MatchLifecycle = g.get("life")
+	eq(life.state, MatchLifecycle.State.MATCH_COMPLETE, "the match completes after a resignation")
+	eq(life.scores[0] + life.scores[1], 1, "exactly one player scored")
+	ok((g.get("_results") as Control).visible, "the result overlay is shown")
+	g.queue_free()
+	await wait_ms(30)
